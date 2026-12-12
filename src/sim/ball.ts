@@ -15,13 +15,27 @@ export function newBall(track: Track, lane: number, jumps: number): Ball {
 const approach = (v: number, target: number, rate: number) =>
   v < target ? Math.min(target, v + rate) : Math.max(target, v - rate);
 
+function endWarp(b: Ball, i: number, events: SimEvent[]) {
+  if (b.warp) events.push({ type: 'warpEnd', ball: i });
+  b.warp = false;
+}
+
 function fall(b: Ball, i: number, T: Tuning, events: SimEvent[]) {
   b.dead = T.respawnDelay;
-  b.grounded = true; b.y = 0; b.vy = 0;
+  b.grounded = true; b.y = 0; b.vy = 0; b.reversed = false; b.chain = 0;
   events.push({ type: 'fall', ball: i });
+  endWarp(b, i, events);
+}
+
+/** Leaves the ground. Launching right after a landing builds on the chain. */
+function launch(b: Ball, vy: number, T: Tuning) {
+  b.vy = vy * Math.min(T.chainGain ** b.chain, T.chainMax);
+  b.grounded = false;
 }
 
 export function stepBall(b: Ball, i: number, track: Track, input: Input, rules: Rules, T: Tuning, events: SimEvent[]): void {
+  // tile the ball stood on at the previous tick, to detect entering a new one
+  const lastX = Math.floor(b.px), lastZ = Math.floor(b.pz);
   b.px = b.x; b.py = b.y; b.pz = b.z;
 
   if (b.dead > 0) {
@@ -36,34 +50,71 @@ export function stepBall(b: Ball, i: number, track: Track, input: Input, rules: 
   const pressed = input.jump && !b.jumpHeld;
   if (!input.jump && b.jumpHeld && !b.grounded && b.vy > 0) b.vy *= T.jumpCut; // released early: lower jump
   b.jumpHeld = input.jump;
+  let steer = input.steer;
 
   if (b.grounded) {
-    if (track.tileAt(b.x, b.z) === 'hole') return fall(b, i, T, events);
+    let tile = track.tileAt(b.x, b.z);
+    if (tile === 'hole') return fall(b, i, T, events);
+    if (tile === 'warp' && !rules.warp) tile = 'jump';
     b.safeX = Math.floor(b.x) + 0.5; b.safeZ = Math.floor(b.z) + 0.5;
+    const entered = b.sinceLand === 0 || Math.floor(b.x) !== lastX || Math.floor(b.z) !== lastZ;
+    if (b.sinceLand > T.chainWindow) b.chain = 0;
 
-    if (b.speed < T.cruiseMin) b.speed = Math.min(T.cruiseMin, b.speed + T.accel * DT);
-    else if (input.throttle > 0 && b.speed < T.cruiseMax) b.speed = approach(b.speed, T.cruiseMax, T.accel * input.throttle * DT);
-    else if (input.throttle < 0) b.speed = approach(b.speed, T.cruiseMin, T.brake * -input.throttle * DT);
+    if (tile === 'warp' && !b.warp) {
+      b.warp = true;
+      events.push({ type: 'warp', ball: i });
+    }
+    if (!b.warp) {
+      if (b.speed < T.cruiseMin) b.speed = Math.min(T.cruiseMin, b.speed + T.accel * DT);
+      else if (input.throttle > 0 && b.speed < T.cruiseMax) b.speed = approach(b.speed, T.cruiseMax, T.accel * input.throttle * DT);
+      else if (input.throttle < 0) b.speed = approach(b.speed, T.cruiseMin, T.brake * -input.throttle * DT);
+    }
 
-    if (pressed && b.jumpsLeft > 0) {
+    b.reversed = tile === 'reverse';
+    if (b.reversed) steer = -steer;
+    if (tile === 'fast') {
+      if (b.speed < T.boostCap) b.speed = Math.min(T.boostCap, b.speed + T.fastAccel * DT);
+      if (entered) events.push({ type: 'fast', ball: i });
+    } else if (tile === 'slow' && !b.warp) {
+      b.speed = Math.max(T.cruiseMin, b.speed - T.slowDecel * DT);
+      if (entered) events.push({ type: 'slow', ball: i });
+    } else if (tile === 'reverse') {
+      if (entered) events.push({ type: 'reverse', ball: i });
+    }
+    if (b.warp) b.speed = Math.min(T.warpCap, b.speed + T.warpAccel * DT);
+    else if (tile !== 'fast' && b.speed > T.cruiseMax) b.speed = Math.max(T.cruiseMax, b.speed - T.boostDecay * DT);
+
+    if (tile === 'throw') {
+      b.speed = -T.throwSpeed; b.vy = T.throwHop; b.grounded = false; b.chain = 0;
+      events.push({ type: 'throw', ball: i });
+      endWarp(b, i, events);
+    } else if (tile === 'jump') {
+      launch(b, T.blueV, T);
+      events.push({ type: 'bounce', ball: i });
+    } else if (pressed && b.jumpsLeft > 0) {
       if (rules.limitedJumps) b.jumpsLeft--;
-      b.vy = T.jumpV; b.grounded = false;
+      if (b.sinceLand <= T.chainWindow) b.chain++;
+      launch(b, T.jumpV, T);
       events.push({ type: 'jump', ball: i });
     }
+  } else {
+    b.reversed = false;
   }
 
   b.sinceLand += DT;
-  b.x += input.steer * T.steerSpeed * DT;
+  b.x += steer * T.steerSpeed * DT;
   b.z = Math.max(0, b.z + b.speed * DT);
 
   if (!b.grounded) {
     b.vy -= T.gravity * DT;
     b.y += b.vy * DT;
     if (b.y <= 0) {
-      if (track.tileAt(b.x, b.z) === 'hole') return fall(b, i, T, events);
+      const tile = track.tileAt(b.x, b.z);
+      if (tile === 'hole') return fall(b, i, T, events);
       const impact = Math.min(1.5, Math.max(0, -b.vy / T.jumpV));
       b.y = 0; b.vy = 0; b.grounded = true; b.sinceLand = 0;
-      events.push({ type: 'land', ball: i, impact });
+      if (tile === 'fast' || tile === 'jump' || (tile === 'warp' && !rules.warp)) b.chain++;
+      events.push({ type: 'land', ball: i, impact, chain: b.chain });
     }
   }
 }
