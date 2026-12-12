@@ -8,6 +8,8 @@ export interface BallView {
   land(impact: number): void;
   /** Refreshes the reflection of the scene on the ball. */
   reflect(gl: THREE.WebGLRenderer, scene: THREE.Scene): void;
+  /** Removes the ball and its shadow from view until the next update. */
+  hide(): void;
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -76,6 +78,7 @@ export function createBallView(scene: THREE.Scene, color: number): BallView {
       return body.position;
     },
     land(impact) { squash = Math.max(squash, Math.min(0.3, 0.2 * impact)); },
+    hide() { body.visible = false; shadow.visible = false; },
     reflect(gl, scene) {
       if (!body.visible) return;
       body.visible = false;

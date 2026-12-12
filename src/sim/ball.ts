@@ -33,7 +33,8 @@ function respawnSpot(b: Ball, track: Track, T: Tuning): [number, number] {
   for (let row = Math.max(0, Math.floor(b.safeZ - T.respawnBack)); row >= 0; row--) {
     for (const lane of lanes) {
       const tile = track.tileAt(lane + 0.5, row + 0.5);
-      if (tile !== 'hole' && tile !== 'throw') return [lane + 0.5, row + 0.5];
+      // not blue or white either: a ball at rest there bounces on the spot and dribbles into the gap
+      if (tile !== 'hole' && tile !== 'throw' && tile !== 'jump' && tile !== 'warp') return [lane + 0.5, row + 0.5];
     }
   }
   return [b.safeX, b.safeZ];

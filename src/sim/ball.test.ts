@@ -141,3 +141,11 @@ test('records the previous position', () => {
   expect(b.pz).toBe(z0);
   expect(b.z).toBeGreaterThan(b.pz);
 });
+test('never respawns on a blue or white row, where a ball at rest would bounce on the spot', () => {
+  const t = mk([...rep('.....', 9), 'WWWWW', 'BBBBB', ...rep('     ', 5), ...rep('.....', 20)]);
+  const blue = [...Array(40).keys()].find(z => t.tileAt(2.5, z + 0.5) === 'jump')!;
+  b = newBall(t, 2, Infinity);
+  Object.assign(b, { x: 2.5, z: blue + 0.5 + T.respawnBack, safeX: 2.5, safeZ: blue + 0.5 + T.respawnBack, dead: 0.01, grounded: false });
+  until(b, t, idle, 'respawn', free, 1);
+  expect([t.tileAt(b.x, b.z), b.z]).toEqual(['normal', blue - 1.5]);
+});

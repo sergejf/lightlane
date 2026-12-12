@@ -34,7 +34,13 @@ export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
   if (g.phase === 'finished' || g.phase === 'over') return;
   const { track, rules } = g;
 
-  g.balls.forEach((b, i) => stepBall(b, i, track, b.finishTime === null ? inputs[i] ?? IDLE : IDLE, rules, T, g.events));
+  g.balls.forEach((b, i) => {
+    if (b.finishTime !== null && b.grounded) { // done: park it, or it rolls off the end while the other ball races on
+      b.speed = 0; b.px = b.x; b.py = b.y; b.pz = b.z;
+      return;
+    }
+    stepBall(b, i, track, b.finishTime === null ? inputs[i] ?? IDLE : IDLE, rules, T, g.events);
+  });
 
   if (g.balls.length > 1) collideBalls(g.balls, T, g.events);
 

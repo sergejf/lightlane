@@ -38,6 +38,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let newRecord = false;
   let hintsShown = 0;
   let acc = 0, last = performance.now(), lastContact = 0;
+  let jumpLocked = false; // the press that closed a menu (pad A) must not also spend a jump
 
   renderer.setTrack(game.track);
   window.addEventListener('resize', () => renderer.resize());
@@ -86,6 +87,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     }
     if (state.screen === 'title' && prev.screen !== 'title') game = attract();
     const playing = state.screen === 'playing';
+    if (playing) jumpLocked = true;
     audio.setMenu(!playing && state.screen !== 'paused');
     hud.show(playing || state.screen === 'paused');
     screens.show(viewFor());
@@ -211,6 +213,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   function frame(now: number) {
     const r = advance(acc, (now - last) / 1000);
     acc = r.acc; last = now;
+    let stepped = false; // a scene that is not being stepped is drawn at its last tick, or it jitters
 
     // keys that work outside the sim
     if (input.pressed('Escape') || input.pressed('Pad9')) dispatch({ type: state.screen === 'paused' ? 'resume' : 'pause' });
@@ -224,8 +227,11 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     }
 
     if (state.screen === 'playing') {
-      if (restart && game.mode === 'practice') { game = createGame('practice', game.track, game.trackIndex, 1); hintsShown = 0; }
+      if (restart && game.mode === 'practice') { game = createGame('practice', game.track, game.trackIndex, 1); hintsShown = 0; audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
       const controls = params.autopilot ? driverInput(game, 0, T) : input.read();
+      if (!controls.jump) jumpLocked = false;
+      if (jumpLocked) controls.jump = false;
+      stepped = true;
       for (let n = 0; n < r.steps && state.screen === 'playing'; n++) {
         stepGame(game, game.balls.length > 1 ? [controls, driverInput(game, 1, T)] : [controls], T);
         const events = calm(game.events);
@@ -238,6 +244,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       audio.frame(game, T);
     } else if (state.screen !== 'paused' && game.mode === 'practice' && state.screen !== 'trackDone') {
       // backdrop: the computer drives the first track round and round
+      stepped = true;
       for (let n = 0; n < r.steps; n++) {
         stepGame(game, [driverInput(game, 0, T)], T);
         renderer.handle(game.events.filter(e => e.type === 'land'));
@@ -246,7 +253,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     }
 
     if (game.track !== shownTrack) { shownTrack = game.track; renderer.setTrack(shownTrack); }
-    renderer.draw(game, state.screen === 'paused' ? 1 : acc / DT, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }]);
+    renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }]);
     hud.update(game, T, trackLabel(game.trackIndex));
     if (fps) {
       times.push(now - lastFrame);

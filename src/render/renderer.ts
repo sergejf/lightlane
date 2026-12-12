@@ -104,6 +104,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
         f.held = b.reversed;
         if (f.held) f.tint.setHex(0x2ff3ff); else f.tintA *= Math.exp(-dt / 0.2);
       });
+      for (let i = g.balls.length; i < balls.length; i++) balls[i].hide(); // the opponent's ball must not linger after a match
       effects.update(dt);
       for (const ball of balls) ball.reflect(gl, scene);
       composer.render();

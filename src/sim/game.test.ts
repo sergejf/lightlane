@@ -133,3 +133,11 @@ test('a finished ball ignores input', () => {
 test('matchWinner', () => {
   expect([matchWinner([50, 60]), matchWinner([60, 50]), matchWinner([50, 50])]).toEqual([0, 1, -1]);
 });
+test('match: a ball that has finished stops in the finish zone instead of rolling off the end', () => {
+  const g = createGame('match', short, 0, 2);
+  play(g, [go, idle], x => x.balls[0].finishTime !== null);
+  for (let n = 0; n < 120 * 2; n++) stepGame(g, [go, idle], T);
+  expect(g.phase).toBe('running');
+  expect(g.balls[0].z).toBeLessThan(short.length);
+  expect([g.balls[0].speed, g.balls[0].pz]).toEqual([0, g.balls[0].z]);
+});
