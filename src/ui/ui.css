@@ -1,0 +1,10 @@
+html, body { margin: 0; height: 100%; overflow: hidden; background: #03010a; color: #e8e8f0; font: 14px/1.4 system-ui, sans-serif; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
+#ui > * { pointer-events: auto; }
+
+.readout { position: absolute; left: 12px; top: 12px; color: #2ff3ff; font-variant-numeric: tabular-nums; }
+.tuning { position: absolute; right: 0; top: 0; bottom: 0; width: 300px; overflow-y: auto; padding: 10px; background: #0b0620cc; }
+.tuning label { display: grid; grid-template-columns: 96px 1fr 52px; gap: 6px; align-items: center; font-size: 12px; }
+.tuning input { width: 100%; accent-color: #3dff8f; }
+.tuning button { margin-top: 10px; width: 100%; padding: 8px; background: #150b33; color: #e8e8f0; border: 2px solid #5b46c9; border-radius: 6px; cursor: pointer; }
