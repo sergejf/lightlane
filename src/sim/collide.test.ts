@@ -58,3 +58,32 @@ test('a sideways shove can put the other ball in a hole', () => {
   }
   expect(fell).toBe(true);
 });
+
+test('a ball that holds its lane, as the computer does, is still knocked a lane over by a side hit', () => {
+  const g = createGame('match', mk(rep('.....', 200)), 0, 2); // balls start in lanes 1 and 3
+  const hold = (x: number) => Math.max(-1, Math.min(1, (3.5 - x) * 6));
+  let far = 0;
+  for (let n = 0; n < 2 / DT; n++) {
+    stepGame(g, [{ throttle: 1, steer: 1, jump: false }, { throttle: 1, steer: hold(g.balls[1].x), jump: false }], T);
+    far = Math.max(far, g.balls[1].x);
+  }
+  expect(far).toBeGreaterThan(4.3); // from 3.5: most of a lane
+  expect(far).toBeLessThan(5.2);
+});
+test('the one who hits bounces back as far as the one who is hit', () => {
+  const g = createGame('match', mk(rep('.....', 200)), 0, 2);
+  let hit = false, back = 9;
+  for (let n = 0; n < 1 / DT; n++) {
+    stepGame(g, [{ throttle: 1, steer: hit ? 0 : 1, jump: false }, { throttle: 1, steer: 0, jump: false }], T);
+    hit ||= g.events.some(e => e.type === 'contact');
+    if (hit) back = Math.min(back, g.balls[0].x);
+  }
+  expect(hit).toBe(true);
+  expect(back).toBeLessThan(2.2); // it touched at about 2.9
+});
+test('a ball that has finished is out of the race: nothing touches it', () => {
+  const balls = pair(2.5, 5, 2.7, 5), ev: SimEvent[] = [];
+  balls[0].finishTime = 12;
+  collideBalls(balls, T, ev);
+  expect([balls[0].x, balls[1].x, contacts(ev)]).toEqual([2.5, 2.7, 0]);
+});

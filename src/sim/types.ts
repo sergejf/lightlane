@@ -17,6 +17,7 @@ export interface Rules { limitedJumps: boolean; warp: boolean; countdown: boolea
 export interface Ball {
   x: number; y: number; z: number; px: number; py: number; pz: number; // p* = previous tick, for interpolation
   speed: number; vy: number; grounded: boolean; jumpHeld: boolean;
+  kx: number; // sideways speed from a hit by another ball; fades out
   jumpsLeft: number; warp: boolean; reversed: boolean;
   dead: number; // seconds until respawn; 0 = alive
   safeX: number; safeZ: number; // centre of the last solid tile it was grounded on

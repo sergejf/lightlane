@@ -8,7 +8,7 @@ const IDLE: Input = { throttle: 0, steer: 0, jump: false };
 export function rulesFor(mode: Mode): Rules {
   return mode === 'arcade' || mode === 'endurance'
     ? { limitedJumps: true, warp: true, countdown: true, limit: 0 }
-    : { limitedJumps: false, warp: false, countdown: false, limit: 99 };
+    : { limitedJumps: false, warp: true, countdown: false, limit: 99 };
 }
 
 /** Endurance: the most time the clock can hold, so a fast start cannot buy a slow finish. */

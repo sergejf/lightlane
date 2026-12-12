@@ -6,7 +6,7 @@ export function newBall(track: Track, lane: number, jumps: number): Ball {
   return {
     x, y: 0, z, px: x, py: 0, pz: z,
     speed: 0, vy: 0, grounded: true, jumpHeld: false,
-    jumpsLeft: jumps, warp: false, reversed: false,
+    jumpsLeft: jumps, warp: false, reversed: false, kx: 0,
     dead: 0, safeX: Math.floor(x) + 0.5, safeZ: Math.floor(z) + 0.5,
     chain: 0, sinceLand: 1, finishTime: null,
   };
@@ -55,7 +55,7 @@ export function stepBall(b: Ball, i: number, track: Track, input: Input, rules: 
     b.dead -= DT;
     if (b.dead <= 0) {
       [b.x, b.z] = respawnSpot(b, track, T);
-      b.dead = 0; b.safeX = b.x; b.safeZ = b.z; b.y = 0; b.vy = 0; b.speed = 0; b.grounded = true;
+      b.dead = 0; b.safeX = b.x; b.safeZ = b.z; b.y = 0; b.vy = 0; b.speed = 0; b.kx = 0; b.grounded = true;
       events.push({ type: 'respawn', ball: i });
     }
     return;
@@ -116,7 +116,9 @@ export function stepBall(b: Ball, i: number, track: Track, input: Input, rules: 
   }
 
   b.sinceLand += DT;
-  b.x += steer * T.steerSpeed * DT;
+  // knocked sideways by another ball: it slides, and steering only bites again as the knock fades
+  b.x += (steer * T.steerSpeed * Math.max(0, 1 - Math.abs(b.kx) / T.knockGrip) + b.kx) * DT;
+  b.kx = approach(b.kx, 0, T.knockDecay * DT);
   b.z = Math.max(0, b.z + b.speed * DT);
 
   if (!b.grounded) {

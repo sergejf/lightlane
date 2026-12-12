@@ -21,7 +21,8 @@ const count = (ev: SimEvent[], type: SimEvent['type']) => ev.filter(e => e.type 
 
 test('rules per mode', () => {
   expect(rulesFor('arcade')).toEqual({ limitedJumps: true, warp: true, countdown: true, limit: 0 });
-  expect(rulesFor('practice')).toEqual({ limitedJumps: false, warp: false, countdown: false, limit: 99 });
+  expect(rulesFor('practice')).toEqual({ limitedJumps: false, warp: true, countdown: false, limit: 99 });
+  expect(rulesFor('match').warp).toBe(true);
   expect(rulesFor('match')).toEqual(rulesFor('practice'));
 });
 test('arcade starts with the track allowance and 7 jumps', () => {
@@ -102,11 +103,12 @@ test('rows crossed again after a throw score nothing', () => {
   expect(g.maxRow).toBe(12);
   expect(g.score).toBeCloseTo(10 * (12 - t.startZ + 1), 5);
 });
-test('practice: unlimited jumps, clock counts up, white acts as blue', () => {
+test('practice: unlimited jumps, clock counts up, white starts warp as everywhere', () => {
   const g = createGame('practice', mk(['.....', 'WWWWW', ...rep('.....', 100)]), 0, 1);
   expect([g.clock, g.balls[0].jumpsLeft]).toEqual([0, Infinity]);
   const ev = play(g, [go], seconds(2));
-  expect([count(ev, 'bounce'), count(ev, 'warp'), g.score]).toEqual([1, 0, 0]);
+  expect([count(ev, 'bounce'), count(ev, 'warp'), g.score]).toEqual([0, 1, 0]);
+  expect(g.balls[0].speed).toBeGreaterThan(T.cruiseMax);
   expect(g.clock).toBeGreaterThan(1.4);
 });
 test('practice ends at 99 seconds', () => {

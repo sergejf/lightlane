@@ -25,7 +25,7 @@ Tile colours change what the ball does. Solo, or against a computer opponent.
 
 Green speeds you up for as long as you stay on it. Red slows you. Blue
 launches you for free. Cyan swaps left and right. Purple throws you
-backwards. White (arcade only) is warp: faster and faster until you fall or
+backwards. White is warp: faster and faster until you fall or
 hit purple. A gap is a hole: you fall, and come back a few rows behind it.
 
 ## Modes and tracks

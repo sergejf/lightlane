@@ -10,5 +10,6 @@ export const TUNING = {
   blueV: 12, throwSpeed: 8, throwHop: 5,
   chainWindow: 0.12, chainGain: 1.15, chainMax: 1.6,
   restitution: 0.8,
+  knockDecay: 14, knockGrip: 4, // a side hit: how fast the knock fades (tiles/s²), and the knock speed above which steering has no grip
 };
 export type Tuning = typeof TUNING;

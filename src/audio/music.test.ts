@@ -1,10 +1,10 @@
 import { createMusic, musicLayers } from './music';
 import { HARD } from './tunes';
 
-test('layers follow speed', () => {
-  expect(musicLayers(0.2, false, false)).toMatchObject({ drums: true, bass: true, arp: false, lead: false });
-  expect(musicLayers(0.4, false, false)).toMatchObject({ arp: true, lead: false });
-  expect(musicLayers(0.7, false, false)).toMatchObject({ arp: true, lead: true });
+test('layers follow speed; the melody is in at cruising speed, so each tune can be told apart', () => {
+  expect(musicLayers(0.1, false, false)).toMatchObject({ drums: true, bass: true, arp: false, lead: false });
+  expect(musicLayers(0.2, false, false)).toMatchObject({ arp: true, lead: false });
+  expect(musicLayers(0.45, false, false)).toMatchObject({ arp: true, lead: true }); // 14 rows/s, full throttle off green
 });
 test('the filter opens with speed', () => {
   expect(musicLayers(1, false, false).cutoff).toBeGreaterThan(musicLayers(0, false, false).cutoff);

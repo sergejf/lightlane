@@ -7,7 +7,7 @@ export interface Layers { drums: boolean; bass: boolean; arp: boolean; lead: boo
 export function musicLayers(speed01: number, warp: boolean, menu: boolean): Layers {
   if (menu) return { drums: false, bass: true, arp: true, lead: false, cutoff: 1800 };
   if (warp) return { drums: true, bass: true, arp: true, lead: true, cutoff: 12000 };
-  return { drums: true, bass: true, arp: speed01 >= 0.33, lead: speed01 >= 0.66, cutoff: 2200 + speed01 * 2500 };
+  return { drums: true, bass: true, arp: speed01 >= 0.2, lead: speed01 >= 0.4, cutoff: 2200 + speed01 * 2500 };
 }
 
 export interface Music {
