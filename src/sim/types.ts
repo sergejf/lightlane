@@ -1,15 +1,18 @@
 export const DT = 1 / 120;
 export type Tile = 'normal' | 'fast' | 'slow' | 'jump' | 'reverse' | 'throw' | 'warp' | 'hole' | 'start' | 'finish';
-export interface TrackDef { name: string; seconds: number; rows: string[]; hints?: { row: number; text: string }[] }
+/** A deadline gate: reaching `row` adds `seconds` to the clock (endurance). */
+export interface Checkpoint { row: number; seconds: number }
+export interface TrackDef { name: string; seconds: number; rows: string[]; hints?: { row: number; text: string }[]; checkpoints?: Checkpoint[] }
 export interface Track {
   name: string; seconds: number; length: number; // length in rows
   startZ: number; // z where the start zone ends
   finishZ: number; // z where the finish zone begins
   hints: { row: number; text: string }[];
+  checkpoints: Checkpoint[];
   tileAt(x: number, z: number): Tile; // x outside 0..5 -> 'hole'; z < 0 -> 'start'; z >= length -> 'finish'
 }
 export interface Input { throttle: number; steer: number; jump: boolean } // -1..1, -1..1, held
-export type Mode = 'arcade' | 'practice' | 'match';
+export type Mode = 'arcade' | 'practice' | 'match' | 'endurance';
 export interface Rules { limitedJumps: boolean; warp: boolean; countdown: boolean; limit: number }
 export interface Ball {
   x: number; y: number; z: number; px: number; py: number; pz: number; // p* = previous tick, for interpolation
@@ -21,11 +24,12 @@ export interface Ball {
   finishTime: number | null;
 }
 export type SimEventType = 'jump' | 'land' | 'fast' | 'slow' | 'bounce' | 'reverse' | 'throw' | 'warp' | 'warpEnd'
-  | 'fall' | 'respawn' | 'contact' | 'tick' | 'finish' | 'timeout';
+  | 'fall' | 'respawn' | 'contact' | 'tick' | 'finish' | 'timeout' | 'checkpoint';
 export interface SimEvent { type: SimEventType; ball: number; impact?: number; chain?: number }
 export interface Game {
   mode: Mode; rules: Rules; track: Track; trackIndex: number; balls: Ball[];
   clock: number; score: number; maxRow: number;
+  nextCheck: number; // index of the next checkpoint to reach
   elapsed: number; // seconds since the clock started
   phase: 'ready' | 'running' | 'finished' | 'over';
   events: SimEvent[]; // events of the last tick only

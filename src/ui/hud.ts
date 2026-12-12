@@ -44,7 +44,7 @@ export function createHud(root: HTMLElement): Hud {
       timeValue.textContent = g.clock.toFixed(2);
       time.classList.toggle('low', g.rules.countdown && g.clock < 5);
       track.textContent = trackLabel;
-      score.textContent = g.mode === 'arcade' ? String(Math.round(g.score)).padStart(6, '0') : '';
+      score.textContent = g.mode === 'arcade' ? String(Math.round(g.score)).padStart(6, '0') : g.mode === 'endurance' ? `${g.score} m` : '';
       jumps.hidden = !g.rules.limitedJumps;
       jumpsValue.textContent = String(b.jumpsLeft);
       speedFill.style.width = `${Math.max(0, Math.min(1, b.speed / T.warpCap)) * 100}%`;

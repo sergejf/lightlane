@@ -6,10 +6,13 @@ import { DT, type Game, type Input, type Mode, type Rules, type Track } from './
 const IDLE: Input = { throttle: 0, steer: 0, jump: false };
 
 export function rulesFor(mode: Mode): Rules {
-  return mode === 'arcade'
+  return mode === 'arcade' || mode === 'endurance'
     ? { limitedJumps: true, warp: true, countdown: true, limit: 0 }
     : { limitedJumps: false, warp: false, countdown: false, limit: 99 };
 }
+
+/** Endurance: the most time the clock can hold, so a fast start cannot buy a slow finish. */
+const MAX_CLOCK = 40;
 
 export interface Carry { clock: number; jumps: number; score: number }
 
@@ -23,6 +26,7 @@ export function createGame(mode: Mode, track: Track, trackIndex: number, ballCou
     clock: rules.countdown ? (carry?.clock ?? 0) + track.seconds : 0,
     score: carry?.score ?? 0,
     maxRow: track.startZ - 1,
+    nextCheck: 0,
     elapsed: 0,
     phase: 'ready',
     events: [],
@@ -43,6 +47,18 @@ export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
   });
 
   if (g.balls.length > 1) collideBalls(g.balls, T, g.events);
+
+  if (g.mode === 'endurance') {
+    // one life, and the distance from the start is the score
+    const b = g.balls[0];
+    g.score = Math.max(g.score, Math.min(Math.floor(b.z), track.finishZ) - track.startZ);
+    for (let c = track.checkpoints[g.nextCheck]; c && b.z >= c.row; c = track.checkpoints[++g.nextCheck]) {
+      g.clock = Math.min(MAX_CLOCK, g.clock + c.seconds);
+      b.jumpsLeft = Math.min(9, b.jumpsLeft + 2);
+      g.events.push({ type: 'checkpoint', ball: 0 });
+    }
+    if (g.events.some(e => e.type === 'fall' && e.ball === 0)) { g.phase = 'over'; return; }
+  }
 
   if (g.phase === 'ready' && g.balls.some(b => b.z >= track.startZ)) g.phase = 'running';
   if (g.phase !== 'running') return;

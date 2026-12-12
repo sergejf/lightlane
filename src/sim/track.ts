@@ -26,8 +26,13 @@ export function parseTrack(def: TrackDef): Track {
       throw new Error(`track "${def.name}" row ${r}: start and finish tiles belong only in their zones`);
     }
   }
+  const checkpoints = def.checkpoints ?? [];
+  checkpoints.forEach((c, k) => {
+    const after = k ? checkpoints[k - 1].row : startZ;
+    if (!(c.row > after && c.row < finishZ && c.seconds > 0)) throw new Error(`track "${def.name}" checkpoint ${k}: must lie on the track, after the one before, and add time`);
+  });
   return {
-    name: def.name, seconds: def.seconds, length: rows.length, startZ, finishZ, hints: def.hints ?? [],
+    name: def.name, seconds: def.seconds, length: rows.length, startZ, finishZ, hints: def.hints ?? [], checkpoints,
     tileAt(x, z) {
       if (x < 0 || x >= 5) return 'hole';
       if (z < 0) return 'start';

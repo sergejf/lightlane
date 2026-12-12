@@ -3,6 +3,7 @@ import { checkTrack, reachable } from '../gen/check';
 import { shaped } from '../gen/generate';
 import { bandOf } from '../gen/levels';
 import { difficultyOf, SPECS } from './generated';
+import { ENDURANCE, enduranceDifficulty } from './endurance';
 import { TRACKS } from './index';
 import { hashRows } from './proof';
 
@@ -41,4 +42,15 @@ test('track 1 teaches the controls', () => { expect(TRACKS[0].hints!.length).toB
 test.each(each)('track %i has a green lane of at least 10 rows', (_, def) => {
   const run = [0, 1, 2, 3, 4].some(lane => def.rows.map(r => (r[lane] === 'G' ? 'G' : ' ')).join('').includes('G'.repeat(10)));
   expect(run).toBe(true);
+});
+
+test('the endurance track is the proven one, obeys the rules along its rising difficulty, and has a deadline every 250 rows', () => {
+  expect(hashRows(ENDURANCE.rows)).toBe('61907273');
+  expect(ENDURANCE.rows).toHaveLength(6000);
+  expect(checkTrack(ENDURANCE.rows, enduranceDifficulty)).toEqual([]);
+  expect(reachable(ENDURANCE.rows)).toEqual({ finish: true, deadEnds: [] });
+  const cps = parseTrack(ENDURANCE).checkpoints;
+  expect(cps).toHaveLength(23);
+  expect(cps.map(c => c.row)).toEqual(cps.map((_, k) => 3 + 250 * (k + 1)));
+  expect([cps[0].seconds, cps[22].seconds]).toEqual([27, 21]); // the pace asked for rises
 });

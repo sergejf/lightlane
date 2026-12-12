@@ -28,7 +28,7 @@ test('best times keep only sane entries', () => {
 test('round trip', () => {
   const box = new Map<string, string>();
   const storage = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => { box.set(k, v); } };
-  const save: Save = { v: 1, reached: 4, bestTimes: { 0: 20.25, 3: 31 }, bestScore: 12345, volume: 0.4, music: false, muted: true, reducedMotion: true };
+  const save: Save = { v: 1, reached: 4, bestTimes: { 0: 20.25, 3: 31 }, bestScore: 12345, bestDistance: 2750, volume: 0.4, music: false, muted: true, reducedMotion: true };
   storeSave(storage, save);
   expect(loadSave(storage)).toEqual(save);
 });
@@ -40,4 +40,8 @@ test('loadSave returns a fresh object each time', () => {
   const a = loadSave(null);
   a.bestTimes[0] = 1;
   expect(loadSave(null).bestTimes).toEqual({});
+});
+test('best endurance distance is kept, and nonsense is dropped', () => {
+  const best = (v: unknown) => loadSave(mem(JSON.stringify({ bestDistance: v }))).bestDistance;
+  expect([best(1234), best(-5), best('far'), best(undefined)]).toEqual([1234, 0, 0, 0]);
 });

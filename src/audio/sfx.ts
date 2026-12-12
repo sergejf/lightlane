@@ -81,6 +81,10 @@ export const SOUNDS: Record<SimEventType, (c: SfxContext, e: SimEvent) => void> 
     c.tone({ f0: 520, f1: 480, dur: 0.3, vol: 0.15, t: t + 0.1 });
     c.tone({ type: 'triangle', f0: 2600, dur: 0.25, vol: 0.05 });
   },
+  checkpoint: c => {
+    const t = c.ac.currentTime;
+    [76, 83].forEach((m, i) => c.tone({ type: 'triangle', f0: hz(m), dur: 0.18, vol: 0.14, t: t + i * 0.09, send: true }));
+  },
   reverse: () => {}, // a held wobble, driven by ball.reversed in audio.ts
   throw: c => {
     c.tone({ type: 'square', f0: 95, f1: 70, dur: 0.25, vol: 0.25, cut: 700 });

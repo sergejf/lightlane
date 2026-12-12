@@ -10,6 +10,7 @@ import { createGame, matchWinner, nextArcade, stepGame } from './sim/game';
 import { parseTrack } from './sim/track';
 import { TUNING } from './sim/tuning';
 import { DT, type Game, type SimEvent } from './sim/types';
+import { ENDURANCE } from './tracks/endurance';
 import { TRACKS } from './tracks/index';
 import { createHud } from './ui/hud';
 import { createScreens, type ScreenView } from './ui/screens';
@@ -23,6 +24,7 @@ const storage = (): Storage | null => {
 export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Params): void {
   const T = TUNING;
   const tracks = TRACKS.map(parseTrack);
+  const endurance = parseTrack(ENDURANCE);
   const input = createInput(window);
   const renderer = createRenderer(canvas);
   const audio = createAudio();
@@ -37,6 +39,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let totals: [number, number] = [0, 0];
   let newRecord = false;
   let hintsShown = 0;
+  let bestAtStart = 0; // endurance: the distance to beat in this run
   let acc = 0, last = performance.now(), lastContact = 0;
   let jumpLocked = false; // the press that closed a menu (pad A) must not also spend a jump
 
@@ -66,6 +69,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
   const seconds = (t: number) => `${t.toFixed(2)} s`;
   const trackLabel = (i: number) => `${i + 1}. ${tracks[i].name}`;
+  const hudLabel = () => (game.mode === 'endurance' ? `Endurance  ·  best ${save.bestDistance} m` : trackLabel(game.trackIndex));
 
   function dispatch(a: Action) {
     const prev = state;
@@ -74,7 +78,10 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     if (a.type !== 'pause' && a.type !== 'phase') audio.blip('confirm');
 
     if (state.screen === 'playing' && prev.screen !== 'paused') {
-      if (state.mode === 'arcade') {
+      if (state.mode === 'endurance') {
+        game = createGame('endurance', endurance, 0, 1);
+        bestAtStart = save.bestDistance;
+      } else if (state.mode === 'arcade') {
         game = (prev.screen === 'trackDone' && nextArcade(game, tracks)) || createGame('arcade', tracks[0], 0, 1);
         save.reached = Math.max(save.reached, game.trackIndex);
         persist();
@@ -97,7 +104,9 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   function trackEnded() {
     const b = game.balls[0];
     newRecord = false;
-    if (game.mode === 'arcade') {
+    if (game.mode === 'endurance') {
+      if (game.score > save.bestDistance) { save.bestDistance = game.score; newRecord = true; }
+    } else if (game.mode === 'arcade') {
       if (game.score > save.bestScore) { save.bestScore = Math.round(game.score); newRecord = true; }
     } else if (game.mode === 'practice') {
       const best = save.bestTimes[game.trackIndex];
@@ -141,14 +150,15 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       case 'title': return {
         title: 'LIGHTLANE', big: true,
         lines: [
-          save.bestScore ? `Best score ${save.bestScore}` : 'Race the clock down a track of light',
+          save.bestScore || save.bestDistance ? `Best score ${save.bestScore}  ·  Best endurance ${save.bestDistance} m` : 'Race the clock down a track of light',
           '↑ ↓ speed   ← → steer   Space jump   Esc pause',
         ],
         buttons: [
           { label: 'Arcade', onPress: () => dispatch({ type: 'arcade' }) },
+          { label: 'Endurance', onPress: () => dispatch({ type: 'endurance' }) },
           { label: 'Practice', onPress: () => dispatch({ type: 'practice' }) },
           { label: 'Match against the computer', onPress: () => dispatch({ type: 'match' }) },
-          ...settings(3),
+          ...settings(4),
         ],
       };
       case 'select': return { title: 'PRACTICE', lines: ['Tracks you have reached in arcade. R restarts a track.'], buttons: trackButtons() };
@@ -178,12 +188,20 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           buttons: [go],
         };
       }
-      case 'runOver': return {
+      case 'runOver': if (game.mode === 'endurance') return {
+        title: game.clock <= 0 ? 'OUT OF TIME' : 'FALLEN',
+        lines: [`You got ${game.score} m`, newRecord ? 'New best distance!' : `Best ${save.bestDistance} m`, 'One fall ends an endurance run. Each checkpoint adds time.'],
+        buttons: [go],
+      }; else return {
         title: 'OUT OF TIME',
         lines: [`You reached ${trackLabel(game.trackIndex)}`, `Score ${Math.round(game.score)}`, newRecord ? 'New best score!' : `Best ${save.bestScore}`],
         buttons: [go],
       };
-      case 'win': return {
+      case 'win': if (game.mode === 'endurance') return {
+        title: 'END OF THE LINE',
+        lines: [`All ${game.score} m in ${seconds(game.elapsed)}`, 'Nobody gets further than this.'],
+        buttons: [go],
+      }; else return {
         title: 'ALL TRACKS COMPLETE',
         lines: [`Final score ${Math.round(game.score)}`, newRecord ? 'New best score!' : `Best ${save.bestScore}`],
         buttons: [go],
@@ -237,6 +255,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         const events = calm(game.events);
         renderer.handle(events);
         audio.handle(events, game);
+        if (events.some(e => e.type === 'checkpoint')) hud.hint(`Checkpoint  +${game.track.checkpoints[game.nextCheck - 1].seconds} s  +2 jumps`);
+        if (game.mode === 'endurance' && bestAtStart > 0 && game.score > bestAtStart) { hud.hint('New best distance'); bestAtStart = 0; }
         const hints = game.track.hints;
         while (hintsShown < hints.length && game.balls[0].z >= hints[hintsShown].row) hud.hint(hints[hintsShown++].text);
         if (game.phase === 'finished' || game.phase === 'over') trackEnded();
@@ -254,7 +274,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
     if (game.track !== shownTrack) { shownTrack = game.track; renderer.setTrack(shownTrack); }
     renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }]);
-    hud.update(game, T, trackLabel(game.trackIndex));
+    hud.update(game, T, hudLabel());
     if (fps) {
       times.push(now - lastFrame);
       if (times.length > 600) times.shift();
@@ -280,7 +300,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
   applySettings();
   screens.show(viewFor());
-  if (params.mode === 'arcade') {
+  if (params.mode === 'endurance') dispatch({ type: 'endurance' });
+  else if (params.mode === 'arcade') {
     dispatch({ type: 'arcade' });
     if (params.track > 0) { // jump straight to a later track with a fresh clock
       state = { ...state, track: params.track };

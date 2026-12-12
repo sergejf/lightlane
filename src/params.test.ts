@@ -18,3 +18,4 @@ test('an unknown mode is ignored', () => {
 test('flags are off unless set to 1', () => {
   expect(parseParams('?autopilot=0&fps=no', 12)).toMatchObject({ autopilot: false, fps: false });
 });
+test('endurance can be started from the URL', () => { expect(parseParams('?mode=endurance', 12).mode).toBe('endurance'); });

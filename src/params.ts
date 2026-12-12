@@ -9,7 +9,7 @@ export interface Params {
   tune: boolean; // show the live tuning panel
 }
 
-const MODES: Mode[] = ['arcade', 'practice', 'match'];
+const MODES: Mode[] = ['arcade', 'practice', 'match', 'endurance'];
 
 export function parseParams(search: string, trackCount: number): Params {
   const q = new URLSearchParams(search);

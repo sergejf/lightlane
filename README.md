@@ -28,11 +28,22 @@ launches you for free. Cyan swaps left and right. Purple throws you
 backwards. White (arcade only) is warp: faster and faster until you fall or
 hit purple. A gap is a hole: you fall, and come back a few rows behind it.
 
+## Modes and tracks
+
+- **Arcade**: the twelve tracks in order against the clock; leftover time and jumps carry over.
+- **Endurance**: one very long track that goes from easy to hard. One fall ends the run, and each
+  checkpoint is a deadline. Your score is how far you got.
+- **Practice** and **Match** (against the computer) on tracks you have reached in arcade.
+
+Every track is generated from a seed by the rules in `src/gen/` (4 low, 4 medium, 4 high, plus
+Endurance). `npm test` checks each track against the rules; `npm run test:tracks` has computer
+players of three skill levels drive every track to prove it is playable at its level.
+
 ## URL switches (for tuning and review)
 
 - `?tune=1` live sliders for the ball's feel; "Copy values" gives the numbers
   for `src/sim/tuning.ts`.
-- `?mode=arcade|practice|match&track=N` start straight on track N.
+- `?mode=arcade|practice|match&track=N` start straight on track N; `?mode=endurance`.
 - `?autopilot=1` the computer steers your ball.
 - `?fps=1` frame times.
 
@@ -42,7 +53,8 @@ hit purple. A gap is a hole: you fall, and come back a few rows behind it.
   graphics. Tested with Vitest.
 - `src/render/` three.js drawing; `src/audio/` synthesised sound and music;
   `src/ui/` HUD and menus; `src/shell.ts` ties them together.
-- `src/tracks/` one text grid per track, one character per tile:
+- `src/gen/` the track generator, its rule checker and path solver.
+- `src/tracks/` the seeds of the shipped tracks. A track is a text grid, one character per tile:
   `.` normal, `G` green, `R` red, `B` blue, `C` cyan, `P` purple, `W` white,
   space hole, `S` start, `F` finish.
 - `docs/superpowers/` the design and the build plan.

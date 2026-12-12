@@ -2,6 +2,10 @@
 // Run with `npm run test:tracks`. Thresholds: design, section 9.
 import { bandOf } from '../gen/levels';
 import { BEGINNER, EXPERT, INTERMEDIATE } from '../sim/driver';
+import { createGame, stepGame } from '../sim/game';
+import { parseTrack } from '../sim/track';
+import { TUNING } from '../sim/tuning';
+import { ENDURANCE } from './endurance';
 import { difficultyOf } from './generated';
 import { TRACKS } from './index';
 import { allowanceFactor, runBots } from './proof';
@@ -33,4 +37,17 @@ test.each(all)('$name: two experts racing both finish, with at most one fall bet
   const [a, b] = runBots(def, 'match', [EXPERT, EXPERT]);
   expect([a.finished, b.finished]).toEqual([true, true]);
   expect(a.falls + b.falls).toBeLessThanOrEqual(1);
+});
+
+test('endurance: the expert reaches the end; the intermediate dies in the hard part; the beginner gets through the easy part', () => {
+  const far = (skill: typeof EXPERT) => runBots(ENDURANCE, 'endurance', [skill])[0];
+  expect(far(EXPERT)).toMatchObject({ finished: true, falls: 0 });
+  const im = far(INTERMEDIATE).distance, bg = far(BEGINNER).distance;
+  expect(im).toBeGreaterThan(3000); expect(im).toBeLessThan(5990);
+  expect(bg).toBeGreaterThan(1500); expect(bg).toBeLessThan(im);
+});
+test('endurance: a player who never speeds up misses the first deadline', () => {
+  const g = createGame('endurance', parseTrack(ENDURANCE), 0, 1);
+  for (let n = 0; n < 120 * 60 && g.phase !== 'over'; n++) stepGame(g, [{ throttle: 0, steer: 0, jump: false }], TUNING);
+  expect([g.phase, g.score < 250]).toEqual(['over', true]);
 });
