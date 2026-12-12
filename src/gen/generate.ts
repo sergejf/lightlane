@@ -1,5 +1,5 @@
 import type { TrackDef } from '../sim/types';
-import { checkTrack, reachable, sincePass } from './check';
+import { checkTrack, reachable, sincePass, width } from './check';
 import { bandOf, levelAt, unitRows } from './levels';
 import { CLEAN, PIECES, rep, warpRun, type Ctx, type PieceName } from './pieces';
 import { rng } from './rng';
@@ -20,7 +20,8 @@ export interface GenOptions {
 export const shaped = (d: number) => (t: number): number => d * Math.min(1, 0.6 + (0.4 * t) / 0.7);
 
 const hazardous = (rows: string[]) => rows.some(row => /[^.G]/.test(row));
-const single = (rows: string[]) => rows.some(row => row === '  .  ');
+/** One or two separate lanes: needs a long, calm run-in, also for a ball still fast from a green run. */
+const narrow = (rows: string[]) => rows.some(row => row !== '     ' && width(row) <= 2 && !row.includes('P'));
 
 /** One attempt at a track; not yet checked against the rules. */
 export function build(o: GenOptions, attempt: number): { rows: string[]; pieces: { name: PieceName; row: number }[]; hints: { row: number; text: string }[]; forksWanted: number } {
@@ -64,10 +65,13 @@ export function build(o: GenOptions, attempt: number): { rows: string[]; pieces:
       const name = allowed.splice(r.int(0, allowed.length - 1), 1)[0];
       const core = PIECES[name](c);
       if (!core) continue;
-      const lead = !hazardous(core) ? 6 : single(core) ? Math.max(20, L.warnRows) : L.warnRows;
+      const lead = !hazardous(core) ? 6 : narrow(core) ? Math.max(20, L.warnRows) : L.warnRows;
       const rows = [...rep(CLEAN, lead), ...core, ...rep(CLEAN, hazardous(core) ? L.restRows : 6)];
       if (out.length + rows.length > limit) continue;
       if (o.hints && (name === 'green' || name === 'fork') && hints.length === 2) hints.push({ row: out.length + lead, text: 'Stay on green to keep accelerating' });
+      if (o.hints && name === 'fork' && !hints.some(h => h.text.startsWith('This green'))) {
+        hints.push({ row: out.length + lead + Math.max(0, core.filter(row => row.includes('G')).length - 25), text: 'This green ends in a hole: steer off it, or jump with Space' });
+      }
       if (o.hints && name === 'gap' && !hints.some(h => h.text.startsWith('Space'))) hints.push({ row: out.length, text: 'Space to jump the gap' });
       pieces.push({ name, row: out.length });
       out.push(...rows);
@@ -86,11 +90,12 @@ export function build(o: GenOptions, attempt: number): { rows: string[]; pieces:
 
 /** The first attempt for this seed that obeys every rule. The same options always give the same track. */
 export function generateTrack(o: GenOptions): TrackDef {
+  if (!Number.isInteger(o.rows)) throw new Error(`track "${o.name}": rows must be a whole number`);
   for (let attempt = 0; attempt < 50; attempt++) {
     const b = build(o, attempt);
     if (b.rows.length !== o.rows) continue; // too short to hold even its ending
     if (b.pieces.filter(p => p.name === 'fork').length < b.forksWanted) continue;
-    if (o.hints && b.hints.length < 4) continue;
+    if (o.hints && b.hints.length < 5) continue;
     if ([...(o.must ?? '')].some(tile => !b.rows.some(row => row.includes(tile)))) continue;
     if (checkTrack(b.rows, o.difficulty).length) continue;
     const path = reachable(b.rows);

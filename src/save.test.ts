@@ -22,13 +22,13 @@ test('reached must be a track index', () => {
   expect([reached(5), reached(11), reached(12), reached(-1), reached(2.5)]).toEqual([5, 11, 0, 0, 0]);
 });
 test('best times keep only sane entries', () => {
-  const stored = { bestTimes: { 0: 21.5, 3: 'fast', 99: 10, 4: -2, 5: 30 } };
+  const stored = { v: 2, bestTimes: { 0: 21.5, 3: 'fast', 99: 10, 4: -2, 5: 30 } };
   expect(loadSave(mem(JSON.stringify(stored))).bestTimes).toEqual({ 0: 21.5, 5: 30 });
 });
 test('round trip', () => {
   const box = new Map<string, string>();
   const storage = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => { box.set(k, v); } };
-  const save: Save = { v: 1, reached: 4, bestTimes: { 0: 20.25, 3: 31 }, bestScore: 12345, bestDistance: 2750, volume: 0.4, music: false, muted: true, reducedMotion: true };
+  const save: Save = { v: 2, reached: 4, bestTimes: { 0: 20.25, 3: 31 }, bestScore: 12345, bestDistance: 2750, volume: 0.4, music: false, muted: true, reducedMotion: true };
   storeSave(storage, save);
   expect(loadSave(storage)).toEqual(save);
 });
@@ -44,4 +44,9 @@ test('loadSave returns a fresh object each time', () => {
 test('best endurance distance is kept, and nonsense is dropped', () => {
   const best = (v: unknown) => loadSave(mem(JSON.stringify({ bestDistance: v }))).bestDistance;
   expect([best(1234), best(-5), best('far'), best(undefined)]).toEqual([1234, 0, 0, 0]);
+});
+test('best times saved before the tracks were replaced are dropped; the rest of an old save is kept', () => {
+  const old = { v: 1, reached: 4, bestTimes: { 0: 21.5 }, bestScore: 900, volume: 0.4 };
+  expect(loadSave(mem(JSON.stringify(old)))).toMatchObject({ v: 2, reached: 4, bestTimes: {}, bestScore: 900, volume: 0.4 });
+  expect(loadSave(mem(JSON.stringify({ ...old, v: 2 }))).bestTimes).toEqual({ 0: 21.5 });
 });

@@ -53,16 +53,24 @@ export const PIECES: Record<PieceName, Piece> = {
     if (c.band === 'low') return rep(' ... ', c.r.int(10, 20));
     if (c.band === 'medium') return single && c.r.next() < 0.5 ? rep('  .  ', c.r.int(4, c.L.narrowMax)) : rep(' . . ', c.r.int(8, 16));
     if (single && c.r.next() < 0.5) return rep('  .  ', c.r.int(6, c.L.narrowMax));
-    // twin lanes that swap sides; the three shared rows are where you change lane
-    return [...rep('.   .', 8), ...rep('.. ..', 3), ...rep(' . . ', 8), ...rep('.. ..', 3), ...rep('.   .', 8)];
+    // twin lanes that swap sides; the five shared rows are where you change lane
+    return [...rep('.   .', 8), ...rep('.. ..', 5), ...rep(' . . ', 8), ...rep('.. ..', 5), ...rep('.   .', 8)];
   },
+  /** A reverse zone. The harder the level, the more of its floor is missing. */
   mirror(c) {
     if (!c.has('C')) return null;
     const n = c.r.int(10, c.L.cyanMax);
-    if (c.band === 'low') return rep('CCCCC', n);
-    const shapes = c.band === 'medium' ? ['CC CC', ' CCC '] : ['CC CC', ' CCC ', 'C C C', ...(c.has('P') ? ['CPCPC', 'PCCCP'] : [])];
-    const out = rep('CCCCC', 6), calm = c.band === 'medium' ? 10 : 6;
-    while (out.length + 6 + calm <= n) out.push(...rep(c.r.pick(shapes), c.r.int(4, 6)), ...rep('CCCCC', calm));
+    // per band: hole shapes, rows per shape, calm rows between shapes
+    const [shapes, min, max, calm] = c.band === 'low' ? [['CC CC'], 3, 4, 8] as const
+      : c.band === 'medium' ? [['CC CC', ' CCC ', 'C C C'], 4, 6, 6] as const
+      : [[' CCC ', 'C C C', ' C C ', 'C   C', ...(c.has('P') ? ['CPCPC', 'PCCCP'] : [])], 5, 8, 4] as const;
+    const out = rep('CCCCC', 6);
+    for (;;) {
+      const shape = c.r.pick([...shapes]), len = c.r.int(min, max);
+      const lead = shape.includes('P') ? 3 : 0; // a ball thrown back by purple must stop short of the shape behind it
+      if (out.length + lead + len + calm > n) break;
+      out.push(...rep('CCCCC', lead), ...rep(shape, len), ...rep('CCCCC', calm));
+    }
     return out;
   },
   /** A fast line and a safe one. */

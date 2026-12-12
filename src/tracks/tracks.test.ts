@@ -45,7 +45,7 @@ test.each(each)('track %i has a green lane of at least 10 rows', (_, def) => {
 });
 
 test('the endurance track is the proven one, obeys the rules along its rising difficulty, and has a deadline every 250 rows', () => {
-  expect(hashRows(ENDURANCE.rows)).toBe('61907273');
+  expect(hashRows(ENDURANCE.rows)).toBe('3be7172e');
   expect(ENDURANCE.rows).toHaveLength(6000);
   expect(checkTrack(ENDURANCE.rows, enduranceDifficulty)).toEqual([]);
   expect(reachable(ENDURANCE.rows)).toEqual({ finish: true, deadEnds: [] });

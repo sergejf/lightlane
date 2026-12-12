@@ -39,7 +39,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let totals: [number, number] = [0, 0];
   let newRecord = false;
   let hintsShown = 0;
-  let bestAtStart = 0; // endurance: the distance to beat in this run
+  let bestAtStart = 0, bestBefore = 0; // endurance: the distance to beat in this run (bestAtStart is cleared once beaten)
   let acc = 0, last = performance.now(), lastContact = 0;
   let jumpLocked = false; // the press that closed a menu (pad A) must not also spend a jump
 
@@ -71,8 +71,14 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const trackLabel = (i: number) => `${i + 1}. ${tracks[i].name}`;
   const hudLabel = () => (game.mode === 'endurance' ? `Endurance  ·  best ${save.bestDistance} m` : trackLabel(game.trackIndex));
 
+  /** Endurance: a best distance counts even if the run is abandoned from the pause menu. */
+  function keepDistance() {
+    if (game.mode === 'endurance' && game.score > save.bestDistance) { save.bestDistance = game.score; persist(); }
+  }
+
   function dispatch(a: Action) {
     const prev = state;
+    if (a.type === 'quit') keepDistance();
     state = transition(state, a);
     if (state === prev) return;
     if (a.type !== 'pause' && a.type !== 'phase') audio.blip('confirm');
@@ -80,7 +86,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     if (state.screen === 'playing' && prev.screen !== 'paused') {
       if (state.mode === 'endurance') {
         game = createGame('endurance', endurance, 0, 1);
-        bestAtStart = save.bestDistance;
+        bestAtStart = bestBefore = save.bestDistance;
       } else if (state.mode === 'arcade') {
         game = (prev.screen === 'trackDone' && nextArcade(game, tracks)) || createGame('arcade', tracks[0], 0, 1);
         save.reached = Math.max(save.reached, game.trackIndex);
@@ -105,7 +111,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     const b = game.balls[0];
     newRecord = false;
     if (game.mode === 'endurance') {
-      if (game.score > save.bestDistance) { save.bestDistance = game.score; newRecord = true; }
+      if (game.score > bestBefore) { save.bestDistance = Math.max(save.bestDistance, game.score); newRecord = true; }
     } else if (game.mode === 'arcade') {
       if (game.score > save.bestScore) { save.bestScore = Math.round(game.score); newRecord = true; }
     } else if (game.mode === 'practice') {
@@ -255,6 +261,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         const events = calm(game.events);
         renderer.handle(events);
         audio.handle(events, game);
+        if (events.some(e => e.type === 'checkpoint')) keepDistance(); // closing the tab mid-run loses at most 250 m
         if (events.some(e => e.type === 'checkpoint')) hud.hint(`Checkpoint  +${game.track.checkpoints[game.nextCheck - 1].seconds} s  +2 jumps`);
         if (game.mode === 'endurance' && bestAtStart > 0 && game.score > bestAtStart) { hud.hint('New best distance'); bestAtStart = 0; }
         const hints = game.track.hints;

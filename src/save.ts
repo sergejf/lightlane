@@ -1,6 +1,6 @@
 /** What the game remembers between visits, in localStorage. */
 export interface Save {
-  v: 1;
+  v: 2; // 2: the tracks became generated ones, so best times from v1 belong to other tracks
   reached: number; // highest track index reached in arcade
   bestTimes: Record<number, number>; // practice: track index -> seconds
   bestScore: number;
@@ -11,7 +11,7 @@ export interface Save {
   reducedMotion: boolean | null; // null = follow the system setting
 }
 
-export const DEFAULTS: Readonly<Save> = { v: 1, reached: 0, bestTimes: {}, bestScore: 0, bestDistance: 0, volume: 0.8, music: true, muted: false, reducedMotion: null };
+export const DEFAULTS: Readonly<Save> = { v: 2, reached: 0, bestTimes: {}, bestScore: 0, bestDistance: 0, volume: 0.8, music: true, muted: false, reducedMotion: null };
 
 const KEY = 'lightlane.save';
 const TRACK_COUNT = 12;
@@ -36,7 +36,7 @@ export function loadSave(storage: Pick<Storage, 'getItem'> | null): Save {
   if (typeof r.music === 'boolean') save.music = r.music;
   if (typeof r.muted === 'boolean') save.muted = r.muted;
   if (typeof r.reducedMotion === 'boolean') save.reducedMotion = r.reducedMotion;
-  if (typeof r.bestTimes === 'object' && r.bestTimes !== null) {
+  if (r.v === 2 && typeof r.bestTimes === 'object' && r.bestTimes !== null) {
     for (const [k, t] of Object.entries(r.bestTimes)) {
       if (isTrack(Number(k)) && isNum(t) && t > 0) save.bestTimes[Number(k)] = t;
     }

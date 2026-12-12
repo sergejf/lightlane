@@ -19,5 +19,5 @@ export function makeEndurance(seed: number): TrackDef {
   return { ...def, checkpoints };
 }
 
-/** The one fixed track: seed 1 is the first the expert bot finished (see generated.slow.ts). */
-export const ENDURANCE: TrackDef = makeEndurance(1);
+/** The one fixed track: seed 7 is the first that the expert bot finishes and that stops the two weaker bots where it should (see generated.slow.ts). */
+export const ENDURANCE: TrackDef = makeEndurance(7);

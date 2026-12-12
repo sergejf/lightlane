@@ -87,6 +87,28 @@ export function checkTrack(rows: string[], difficulty: (t: number) => number): s
     last = i;
   }
 
+  // rules the pieces follow by construction, measured here so a changed piece cannot break them unseen
+  const first = rows.findIndex((row, i) => i >= start && i < end && hazard(row));
+  if (first >= 0 && first - start < L(start).warnRows) bad('first hazard too early', first);
+  if (rows.slice(end - 40, end).some(row => row !== '.G.G.')) bad('no twin green sprint over the last 40 rows', end - 40);
+  runs(row => row === 'RRRRR', (from, len) => { if (len > L(from).redBandMax) bad('red band too long', from); });
+  for (let i = start; i < end; i++) {
+    const row = rows[i];
+    if (row.includes('B')) {
+      if (rows.slice(Math.max(start, i - 45), i).some(r => r.includes('G'))) bad('blue row within 45 rows of green: a boosted ball overshoots the landing', i);
+      for (let l = 0; l < 5 && row !== 'BBBBB'; l++) {
+        let hole = 0;
+        while (row[l] === 'B' && rows[i + 1 + hole]?.[l] === ' ') hole++;
+        if (hole > L(i).blueGap) bad('hole too long behind a blue tile', i);
+      }
+    }
+    if (row.includes('W')) {
+      // nothing but a fall or purple ends warp, so a white row opens the last piece: clear rows, then lane holes only
+      if (rows.slice(i + 1, i + 1 + L(i).warpClear).some(r => r !== '.....')) bad('warp: rows after a white row are not clear', i);
+      if (rows.slice(i + 1, end).some(r => /[BRCPW]/.test(r) || isGap(r))) bad('warp must be the last piece', i);
+    }
+  }
+
   let since = 0, run = 0;
   for (let i = start; i < end; i++) {
     run = width(rows[i]) === 5 ? run + 1 : 0;
