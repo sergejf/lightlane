@@ -227,7 +227,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       if (restart && game.mode === 'practice') { game = createGame('practice', game.track, game.trackIndex, 1); hintsShown = 0; }
       const controls = params.autopilot ? driverInput(game, 0, T) : input.read();
       for (let n = 0; n < r.steps && state.screen === 'playing'; n++) {
-        stepGame(game, [controls, driverInput(game, 1 % game.balls.length, T)], T);
+        stepGame(game, game.balls.length > 1 ? [controls, driverInput(game, 1, T)] : [controls], T);
         const events = calm(game.events);
         renderer.handle(events);
         audio.handle(events, game);
