@@ -6,6 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { TUNING } from '../sim/tuning';
 import type { Game, SimEvent, Track } from '../sim/types';
 import { createBallView, type BallView } from './ballView';
+import { createEffects, EVENT_COLOR, feedbackFor } from './feedback';
 import { createWorld } from './world';
 
 /** Which ball to follow, and where on the canvas (fractions 0..1, origin bottom-left). */
@@ -19,6 +20,7 @@ export interface Renderer {
 }
 
 const BALL_COLORS = [0x2ff3ff, 0xff2d95];
+const WHITE = new THREE.Color(0xffffff);
 // Camera from mockup A1: just above and behind the ball, horizon about a third of the way down.
 const CAM = { height: 1.6, back: 3.2, ahead: 8, lookY: -0.2, fov: 60, fovFast: 75, pull: 1 };
 
@@ -31,6 +33,16 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const balls: BallView[] = [];
   const positions: THREE.Vector3[] = [];
   const rush: number[] = []; // smoothed 0..1 sense of speed, per ball
+  const effects = createEffects(scene);
+  // per ball: what its own view shows on top of the scene
+  const fx: { shake: number; flash: number; tint: THREE.Color; tintA: number; held: boolean }[] = [];
+  const fxOf = (i: number) => (fx[i] ??= { shake: 0, flash: 0, tint: new THREE.Color(), tintA: 0, held: false });
+  // colour wash over one view: a plane just in front of the camera
+  const wash = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ transparent: true, depthTest: false, depthWrite: false }));
+  wash.position.z = -0.2;
+  wash.renderOrder = 999;
+  camera.add(wash);
+  scene.add(camera);
   let reduced = false, views: View[] = [], last = performance.now();
 
   // Draws every view into one buffer, so bloom runs once over the whole picture (split screen ready).
@@ -45,7 +57,13 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       camera.aspect = (v.w * read.width) / (v.h * read.height);
       camera.fov = CAM.fov + (CAM.fovFast - CAM.fov) * s;
       camera.updateProjectionMatrix();
-      camera.position.set(p.x * 0.7, CAM.height, p.z + CAM.back + CAM.pull * s);
+      const f = fxOf(v.ball), jolt = () => (Math.random() - 0.5) * 2 * f.shake;
+      camera.position.set(p.x * 0.7 + jolt(), CAM.height + jolt(), p.z + CAM.back + CAM.pull * s);
+      const wm = wash.material as THREE.MeshBasicMaterial;
+      const tintA = Math.max(f.tintA, f.held ? 0.16 : 0);
+      wm.color.copy(f.flash > tintA ? WHITE : f.tint);
+      wm.opacity = Math.max(f.flash, tintA);
+      wash.visible = wm.opacity > 0.005;
       camera.lookAt(p.x * 0.5, CAM.lookY, p.z - CAM.ahead);
       world.follow(camera, s);
       r.setRenderTarget(read);
@@ -81,12 +99,29 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
         positions[i] = balls[i].update(b, alpha, TUNING.radius, dt, overHole);
         const target = reduced ? 0 : Math.max(0, Math.min(1, (b.speed - TUNING.cruiseMax) / (TUNING.warpCap - TUNING.cruiseMax)));
         rush[i] = (rush[i] ?? 0) + (target - (rush[i] ?? 0)) * Math.min(1, dt * 4);
+        const f = fxOf(i);
+        f.shake *= Math.exp(-dt / 0.08); f.flash *= Math.exp(-dt / 0.12);
+        f.held = b.reversed;
+        if (f.held) f.tint.setHex(0x2ff3ff); else f.tintA *= Math.exp(-dt / 0.2);
       });
+      effects.update(dt);
       for (const ball of balls) ball.reflect(gl, scene);
       composer.render();
     },
     handle(events) {
-      for (const e of events) if (e.type === 'land') balls[e.ball]?.land(e.impact ?? 0);
+      for (const e of events) {
+        const at = positions[e.ball];
+        if (!at) continue; // nothing drawn yet
+        const f = feedbackFor(e, reduced), state = fxOf(e.ball);
+        if (e.type === 'land') balls[e.ball].land(e.impact ?? 0);
+        if (e.type === 'tick' || e.type === 'timeout') continue; // the HUD shows these
+        effects.spawn(f, at, EVENT_COLOR[e.type] ?? BALL_COLORS[e.ball % BALL_COLORS.length]);
+        if (f.pulse) world.pulse(at.x + 2.5, -at.z);
+        if (f.tint) { state.tint.set(f.tint); state.tintA = 0.22; }
+        state.flash = Math.max(state.flash, f.flash);
+        state.shake = Math.max(state.shake, f.shake);
+        if (f.streak) rush[e.ball] = Math.min(1, (rush[e.ball] ?? 0) + 0.15);
+      }
     },
     setReducedMotion(on) { reduced = on; },
     resize,
