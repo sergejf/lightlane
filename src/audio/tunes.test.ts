@@ -1,14 +1,17 @@
-import { CANDIDATES, EASY, MEDIUM, type Tune } from './tunes';
+import { EASY, echoTime, HARD, MEDIUM, tuneFor, type Tune } from './tunes';
 
-const all: Tune[] = [EASY, MEDIUM, ...CANDIDATES.hard];
+const all: Tune[] = [EASY, MEDIUM, HARD];
 test('the easy tune is the approved theme', () => {
   expect(EASY).toMatchObject({ bpm: 135, bass: 'eighths', chords: [{ b: 33, t: [57, 60, 64] }, { b: 29, t: [53, 57, 60] }, { b: 36, t: [55, 60, 64] }, { b: 31, t: [55, 59, 62] }] });
   expect(EASY.lead).toHaveLength(16);
 });
-test('medium is Skyline; four hard candidates with distinct names', () => {
-  expect(MEDIUM.name).toBe('Skyline');
-  expect(CANDIDATES.hard).toHaveLength(4);
-  expect(new Set(all.map(t => t.name)).size).toBe(6);
+test('one tune per level: Chase, Skyline, Vanguard', () => {
+  expect([0, 0.2, 0.34, 0.6, 0.67, 1].map(d => tuneFor(d).name)).toEqual(['Chase', 'Chase', 'Skyline', 'Skyline', 'Vanguard', 'Vanguard']);
+  expect([EASY, MEDIUM, HARD].map(t => t.name)).toEqual(['Chase', 'Skyline', 'Vanguard']);
+});
+test('the echo follows the tempo: a dotted eighth note', () => {
+  expect(echoTime(EASY)).toBeCloseTo((60 / 135) * 0.75);
+  expect(echoTime(HARD)).toBeCloseTo((60 / 140) * 0.75);
 });
 test.each(all)('$name fits the sequencer: 4 bars of chords, lead notes inside the 64 steps and not overlapping, playable pitches', t => {
   expect(t.chords).toHaveLength(4);
@@ -22,10 +25,4 @@ test.each(all)('$name fits the sequencer: 4 bars of chords, lead notes inside th
   }
   expect(end).toBeLessThanOrEqual(64);
   for (const c of t.chords) { expect(c.b).toBeGreaterThanOrEqual(26); expect(c.b).toBeLessThanOrEqual(40); expect(c.t).toHaveLength(3); }
-});
-test('hard candidates keep a moderate tempo (135-145 bpm) and their kicks sit inside the bar', () => {
-  for (const h of CANDIDATES.hard) {
-    expect(h.bpm).toBeGreaterThanOrEqual(135); expect(h.bpm).toBeLessThanOrEqual(145);
-    for (const k of h.kick ?? []) { expect(k).toBeGreaterThanOrEqual(0); expect(k).toBeLessThan(16); }
-  }
 });

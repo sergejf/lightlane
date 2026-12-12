@@ -1,6 +1,7 @@
 import type { Tuning } from '../sim/tuning';
 import type { Game, SimEvent } from '../sim/types';
 import { createMusic, type Music } from './music';
+import { EASY, echoTime, tuneFor, type Tune } from './tunes';
 import { createVoices, fanfare, SOUNDS, type SfxContext } from './sfx';
 
 export interface GameAudio {
@@ -8,7 +9,8 @@ export interface GameAudio {
   start(): void;
   handle(events: SimEvent[], g: Game): void;
   /** Once per frame while playing: speed and warp drive the music and the held sounds. */
-  frame(g: Game, T: Tuning): void;
+  /** `difficulty` 0..1 picks the tune. */
+  frame(g: Game, T: Tuning, difficulty: number): void;
   setMenu(on: boolean): void;
   setMusic(on: boolean): void;
   setMuted(on: boolean): void;
@@ -17,11 +19,19 @@ export interface GameAudio {
 }
 
 export function createAudio(): GameAudio {
-  let volume = 0.8, muted = false, musicOn = true, menu = true;
+  let volume = 0.8, muted = false, musicOn = true, menu = true, tune: Tune = EASY;
   let live: {
-    ac: AudioContext; master: GainNode; sfx: SfxContext; music: Music;
+    ac: AudioContext; master: GainNode; sfx: SfxContext; music: Music; echo: DelayNode;
     thrust: GainNode; wobble: GainNode; lastFast: number;
   } | null = null;
+
+  /** Menus keep the first theme; in play the tune follows the level. */
+  function setTune(next: Tune) {
+    if (next === tune || !live) return;
+    tune = next;
+    live.music.setTune(tune);
+    live.echo.delayTime.setTargetAtTime(echoTime(tune), live.ac.currentTime, 0.3);
+  }
 
   const applyVolume = () => live?.master.gain.setTargetAtTime(muted ? 0 : volume, live.ac.currentTime, 0.02);
 
@@ -51,7 +61,7 @@ export function createAudio(): GameAudio {
       musicOut.gain.value = 0.55;
       musicOut.connect(filter);
       const echo = ac.createDelay(1), feedback = ac.createGain();
-      echo.delayTime.value = (60 / 135) * 0.75;
+      echo.delayTime.value = echoTime(EASY);
       feedback.gain.value = 0.35;
       echo.connect(feedback).connect(echo);
       echo.connect(musicOut);
@@ -80,7 +90,7 @@ export function createAudio(): GameAudio {
         lfo.start();
       });
 
-      live = { ac, master, sfx, music, thrust, wobble, lastFast: -1 };
+      live = { ac, master, sfx, music, echo, thrust, wobble, lastFast: -1 };
       master.gain.value = muted ? 0 : volume;
       music.set(0, false, menu);
       music.setPlaying(musicOn);
@@ -100,8 +110,9 @@ export function createAudio(): GameAudio {
         if (e.type === 'respawn') live.music.duck(false);
       }
     },
-    frame(g, T) {
+    frame(g, T, difficulty) {
       if (!live) return;
+      if (!menu) setTune(tuneFor(difficulty));
       const b = g.balls[0], t = live.ac.currentTime, playing = g.phase === 'running' && b.dead === 0;
       const speed01 = Math.max(0, Math.min(1, (b.speed - T.cruiseMin) / (T.boostCap - T.cruiseMin)));
       live.music.set(speed01, b.warp, menu);
@@ -111,6 +122,7 @@ export function createAudio(): GameAudio {
     setMenu(on) {
       menu = on;
       if (!live) return;
+      if (on) setTune(EASY);
       live.music.set(0, false, on);
       live.music.duck(false);
       live.thrust.gain.setTargetAtTime(0, live.ac.currentTime, 0.05);

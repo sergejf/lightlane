@@ -4,7 +4,8 @@ import { shaped } from '../gen/generate';
 import { bandOf } from '../gen/levels';
 import { difficultyOf, SPECS } from './generated';
 import { ENDURANCE, enduranceDifficulty } from './endurance';
-import { TRACKS } from './index';
+import { difficultyNow, TRACKS } from './index';
+import { createGame } from '../sim/game';
 import { hashRows } from './proof';
 
 const BANNED = ['easy going', 'wolly jumper', 'woolly jumper', 'get in lane', 'meet the cyan zone', 'jumps galore', 'change lane now',
@@ -53,4 +54,19 @@ test('the endurance track is the proven one, obeys the rules along its rising di
   expect(cps).toHaveLength(23);
   expect(cps.map(c => c.row)).toEqual(cps.map((_, k) => 3 + 250 * (k + 1)));
   expect([cps[0].seconds, cps[22].seconds]).toEqual([27, 21]); // the pace asked for rises
+});
+
+describe('difficulty of the moment (drives the music)', () => {
+  test('a track has one level throughout', () => {
+    expect(difficultyNow(createGame('practice', parseTrack(TRACKS[0]), 0, 1))).toBe(0);
+    expect(difficultyNow(createGame('arcade', parseTrack(TRACKS[11]), 11, 1))).toBe(1);
+  });
+  test('endurance rises with distance and tops out at three quarters', () => {
+    const g = createGame('endurance', parseTrack(ENDURANCE), 0, 1);
+    expect(difficultyNow(g)).toBeLessThan(0.01);
+    g.balls[0].z = g.track.length * 0.375;
+    expect(difficultyNow(g)).toBeCloseTo(0.5);
+    g.balls[0].z = g.track.length * 0.9;
+    expect(difficultyNow(g)).toBe(1);
+  });
 });

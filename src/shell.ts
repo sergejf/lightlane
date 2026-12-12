@@ -11,7 +11,7 @@ import { parseTrack } from './sim/track';
 import { TUNING } from './sim/tuning';
 import { DT, type Game, type SimEvent } from './sim/types';
 import { ENDURANCE } from './tracks/endurance';
-import { TRACKS } from './tracks/index';
+import { difficultyNow, TRACKS } from './tracks/index';
 import { createHud } from './ui/hud';
 import { createScreens, type ScreenView } from './ui/screens';
 import { mountTuningPanel } from './ui/tuningPanel';
@@ -268,7 +268,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         while (hintsShown < hints.length && game.balls[0].z >= hints[hintsShown].row) hud.hint(hints[hintsShown++].text);
         if (game.phase === 'finished' || game.phase === 'over') trackEnded();
       }
-      audio.frame(game, T);
+      audio.frame(game, T, difficultyNow(game));
     } else if (state.screen !== 'paused' && game.mode === 'practice' && state.screen !== 'trackDone') {
       // backdrop: the computer drives the first track round and round
       stepped = true;

@@ -1,4 +1,5 @@
 // The music as data: one sequencer (music.ts) plays any of these. All original.
+import { bandOf } from '../gen/levels';
 
 export interface Tune {
   name: string;
@@ -40,45 +41,18 @@ export const MEDIUM: Tune = {
   arp: [0, 1, 2, 3, 2, 1, 2, 3],
 };
 
-// shortcut: candidates for Serge to choose from in music-demo.html; once one is picked for hard, keep it and delete the rest.
-// Second round: 135-145 bpm with a clear beat, heroic or scary.
-export const CANDIDATES: { hard: Tune[] } = {
-  hard: [
-    {
-      name: 'Vanguard', about: 'Heroic. C minor rising through A flat, E flat and B flat; galloping bass and a fanfare that climbs each bar.', bpm: 140, bass: 'gallop', fill: true,
-      chords: [{ b: 36, t: [55, 60, 63] }, { b: 32, t: [56, 60, 63] }, { b: 39, t: [55, 58, 63] }, { b: 34, t: [53, 58, 62] }],
-      lead: [
-        [0, 72, 2], [2, 72, 1], [3, 72, 1], [4, 75, 4], [8, 79, 8], [16, 80, 2], [18, 80, 1], [19, 80, 1], [20, 79, 4], [24, 75, 8],
-        [32, 79, 2], [34, 79, 1], [35, 79, 1], [36, 82, 4], [40, 87, 8], [48, 82, 4], [52, 86, 4], [56, 89, 8],
-      ],
-      arp: [0, 1, 2, 3, 2, 1, 2, 3],
-    },
-    {
-      name: 'Last Stand', about: 'Heroic and bright. D major, a marching kick, long soaring notes that end on a high A.', bpm: 138, bass: 'eighths', fill: true, kick: [0, 6, 8, 10],
-      chords: [{ b: 38, t: [57, 62, 66] }, { b: 35, t: [59, 62, 66] }, { b: 31, t: [59, 62, 67] }, { b: 33, t: [57, 61, 64] }],
-      lead: [
-        [0, 78, 6], [6, 81, 2], [8, 86, 8], [16, 86, 4], [20, 85, 2], [22, 83, 2], [24, 78, 8],
-        [32, 79, 6], [38, 83, 2], [40, 86, 8], [48, 85, 4], [52, 88, 4], [56, 93, 8],
-      ],
-      arp: [0, 2, 1, 3, 0, 2, 1, 3],
-    },
-    {
-      name: 'Undertow', about: 'Scary. E minor leaning on the note a half step above, a pulsing low bass, a melody that creeps in half steps and falls down a diminished chord.', bpm: 136, bass: 'sixteenths', kick: [0, 6, 10],
-      chords: [{ b: 28, t: [59, 64, 67] }, { b: 29, t: [60, 65, 69] }, { b: 28, t: [59, 64, 67] }, { b: 35, t: [57, 63, 66] }],
-      lead: [
-        [0, 76, 6], [6, 77, 2], [8, 76, 8], [16, 77, 6], [22, 81, 2], [24, 84, 8],
-        [32, 76, 4], [36, 79, 4], [40, 82, 8], [48, 81, 4], [52, 78, 4], [56, 75, 8],
-      ],
-      arp: [0, 1, 2, 1, 0, 1, 2, 1],
-    },
-    {
-      name: 'Night Watch', about: 'Scary, like being followed. The bass never leaves A while the chord above sinks a half step each bar; short high stabs answer it.', bpm: 142, bass: 'offbeat', hats16: true,
-      chords: [{ b: 33, t: [57, 60, 64] }, { b: 33, t: [56, 60, 64] }, { b: 33, t: [55, 60, 64] }, { b: 33, t: [54, 60, 63] }],
-      lead: [
-        [0, 81, 2], [4, 84, 2], [8, 83, 6], [16, 80, 2], [20, 84, 2], [24, 83, 6],
-        [32, 79, 2], [36, 84, 2], [40, 83, 6], [48, 78, 2], [52, 84, 2], [54, 87, 2], [56, 90, 8],
-      ],
-      arp: [0, 1, 2, 3, 2, 1, 2, 3], arpUp: 12,
-    },
+/** High tracks (chosen by Serge from the demo). */
+export const HARD: Tune = {
+  name: 'Vanguard', about: 'Heroic: C minor rising through A flat, E flat and B flat; galloping bass and a fanfare that climbs each bar.', bpm: 140, bass: 'gallop', fill: true,
+  chords: [{ b: 36, t: [55, 60, 63] }, { b: 32, t: [56, 60, 63] }, { b: 39, t: [55, 58, 63] }, { b: 34, t: [53, 58, 62] }],
+  lead: [
+    [0, 72, 2], [2, 72, 1], [3, 72, 1], [4, 75, 4], [8, 79, 8], [16, 80, 2], [18, 80, 1], [19, 80, 1], [20, 79, 4], [24, 75, 8],
+    [32, 79, 2], [34, 79, 1], [35, 79, 1], [36, 82, 4], [40, 87, 8], [48, 82, 4], [52, 86, 4], [56, 89, 8],
   ],
+  arp: [0, 1, 2, 3, 2, 1, 2, 3],
 };
+
+/** The tune for a difficulty 0..1: one per level. */
+export const tuneFor = (d: number): Tune => ({ low: EASY, medium: MEDIUM, high: HARD })[bandOf(d)];
+/** Echo delay that sits on the beat: a dotted eighth note. */
+export const echoTime = (t: Tune): number => (60 / t.bpm) * 0.75;

@@ -15,13 +15,14 @@ export interface Music {
   set(speed01: number, warp: boolean, menu: boolean): void;
   /** Muffles the music (falling into a hole) or brings it back. */
   duck(on: boolean): void;
-  /** Changes the tune; it starts from its first bar. */
+  /** Changes the tune: at the next bar line while playing, and from its first bar. */
   setTune(tune: Tune): void;
 }
 
 export function createMusic(c: Pick<SfxContext, 'ac' | 'tone' | 'noise'>, filter: BiquadFilterNode): Music {
   const { ac } = c;
-  let tune = EASY, STEP = 60 / tune.bpm / 4;
+  let tune = EASY, pending = EASY, STEP = 60 / tune.bpm / 4;
+  const swap = () => { tune = pending; STEP = 60 / tune.bpm / 4; step = 0; };
   let layers = musicLayers(0, false, true), warp = false, menu = true, ducked = false;
   let step = 0, nextT = 0, timer: ReturnType<typeof setInterval> | undefined;
 
@@ -65,14 +66,17 @@ export function createMusic(c: Pick<SfxContext, 'ac' | 'tone' | 'noise'>, filter
   const pump = () => {
     // after a pause the clock has moved on: start from now instead of flooding the gap
     if (nextT < ac.currentTime - 0.2) nextT = ac.currentTime + 0.05;
-    while (nextT < ac.currentTime + 0.12) { schedule(step, nextT); nextT += STEP; step = (step + 1) % 64; }
+    while (nextT < ac.currentTime + 0.12) {
+      if (pending !== tune && step % 16 === 0) swap(); // a new tune comes in on the bar line
+      schedule(step, nextT); nextT += STEP; step = (step + 1) % 64;
+    }
   };
 
   return {
     setPlaying(on) {
       clearInterval(timer);
       timer = undefined;
-      if (on) { step = 0; nextT = ac.currentTime + 0.05; timer = setInterval(pump, 25); }
+      if (on) { swap(); nextT = ac.currentTime + 0.05; timer = setInterval(pump, 25); }
     },
     set(speed01, w, m) {
       warp = w; menu = m;
@@ -80,9 +84,6 @@ export function createMusic(c: Pick<SfxContext, 'ac' | 'tone' | 'noise'>, filter
       applyFilter();
     },
     duck(on) { ducked = on; applyFilter(); },
-    setTune(next) {
-      if (next === tune) return;
-      tune = next; STEP = 60 / tune.bpm / 4; step = 0;
-    },
+    setTune(next) { pending = next; if (!timer) swap(); },
   };
 }
