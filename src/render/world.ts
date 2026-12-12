@@ -100,7 +100,7 @@ export function createWorld(scene: THREE.Scene): World {
           const tile = track.tileAt(x + 0.5, z + 0.5);
           if (tile === 'hole') continue;
           const plain = tile === 'normal' || tile === 'start' || tile === 'finish';
-          cells.push({ x, z, color: tile === 'normal' && (x + z) % 2 ? NORMAL_ALT : TILE_COLOR[tile], glow: plain ? 1 : 1.45 });
+          cells.push({ x, z, color: tile === 'normal' && (x + z) % 2 ? NORMAL_ALT : TILE_COLOR[tile], glow: plain ? 1 : tile === 'reverse' ? 0.4 : 0.8 }); // colours stay below the bloom, most of all the wide cyan zones: glare hid their holes
         }
       }
       tiles = new THREE.InstancedMesh(geo.clone(), mat, cells.length);

@@ -60,7 +60,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
       const f = fxOf(v.ball), jolt = () => (Math.random() - 0.5) * 2 * f.shake;
       camera.position.set(p.x * 0.7 + jolt(), CAM.height + jolt(), p.z + CAM.back + CAM.pull * s);
       const wm = wash.material as THREE.MeshBasicMaterial;
-      const tintA = Math.max(f.tintA, f.held ? 0.16 : 0);
+      const tintA = Math.max(f.tintA, f.held ? 0.04 : 0); // a faint wash while reversed: a stronger one turned the holes the colour of the floor
       wm.color.copy(f.flash > tintA ? WHITE : f.tint);
       wm.opacity = Math.max(f.flash, tintA);
       wash.visible = wm.opacity > 0.005;
@@ -102,7 +102,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
         const f = fxOf(i);
         f.shake *= Math.exp(-dt / 0.08); f.flash *= Math.exp(-dt / 0.12);
         f.held = b.reversed;
-        if (f.held) f.tint.setHex(0x2ff3ff); else f.tintA *= Math.exp(-dt / 0.2);
+        f.tintA *= Math.exp(-dt / 0.2);
+        if (f.held && f.tintA < 0.04) f.tint.setHex(0x2ff3ff);
       });
       for (let i = g.balls.length; i < balls.length; i++) balls[i].hide(); // the opponent's ball must not linger after a match
       effects.update(dt);
@@ -118,7 +119,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
         if (e.type === 'tick' || e.type === 'timeout') continue; // the HUD shows these
         effects.spawn(f, at, EVENT_COLOR[e.type] ?? BALL_COLORS[e.ball % BALL_COLORS.length]);
         if (f.pulse) world.pulse(at.x + 2.5, -at.z);
-        if (f.tint) { state.tint.set(f.tint); state.tintA = 0.22; }
+        if (f.tint && !(e.type === 'reverse' && state.held)) { state.tint.set(f.tint); state.tintA = 0.22; } // one flash on entering a reverse zone, not one per tile
         state.flash = Math.max(state.flash, f.flash);
         state.shake = Math.max(state.shake, f.shake);
         if (f.streak) rush[e.ball] = Math.min(1, (rush[e.ball] ?? 0) + 0.15);
