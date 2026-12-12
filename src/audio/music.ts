@@ -30,7 +30,7 @@ export function createMusic(c: Pick<SfxContext, 'ac' | 'tone' | 'noise'>, filter
   function schedule(s: number, t: number) {
     const bar = s >> 4, i = s & 15, chord = tune.chords[bar];
     if (layers.drums) {
-      if (i % 4 === 0) c.tone({ f0: 150, f1: 45, dur: 0.16, vol: 0.7, t });
+      if (tune.kick ? tune.kick.includes(i) : i % 4 === 0) c.tone({ f0: 150, f1: 45, dur: 0.16, vol: 0.7, t });
       if (i % 8 === 4) c.noise({ f0: 1800, q: 0.8, dur: 0.13, vol: 0.35, t });
       if (i % 4 === 2 || ((warp || tune.hats16) && i % 2 === 1)) c.noise({ type: 'highpass', f0: 7000, dur: 0.03, vol: 0.12, t });
       if (tune.fill && bar === 3 && i >= 12) c.noise({ f0: 1800, q: 0.8, dur: 0.07, vol: 0.2 + 0.05 * (i - 12), t });

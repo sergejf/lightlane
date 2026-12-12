@@ -24,7 +24,7 @@
 <body>
 <main>
   <h1>Music candidates</h1>
-  <p>Easy keeps the current theme. Pick one for medium and one for hard. Each plays through the game's own sequencer, so this is what you would hear in play.</p>
+  <p>Easy keeps the current theme and medium is Skyline. Pick one for hard: A and B are heroic, C and D are scary, all between 136 and 142 bpm. Each plays through the game's own sequencer, so this is what you would hear in play.</p>
   <div class="bar">
     <button id="stop" type="button">Stop</button>
     <label>Ball speed <input id="speed" type="range" min="0" max="1" step="0.01" value="1" /> <small id="layers"></small></label>
@@ -35,7 +35,7 @@
 <script type="module">
   import { createMusic, musicLayers } from '/src/audio/music.ts';
   import { createVoices } from '/src/audio/sfx.ts';
-  import { CANDIDATES, EASY } from '/src/audio/tunes.ts';
+  import { CANDIDATES, EASY, MEDIUM } from '/src/audio/tunes.ts';
 
   let music, playing = null;
   function start() { // the same chain as the game: voices -> low-pass filter -> compressor, with an echo send
@@ -63,12 +63,12 @@
     music.setPlaying(false); music.setTune(tune); apply(); music.setPlaying(true);
   }
   const list = document.getElementById('list');
-  for (const [title, tunes] of [['Easy (current, for comparison)', [EASY]], ['Medium: pick one', CANDIDATES.medium], ['Hard: pick one', CANDIDATES.hard]]) {
+  for (const [title, tunes] of [['Easy (current)', [EASY]], ['Medium (chosen)', [MEDIUM]], ['Hard: pick one', CANDIDATES.hard]]) {
     const h = document.createElement('h2'); h.textContent = title; list.append(h);
     tunes.forEach((tune, k) => {
       const row = document.createElement('div'); row.className = 'tune';
       const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
-      b.textContent = `${tunes.length > 1 ? 'ABC'[k] + '  ' : ''}${tune.name}  ·  ${tune.bpm} bpm`;
+      b.textContent = `${tunes.length > 1 ? 'ABCD'[k] + '  ' : ''}${tune.name}  ·  ${tune.bpm} bpm`;
       b.addEventListener('click', () => play(tune, b));
       const p = document.createElement('p'); p.textContent = tune.about;
       row.append(b, p); list.append(row);
