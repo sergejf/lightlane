@@ -3,8 +3,46 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #03010a; col
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui > * { pointer-events: auto; }
 
-.readout { position: absolute; left: 12px; top: 12px; color: #2ff3ff; font-variant-numeric: tabular-nums; }
+.readout { position: absolute; left: 12px; top: 96px; color: #2ff3ff; font-variant-numeric: tabular-nums; }
 .tuning { position: absolute; right: 0; top: 0; bottom: 0; width: 300px; overflow-y: auto; padding: 10px; background: #0b0620cc; }
 .tuning label { display: grid; grid-template-columns: 96px 1fr 52px; gap: 6px; align-items: center; font-size: 12px; }
 .tuning input { width: 100%; accent-color: #3dff8f; }
 .tuning button { margin-top: 10px; width: 100%; padding: 8px; background: #150b33; color: #e8e8f0; border: 2px solid #5b46c9; border-radius: 6px; cursor: pointer; }
+
+@font-face { font-family: Orbitron; src: url('/fonts/orbitron.ttf'); font-weight: 400 900; font-display: swap; }
+
+/* ---------- HUD: edges of the screen only ---------- */
+.hud { position: absolute; inset: 0; pointer-events: none !important; font-family: Orbitron, system-ui, sans-serif; font-weight: 600; color: #2ff3ff; text-shadow: 0 0 12px #2ff3ffaa; letter-spacing: 0.06em; }
+.hud[hidden], .screen[hidden], .hud [hidden] { display: none; }
+.hud-label { font-size: 14px; opacity: 0.85; }
+.hud-value { font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.hud-time { position: absolute; left: 28px; top: 20px; }
+.hud-time.low { color: #ff3b4e; text-shadow: 0 0 14px #ff3b4e; }
+.hud-jumps { position: absolute; right: 28px; top: 20px; text-align: right; }
+.hud-mid { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); text-align: center; }
+.hud-score { font-size: 24px; font-variant-numeric: tabular-nums; }
+.hud-speed { position: absolute; left: 28px; bottom: 26px; width: 220px; }
+.hud-bar { height: 10px; margin-top: 6px; border: 1px solid #2ff3ff88; border-radius: 5px; overflow: hidden; }
+.hud-fill { height: 100%; background: #2ff3ff; box-shadow: 0 0 10px #2ff3ff; }
+.hud-fill.boost { background: #3dff8f; box-shadow: 0 0 12px #3dff8f; }
+.hud-fill.warp { background: #fff; box-shadow: 0 0 16px #fff; }
+.hud-progress { position: absolute; right: 28px; bottom: 30px; width: 260px; height: 2px; background: #2ff3ff55; }
+.hud-dot { position: absolute; top: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #2ff3ff; box-shadow: 0 0 10px #2ff3ff; }
+.hud-dot.rival { background: #ff2d95; box-shadow: 0 0 10px #ff2d95; }
+.hud-hint { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); padding: 10px 18px; font-size: 20px; color: #fff; background: #07030fcc; border: 1px solid #2ff3ff88; border-radius: 8px; opacity: 0; transition: opacity 0.3s; white-space: nowrap; }
+.hud-hint.on { opacity: 1; }
+
+/* ---------- menu screens ---------- */
+.screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center;
+  font-family: Orbitron, system-ui, sans-serif; background: radial-gradient(ellipse at center, #07030fd9 0%, #07030f99 55%, #07030f33 100%); opacity: 0; }
+.screen.in { opacity: 1; transition: opacity 0.2s; }
+.screen h1 { margin: 0 0 6px; font-size: 40px; font-weight: 700; letter-spacing: 0.12em; color: #2ff3ff; text-shadow: 0 0 18px #2ff3ffaa; }
+.screen.big h1 { font-size: clamp(56px, 9vw, 120px); font-weight: 900; color: #fff; text-shadow: 0 0 12px #2ff3ff, 0 0 44px #ff2d95; }
+.screen p { margin: 0; font-size: 17px; color: #d6d6ee; font-variant-numeric: tabular-nums; }
+.screen-buttons { display: grid; gap: 10px; margin-top: 18px; min-width: 340px; max-height: 58vh; overflow-y: auto; padding: 6px; }
+.screen button { font: 600 18px Orbitron, system-ui, sans-serif; letter-spacing: 0.06em; padding: 13px 22px; color: #e8e8f0; background: #150b33cc; border: 2px solid #5b46c9; border-radius: 8px; cursor: pointer; }
+.screen button:hover { background: #21124d; }
+.screen button:focus-visible { outline: none; border-color: #2ff3ff; color: #fff; box-shadow: 0 0 0 3px #2ff3ff66, 0 0 22px #2ff3ffaa; }
+
+body.reduced .screen.in, body.reduced .hud-hint { transition: none; }
+@media (prefers-reduced-motion: reduce) { .screen.in, .hud-hint { transition: none; } }
