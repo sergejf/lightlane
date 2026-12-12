@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import type { Tile, Track } from '../sim/types';
 
 export const TILE_COLOR: Record<Exclude<Tile, 'hole'>, number> = {
-  normal: 0x3d2c85, fast: 0x3dff8f, slow: 0xff3b4e, jump: 0x3aa0ff, reverse: 0x2ff3ff,
+  normal: 0x5a45c4, fast: 0x3dff8f, slow: 0xff3b4e, jump: 0x3aa0ff, reverse: 0x2ff3ff,
   throw: 0xc44bff, warp: 0xffffff, start: 0x8a8a9a, finish: 0x8a8a9a,
 };
-const NORMAL_ALT = 0x2a1e60;
+const NORMAL_ALT = 0x4836a6;
 
 export interface World {
   setTrack(track: Track): void;
@@ -35,7 +35,7 @@ const tileMaterial = () => new THREE.ShaderMaterial({
       vec2 d = abs(vUv - 0.5) * 2.0;
       float edge = max(d.x, d.y);
       float border = smoothstep(0.86, 0.93, edge);
-      float inner = 0.24 + 0.5 * pow(edge, 3.0);             // glow from within, stronger towards the edge
+      float inner = 0.95 + 0.3 * pow(edge, 3.0);             // a lit floor, brighter towards the edge: a hole must read as black against it
       float fade = 1.0 - smoothstep(55.0, 130.0, vDist);      // the track dissolves into the distance
       vec3 c = vColor * (inner * vGlow + border * (0.5 + 1.1 * vGlow) + vPulse * 1.5);
       gl_FragColor = vec4(c * fade, 1.0);
