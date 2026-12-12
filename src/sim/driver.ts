@@ -6,7 +6,14 @@ import { DT, type Ball, type Game, type Input, type Rules, type SimEvent, type T
 // real ball rules a little way ahead, and takes the best outcome. It always holds full throttle:
 // braking only postpones a gap, and a slow ball cannot jump it.
 
-const HORIZON = Math.round(1.2 / DT);
+/** How good a computer player is. */
+export interface Skill {
+  horizon: number; // seconds it looks ahead
+  every: number; // seconds it sticks to a decision; 0 = decides each tick
+}
+export const EXPERT: Skill = { horizon: 1.2, every: 0 };
+export const INTERMEDIATE: Skill = { horizon: 0.6, every: 0.3 };
+export const BEGINNER: Skill = { horizon: 0.45, every: 0.45 };
 const HOLD = Math.round(0.33 / DT); // ticks a tried jump is held
 
 const steerTo = (b: Ball, x: number): number => {
@@ -15,7 +22,7 @@ const steerTo = (b: Ball, x: number): number => {
 };
 
 /** Tries one plan. `bad` is the tick at which it first fell or was thrown back (Infinity if it never did). */
-function rollout(b0: Ball, track: Track, rules: Rules, T: Tuning, lane: number, jump: boolean, scratch: SimEvent[]): { score: number; bad: number } {
+function rollout(b0: Ball, track: Track, rules: Rules, T: Tuning, lane: number, jump: boolean, HORIZON: number, scratch: SimEvent[]): { score: number; bad: number } {
   const b = { ...b0 };
   let jumps = 0, bad = Infinity;
   // run past the horizon until the ball is back on the ground, so a jump is judged by where it lands
@@ -33,14 +40,18 @@ function rollout(b0: Ball, track: Track, rules: Rules, T: Tuning, lane: number, 
   return { score: (b.z - b0.z) - jumps * 8 - (bad < Infinity ? 40 : 0) - Math.abs(lane + 0.5 - b0.x) * 0.3, bad };
 }
 
-export function driverInput(g: Game, i: number, T: Tuning): Input {
-  const b = g.balls[i];
-  if (b.dead > 0 || b.finishTime !== null) return { throttle: 0, steer: 0, jump: false };
+type Plan = { lane: number; jump: boolean };
+const IDLE: Input = { throttle: 0, steer: 0, jump: false };
+const out = (b: Ball) => b.dead > 0 || b.finishTime !== null;
+
+/** The lane to aim for and whether to hold jump, by trying each. */
+function decide(g: Game, i: number, T: Tuning, horizon: number): Plan {
+  const b = g.balls[i], ticks = Math.round(horizon / DT);
   const scratch: SimEvent[] = [];
   const best = (jump: boolean) => {
     let top = { score: -Infinity, bad: Infinity, lane: Math.floor(b.x), jump };
     for (let lane = 0; lane < 5; lane++) {
-      const r = rollout(b, g.track, g.rules, T, lane, jump, scratch);
+      const r = rollout(b, g.track, g.rules, T, lane, jump, ticks, scratch);
       if (r.score > top.score) top = { ...r, lane, jump };
     }
     return top;
@@ -54,5 +65,24 @@ export function driverInput(g: Game, i: number, T: Tuning): Input {
     const jumping = best(true);
     if (jumping.score > pick.score) pick = jumping;
   }
-  return { throttle: 1, steer: steerTo(b, pick.lane + 0.5), jump: pick.jump };
+  return pick;
+}
+
+/** The expert computer player. */
+export function driverInput(g: Game, i: number, T: Tuning): Input {
+  const b = g.balls[i];
+  if (out(b)) return IDLE;
+  const plan = decide(g, i, T, EXPERT.horizon);
+  return { throttle: 1, steer: steerTo(b, plan.lane + 0.5), jump: plan.jump };
+}
+
+/** A computer player of the given skill. It keeps its own state, so make one per ball and per run. */
+export function createBot(skill: Skill): (g: Game, i: number, T: Tuning) => Input {
+  let plan: Plan | null = null, wait = 0;
+  return (g, i, T) => {
+    const b = g.balls[i];
+    if (out(b)) { plan = null; return IDLE; }
+    if (!plan || --wait <= 0) { plan = decide(g, i, T, skill.horizon); wait = Math.round(skill.every / DT); }
+    return { throttle: 1, steer: steerTo(b, plan.lane + 0.5), jump: plan.jump };
+  };
 }

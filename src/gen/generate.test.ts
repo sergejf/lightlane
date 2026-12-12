@@ -33,7 +33,7 @@ test('high difficulty uses every tile; low has no single lanes', () => {
 test('has at least the forks the level asks for', () => {
   for (const d of [0, 0.5, 1]) {
     // a fork is a green lane that ends in a hole, or one flanked by red or purple
-    const text = generateTrack(opts(d)).rows.join('/').replace(/(\.\.G\.\.\/)+\.\. \.\./g, 'FORK').replace(/(\.[RP]G[RP]\.\/)+/g, 'FORK');
+    const text = generateTrack(opts(d)).rows.join('/').replace(/(\.\.G\.\.\/)+\.\. \.\./g, 'FORK').replace(/(\.G\.G\.\/)+\. \. \./g, 'FORK').replace(/(\.[RP]G[RP]\.\/)+/g, 'FORK');
     expect(text.split('FORK').length - 1).toBeGreaterThanOrEqual(Math.min(levelAt(d).forks, 3));
   }
 });

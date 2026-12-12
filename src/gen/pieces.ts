@@ -73,6 +73,7 @@ export const PIECES: Record<PieceName, Piece> = {
     if (kind === 'red') return rep('.RGR.', n);
     if (kind === 'purple') return rep('.PGP.', n);
     // the green lane ends in a hole: leave it in time, or fly the hole on the speed it gave you
+    if (c.band === 'low') return [...rep('.G.G.', n), ...rep('. . .', 2)]; // one lane each: nothing to fight over yet
     return [...rep('..G..', n), ...rep('.. ..', c.L.longGapMax ? c.r.int(c.L.longGapMin, c.L.longGapMax) : 2)];
   },
 };

@@ -13,6 +13,7 @@ export interface GenOptions {
   seconds?: number; // time allowance; default is the track at 80% of cruise speed
   tiles?: string; // special tiles that may appear; default all: 'GBRCPW'
   hints?: boolean; // add the control hints of a first track
+  must?: string; // tiles that have to appear
 }
 
 /** A single-level track: eases in at 60% of its difficulty and is at full strength from 70% of the way. */
@@ -90,6 +91,7 @@ export function generateTrack(o: GenOptions): TrackDef {
     if (b.rows.length !== o.rows) continue; // too short to hold even its ending
     if (b.pieces.filter(p => p.name === 'fork').length < b.forksWanted) continue;
     if (o.hints && b.hints.length < 4) continue;
+    if ([...(o.must ?? '')].some(tile => !b.rows.some(row => row.includes(tile)))) continue;
     if (checkTrack(b.rows, o.difficulty).length) continue;
     const path = reachable(b.rows);
     if (!path.finish || path.deadEnds.length) continue;

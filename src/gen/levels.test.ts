@@ -11,9 +11,9 @@ test('int is inclusive and stays in range', () => {
   expect([...new Set(Array.from({ length: 200 }, () => r.int(2, 4)))].sort()).toEqual([2, 3, 4]);
 });
 test('level values at the three anchor points match the design table', () => {
-  expect(levelAt(0)).toMatchObject({ gapMin: 1, gapMax: 2, gapCount: 4, longGapMax: 0, warnRows: 21, restRows: 20, minWidth: 3, narrowMax: 0, greenMin: 30, greenMax: 60, cyanMax: 20, cyanCount: 2, blueGap: 4, islandChain: 1, doors: 3, forks: 2 });
-  expect(levelAt(0.5)).toMatchObject({ gapMax: 3, gapCount: 6, longGapMin: 6, longGapMax: 8, warnRows: 14, restRows: 12, minWidth: 2, narrowMax: 8, greenMin: 20, greenMax: 40, cyanMax: 40, blueGap: 5, islandChain: 3, doors: 2, forks: 3 });
-  expect(levelAt(1)).toMatchObject({ gapMin: 3, gapMax: 3, gapCount: 7, longGapMax: 10, warnRows: 8, restRows: 6, minWidth: 1, narrowMax: 10, greenMin: 10, greenMax: 25, blueGap: 5, islandChain: 5, doors: 1, forks: 4 });
+  expect(levelAt(0)).toMatchObject({ gapMin: 1, gapMax: 2, gapCount: 3, longGapMax: 0, warnRows: 21, restRows: 20, minWidth: 3, narrowMax: 0, greenMin: 30, greenMax: 60, cyanMax: 20, cyanCount: 2, blueGap: 4, islandChain: 1, doors: 3, forks: 2 });
+  expect(levelAt(0.5)).toMatchObject({ gapMax: 3, gapCount: 4, longGapMin: 6, longGapMax: 8, warnRows: 14, restRows: 12, minWidth: 2, narrowMax: 8, greenMin: 20, greenMax: 40, cyanMax: 40, blueGap: 5, islandChain: 3, doors: 2, forks: 3 });
+  expect(levelAt(1)).toMatchObject({ gapMin: 3, gapMax: 3, gapCount: 5, longGapMax: 10, warnRows: 8, restRows: 6, minWidth: 1, narrowMax: 10, greenMin: 10, greenMax: 25, blueGap: 5, islandChain: 5, doors: 1, forks: 4 });
 });
 test('spacing shrinks steadily between anchors', () => {
   expect(levelAt(0.25).warnRows).toBeGreaterThan(levelAt(0.5).warnRows);

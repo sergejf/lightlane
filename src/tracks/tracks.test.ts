@@ -1,8 +1,10 @@
-import { driverInput } from '../sim/driver';
-import { createGame, stepGame } from '../sim/game';
 import { parseTrack } from '../sim/track';
-import { TUNING } from '../sim/tuning';
+import { checkTrack, reachable } from '../gen/check';
+import { shaped } from '../gen/generate';
+import { bandOf } from '../gen/levels';
+import { difficultyOf, SPECS } from './generated';
 import { TRACKS } from './index';
+import { hashRows } from './proof';
 
 const BANNED = ['easy going', 'wolly jumper', 'woolly jumper', 'get in lane', 'meet the cyan zone', 'jumps galore', 'change lane now',
   'return of the cyan zone', 'meet the nasty zone', 'bouncy bouncy', 'look where youre going', 'revenge of the cyan zone', 'keep on moving',
@@ -17,8 +19,17 @@ test('names are unique and original', () => {
   expect(new Set(names).size).toBe(12);
   for (const n of names) expect(BANNED).not.toContain(n);
 });
-test('allowances are 25 to 50 seconds', () => {
-  for (const t of TRACKS) { expect(t.seconds).toBeGreaterThanOrEqual(25); expect(t.seconds).toBeLessThanOrEqual(50); }
+test('allowances are 40 to 120 seconds', () => {
+  for (const t of TRACKS) { expect(t.seconds).toBeGreaterThanOrEqual(40); expect(t.seconds).toBeLessThanOrEqual(120); }
+});
+test('4 low, 4 medium, 4 high, each longer than the one before', () => {
+  expect(SPECS.map((_, i) => bandOf(difficultyOf(i)))).toEqual([...Array(4).fill('low'), ...Array(4).fill('medium'), ...Array(4).fill('high')]);
+  TRACKS.forEach((t, i) => { if (i) expect(t.rows.length).toBeGreaterThan(TRACKS[i - 1].rows.length); });
+});
+test.each(TRACKS.map((t, i) => [t.name, t, i] as const))('%s obeys the rules, can be finished from anywhere, and is the track that was proven', (_, def, i) => {
+  expect(checkTrack(def.rows, shaped(difficultyOf(i)))).toEqual([]);
+  expect(reachable(def.rows)).toEqual({ finish: true, deadEnds: [] });
+  expect(hashRows(def.rows)).toBe(SPECS[i].hash);
 });
 test('tile types are introduced in order', () => {
   [...'BRCPW'].forEach((ch, k) => {
@@ -27,11 +38,6 @@ test('tile types are introduced in order', () => {
   });
 });
 test('track 1 teaches the controls', () => { expect(TRACKS[0].hints!.length).toBeGreaterThanOrEqual(4); });
-test.each(each)('track %i: the driver finishes within its own allowance in arcade rules', (_, def) => {
-  const g = createGame('arcade', parseTrack(def), 0, 1);
-  for (let n = 0; n < 120 * 60 && g.phase !== 'finished' && g.phase !== 'over'; n++) stepGame(g, [driverInput(g, 0, TUNING)], TUNING);
-  expect(g.phase).toBe('finished');
-});
 test.each(each)('track %i has a green lane of at least 10 rows', (_, def) => {
   const run = [0, 1, 2, 3, 4].some(lane => def.rows.map(r => (r[lane] === 'G' ? 'G' : ' ')).join('').includes('G'.repeat(10)));
   expect(run).toBe(true);

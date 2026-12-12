@@ -1,5 +1,5 @@
 import { slice } from '../tracks/slice';
-import { driverInput } from './driver';
+import { BEGINNER, createBot, driverInput, EXPERT } from './driver';
 import { createGame, stepGame } from './game';
 import { mk, rep, T } from './testkit';
 import { parseTrack } from './track';
@@ -57,6 +57,37 @@ test('leaves a single-lane stretch that ends in a hole further on without fallin
   let falls = 0;
   for (let n = 0; n < 120 * 30 && g.phase !== 'finished' && g.phase !== 'over'; n++) {
     stepGame(g, [driverInput(g, 0, T)], T);
+    falls += g.events.filter(e => e.type === 'fall').length;
+  }
+  expect([g.phase, falls]).toEqual(['finished', 0]);
+});
+
+test('an expert bot gives the same inputs as driverInput', () => {
+  const a = createGame('arcade', parseTrack(slice), 0, 1), b = createGame('arcade', parseTrack(slice), 0, 1);
+  const bot = createBot(EXPERT);
+  for (let n = 0; n < 120 * 5; n++) {
+    const want = driverInput(a, 0, T), got = bot(b, 0, T);
+    expect(got).toEqual(want);
+    stepGame(a, [want], T); stepGame(b, [got], T);
+  }
+});
+test('a beginner bot keeps a decision for 0.3 s: its jump input changes at most once per 36 ticks', () => {
+  const g = createGame('practice', mk([...rep('.....', 10), ...rep('     ', 2), ...rep('.....', 10), ...rep('     ', 2), ...rep('.....', 20)]), 0, 1);
+  const bot = createBot(BEGINNER);
+  let prev = false, lastChange = -99, closest = 99;
+  for (let n = 0; n < 120 * 6 && g.phase !== 'finished'; n++) {
+    const input = bot(g, 0, T);
+    if (input.jump !== prev) { closest = Math.min(closest, n - lastChange); lastChange = n; prev = input.jump; }
+    stepGame(g, [input], T);
+  }
+  expect(closest).toBeGreaterThanOrEqual(36);
+});
+test('a beginner bot still clears a 2-row gap on an otherwise flat track', () => {
+  const g = createGame('practice', mk([...rep('.....', 30), ...rep('     ', 2), ...rep('.....', 30)]), 0, 1);
+  const bot = createBot(BEGINNER);
+  let falls = 0;
+  for (let n = 0; n < 120 * 30 && g.phase === 'ready' || g.phase === 'running'; n++) {
+    stepGame(g, [bot(g, 0, T)], T);
     falls += g.events.filter(e => e.type === 'fall').length;
   }
   expect([g.phase, falls]).toEqual(['finished', 0]);

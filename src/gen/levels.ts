@@ -5,7 +5,7 @@ export type Band = 'low' | 'medium' | 'high';
 
 const SLIDING = {
   gapMin: [1, 2, 3], gapMax: [2, 3, 3], // rows of a gap that must be jumped
-  gapCount: [4, 6, 7], // such gaps per track of standard length
+  gapCount: [3, 4, 5], // such gaps per track of standard length; arcade gives 7 jumps, so some are spare
   warnRows: [21, 14, 8], // clean rows before a hazard
   restRows: [20, 12, 6], // clean rows after one
   greenMin: [30, 20, 10], greenMax: [60, 40, 25],
