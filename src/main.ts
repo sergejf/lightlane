@@ -1,4 +1,5 @@
 import './ui/ui.css';
+import { createAudio } from './audio/audio';
 import { createInput } from './input/input';
 import { advance } from './loop';
 import { createRenderer } from './render/renderer';
@@ -13,6 +14,10 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ui = document.getElementById('ui') as HTMLElement;
 const input = createInput(window);
 const renderer = createRenderer(canvas);
+const audio = createAudio();
+audio.setMenu(false);
+window.addEventListener('keydown', () => audio.start(), { once: true });
+let muted = false;
 const track = parseTrack(slice);
 renderer.setTrack(track);
 window.addEventListener('resize', () => renderer.resize());
@@ -33,7 +38,10 @@ function frame(now: number) {
   for (let n = 0; n < r.steps; n++) {
     stepGame(game, [controls], TUNING);
     renderer.handle(game.events);
+    audio.handle(game.events, game);
   }
+  audio.frame(game, TUNING);
+  if (input.pressed('KeyM')) audio.setMuted((muted = !muted));
   renderer.draw(game, acc / DT, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }]);
   const b = game.balls[0];
   readout.textContent = `speed ${b.speed.toFixed(1)}  time ${game.clock.toFixed(2)}  jumps ${b.jumpsLeft}  score ${Math.round(game.score)}  ${game.phase}  (R restarts)`;
