@@ -26,6 +26,7 @@ export interface SimEvent { type: SimEventType; ball: number; impact?: number; c
 export interface Game {
   mode: Mode; rules: Rules; track: Track; trackIndex: number; balls: Ball[];
   clock: number; score: number; maxRow: number;
+  elapsed: number; // seconds since the clock started
   phase: 'ready' | 'running' | 'finished' | 'over';
   events: SimEvent[]; // events of the last tick only
 }

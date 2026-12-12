@@ -1,0 +1,89 @@
+import { newBall, stepBall } from './ball';
+import type { Tuning } from './tuning';
+import { DT, type Game, type Input, type Mode, type Rules, type Track } from './types';
+
+const IDLE: Input = { throttle: 0, steer: 0, jump: false };
+
+export function rulesFor(mode: Mode): Rules {
+  return mode === 'arcade'
+    ? { limitedJumps: true, warp: true, countdown: true, limit: 0 }
+    : { limitedJumps: false, warp: false, countdown: false, limit: 99 };
+}
+
+export interface Carry { clock: number; jumps: number; score: number }
+
+export function createGame(mode: Mode, track: Track, trackIndex: number, ballCount: number, carry?: Carry): Game {
+  const rules = rulesFor(mode);
+  const jumps = rules.limitedJumps ? Math.min(9, 7 + (carry?.jumps ?? 0)) : Infinity;
+  const lanes = ballCount === 1 ? [2] : [1, 3];
+  return {
+    mode, rules, track, trackIndex,
+    balls: lanes.map(lane => newBall(track, lane, jumps)),
+    clock: rules.countdown ? (carry?.clock ?? 0) + track.seconds : 0,
+    score: carry?.score ?? 0,
+    maxRow: track.startZ - 1,
+    elapsed: 0,
+    phase: 'ready',
+    events: [],
+  };
+}
+
+export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
+  g.events = [];
+  if (g.phase === 'finished' || g.phase === 'over') return;
+  const { track, rules } = g;
+
+  g.balls.forEach((b, i) => stepBall(b, i, track, b.finishTime === null ? inputs[i] ?? IDLE : IDLE, rules, T, g.events));
+
+  if (g.phase === 'ready' && g.balls.some(b => b.z >= track.startZ)) g.phase = 'running';
+  if (g.phase !== 'running') return;
+
+  g.elapsed += DT;
+  if (rules.countdown) {
+    const before = Math.ceil(g.clock);
+    g.clock -= DT;
+    const left = Math.ceil(g.clock);
+    if (left !== before && left >= 1 && left <= 5) g.events.push({ type: 'tick', ball: 0 });
+  } else {
+    g.clock += DT;
+  }
+
+  if (g.mode === 'arcade') {
+    const b = g.balls[0];
+    const row = Math.min(Math.floor(b.z), track.finishZ - 1);
+    if (row > g.maxRow) {
+      const mult = Math.max(1, 1 + 2 * (b.speed - T.cruiseMax) / (T.boostCap - T.cruiseMax));
+      g.score += 10 * mult * (row - g.maxRow);
+      g.maxRow = row;
+    }
+  }
+
+  g.balls.forEach((b, i) => {
+    if (b.finishTime === null && b.z >= track.finishZ) {
+      b.finishTime = g.elapsed;
+      g.events.push({ type: 'finish', ball: i });
+    }
+  });
+
+  if (g.balls.every(b => b.finishTime !== null)) {
+    g.phase = 'finished';
+    if (g.mode === 'arcade') g.score += Math.round(100 * g.clock);
+  } else if (rules.countdown && g.clock <= 0) {
+    g.clock = 0; g.phase = 'over';
+    g.events.push({ type: 'timeout', ball: 0 });
+  } else if (!rules.countdown && g.clock >= rules.limit) {
+    g.clock = rules.limit; g.phase = 'over';
+    for (const b of g.balls) b.finishTime ??= rules.limit;
+  }
+}
+
+/** The next arcade track, carrying leftover time, unused jumps and the score. Null after the last. */
+export function nextArcade(g: Game, tracks: Track[]): Game | null {
+  const next = g.trackIndex + 1;
+  if (next >= tracks.length) return null;
+  return createGame('arcade', tracks[next], next, g.balls.length, { clock: g.clock, jumps: g.balls[0].jumpsLeft, score: g.score });
+}
+
+export function matchWinner(totals: [number, number]): 0 | 1 | -1 {
+  return totals[0] === totals[1] ? -1 : totals[0] < totals[1] ? 0 : 1;
+}

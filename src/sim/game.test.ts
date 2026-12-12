@@ -1,0 +1,135 @@
+import { createGame, matchWinner, nextArcade, rulesFor, stepGame } from './game';
+import { go, idle, mk, rep, T } from './testkit';
+import { DT, type Game, type Input, type SimEvent } from './types';
+
+const long = mk(rep('.....', 300), 30);
+const short = mk(rep('.....', 20), 30);
+
+/** Steps until the predicate holds; returns every event seen. Throws after maxSeconds. */
+function play(g: Game, inputs: Input[], done: (g: Game) => boolean, maxSeconds = 150): SimEvent[] {
+  const seen: SimEvent[] = [];
+  for (let n = Math.round(maxSeconds / DT); n > 0; n--) {
+    stepGame(g, inputs, T);
+    seen.push(...g.events);
+    if (done(g)) return seen;
+  }
+  throw new Error('condition not reached');
+}
+const seconds = (s: number) => { let n = Math.round(s / DT); return () => --n <= 0; };
+const count = (ev: SimEvent[], type: SimEvent['type']) => ev.filter(e => e.type === type).length;
+
+test('rules per mode', () => {
+  expect(rulesFor('arcade')).toEqual({ limitedJumps: true, warp: true, countdown: true, limit: 0 });
+  expect(rulesFor('practice')).toEqual({ limitedJumps: false, warp: false, countdown: false, limit: 99 });
+  expect(rulesFor('match')).toEqual(rulesFor('practice'));
+});
+test('arcade starts with the track allowance and 7 jumps', () => {
+  const g = createGame('arcade', long, 0, 1);
+  expect([g.clock, g.balls[0].jumpsLeft, g.phase, g.score, g.balls[0].x]).toEqual([30, 7, 'ready', 0, 2.5]);
+});
+test('clock waits for the ball to leave the start zone', () => {
+  const g = createGame('arcade', long, 0, 1);
+  stepGame(g, [go], T);
+  expect([g.clock, g.phase]).toEqual([30, 'ready']);
+  play(g, [go], x => x.phase === 'running');
+  expect(g.balls[0].z).toBeGreaterThanOrEqual(long.startZ);
+  play(g, [go], seconds(1));
+  expect(g.clock).toBeCloseTo(29, 1);
+});
+test('clock stops at the finish zone and the time bonus is added', () => {
+  const g = createGame('arcade', short, 0, 1);
+  const ev = play(g, [go], x => x.phase !== 'running' && x.phase !== 'ready');
+  expect([g.phase, count(ev, 'finish')]).toEqual(['finished', 1]);
+  expect(g.balls[0].finishTime).toBeCloseTo(30 - g.clock, 5);
+  const rows = short.finishZ - short.startZ;
+  expect(g.score).toBeCloseTo(10 * rows + Math.round(100 * g.clock), 5);
+  const [clock, score] = [g.clock, g.score];
+  stepGame(g, [go], T);
+  expect([g.clock, g.score, g.events]).toEqual([clock, score, []]);
+});
+test('running out of time ends the run', () => {
+  const g = createGame('arcade', mk(rep('.....', 300), 0.5), 0, 1);
+  const ev = play(g, [go], x => x.phase === 'over');
+  expect([count(ev, 'timeout'), g.clock]).toEqual([1, 0]);
+});
+test('the last five seconds tick', () => {
+  const g = createGame('arcade', mk(rep('.....', 300), 6), 0, 1);
+  expect(count(play(g, [go], x => x.phase === 'over'), 'tick')).toBe(5);
+});
+test('a fall costs time but does not restart the track', () => {
+  const gap = mk([...rep('.....', 20), '     ', ...rep('.....', 100)]); // hole at z 22
+  const g = createGame('arcade', gap, 0, 1);
+  play(g, [go], x => x.events.some(e => e.type === 'fall'));
+  const clock = g.clock;
+  play(g, [idle], seconds(1));
+  expect(g.clock).toBeCloseTo(clock - 1, 1);
+  play(g, [idle], x => x.events.some(e => e.type === 'respawn'));
+  expect(g.balls[0].z).toBeGreaterThan(15);
+  expect(g.phase).toBe('running');
+});
+test('carry: leftover time and jumps, capped at 9, and the score', () => {
+  const tracks = [short, mk(rep('.....', 20), 40)];
+  const g = createGame('arcade', short, 0, 1);
+  play(g, [go], x => x.phase === 'finished');
+  g.clock = 12.5; g.balls[0].jumpsLeft = 5; g.score = 777;
+  const next = nextArcade(g, tracks)!;
+  expect([next.trackIndex, next.clock, next.balls[0].jumpsLeft, next.score, next.phase]).toEqual([1, 52.5, 9, 777, 'ready']);
+  g.balls[0].jumpsLeft = 1;
+  expect(nextArcade(g, tracks)!.balls[0].jumpsLeft).toBe(8);
+});
+test('nextArcade returns null after the last track', () => {
+  expect(nextArcade(createGame('arcade', short, 1, 1), [long, short])).toBeNull();
+});
+const perRow = (body: string, speed: number) => {
+  const g = createGame('arcade', mk(rep(body, 300)), 0, 1);
+  play(g, [go], x => x.phase === 'running');
+  g.balls[0].speed = speed;
+  play(g, [go], seconds(0.2));
+  const [score, row] = [g.score, g.maxRow];
+  play(g, [go], seconds(1));
+  return (g.score - score) / (g.maxRow - row);
+};
+test('rows score 10 at cruise and 30 at boostCap', () => {
+  expect(perRow('.....', T.cruiseMax)).toBeCloseTo(10, 5);
+  expect(perRow('GGGGG', T.boostCap)).toBeCloseTo(30, 5);
+});
+test('rows crossed again after a throw score nothing', () => {
+  const t = mk([...rep('.....', 10), 'PPPPP', ...rep('.....', 50)]); // purple at z 12
+  const g = createGame('arcade', t, 0, 1);
+  const ev = play(g, [go], seconds(6));
+  expect(count(ev, 'throw')).toBeGreaterThan(1);
+  expect(g.maxRow).toBe(12);
+  expect(g.score).toBeCloseTo(10 * (12 - t.startZ + 1), 5);
+});
+test('practice: unlimited jumps, clock counts up, white acts as blue', () => {
+  const g = createGame('practice', mk(['.....', 'WWWWW', ...rep('.....', 100)]), 0, 1);
+  expect([g.clock, g.balls[0].jumpsLeft]).toEqual([0, Infinity]);
+  const ev = play(g, [go], seconds(2));
+  expect([count(ev, 'bounce'), count(ev, 'warp'), g.score]).toEqual([1, 0, 0]);
+  expect(g.clock).toBeGreaterThan(1.4);
+});
+test('practice ends at 99 seconds', () => {
+  const g = createGame('practice', long, 0, 1);
+  play(g, [go], x => x.phase === 'running');
+  g.clock = 98.9;
+  play(g, [idle], x => x.phase === 'over', 1);
+  expect([g.clock, g.balls[0].finishTime]).toEqual([99, 99]);
+});
+test('match: two balls, each with its own finish time', () => {
+  const g = createGame('match', short, 0, 2);
+  expect(g.balls.map(b => b.x)).toEqual([1.5, 3.5]);
+  play(g, [go, idle], x => x.balls[0].finishTime !== null);
+  expect([g.phase, g.balls[1].finishTime]).toEqual(['running', null]);
+  play(g, [go, idle], x => x.phase === 'finished');
+  expect(g.balls[1].finishTime!).toBeGreaterThan(g.balls[0].finishTime!);
+});
+test('a finished ball ignores input', () => {
+  const g = createGame('match', short, 0, 2);
+  play(g, [go, idle], x => x.balls[0].finishTime !== null);
+  const x = g.balls[0].x;
+  play(g, [{ throttle: 1, steer: 1, jump: true }, idle], seconds(0.2));
+  expect([g.balls[0].x, g.balls[0].y]).toEqual([x, 0]);
+});
+test('matchWinner', () => {
+  expect([matchWinner([50, 60]), matchWinner([60, 50]), matchWinner([50, 50])]).toEqual([0, 1, -1]);
+});
