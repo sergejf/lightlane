@@ -49,3 +49,15 @@ test('is deterministic', () => {
   const t = parseTrack(slice);
   expect(drive(t).g.balls[0].finishTime).toBe(drive(t).g.balls[0].finishTime);
 });
+
+test('leaves a single-lane stretch that ends in a hole further on without falling', () => {
+  // from inside the bridge every fixed-lane plan dies within the look-ahead: staying hits the hole at the far end
+  const track = mk(['SSSSS', ...rep('.....', 10), ...rep('  .  ', 10), ...rep('.....', 8), ...rep('.   .', 10), ...rep('.....', 10), 'FFFFF']);
+  const g = createGame('practice', track, 0, 1);
+  let falls = 0;
+  for (let n = 0; n < 120 * 30 && g.phase !== 'finished' && g.phase !== 'over'; n++) {
+    stepGame(g, [driverInput(g, 0, T)], T);
+    falls += g.events.filter(e => e.type === 'fall').length;
+  }
+  expect([g.phase, falls]).toEqual(['finished', 0]);
+});

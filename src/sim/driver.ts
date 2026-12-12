@@ -25,8 +25,9 @@ function rollout(b0: Ball, track: Track, rules: Rules, T: Tuning, lane: number, 
     for (const e of scratch) {
       if (e.type === 'jump') jumps++;
       else if (e.type === 'throw') bad = Math.min(bad, k);
-      // Every way of dying scores the same. Rewarding a later death made it burn jumps just to arrive later.
-      else if (e.type === 'fall') return { score: -1000 - jumps * 8, bad: Math.min(bad, k) };
+      // When every plan dies (a plan holds one lane, so "stay, then move" looks fatal), die latest: by then
+      // a better plan has come into view. The bonus is tiny so that it never pays for a wasted jump.
+      else if (e.type === 'fall') return { score: -1000 + k * 0.01 - jumps * 8, bad: Math.min(bad, k) };
     }
   }
   return { score: (b.z - b0.z) - jumps * 8 - (bad < Infinity ? 40 : 0) - Math.abs(lane + 0.5 - b0.x) * 0.3, bad };

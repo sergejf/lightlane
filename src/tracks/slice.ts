@@ -2,7 +2,7 @@ import type { TrackDef } from '../sim/types';
 
 const rep = (row: string, n: number): string[] => Array<string>(n).fill(row);
 
-/** Tuning track for the feel gate: every tile type once, with room to feel each. */
+/** Every tile type once, with room to feel each. Used by the driver tests. */
 export const slice: TrackDef = {
   name: 'Slice',
   seconds: 40,
