@@ -102,12 +102,31 @@ test('a dead ball does not move', () => {
   run(b, gap, { throttle: 1, steer: 1, jump: true }, T.respawnDelay / 2);
   expect([b.x, b.z]).toEqual([x, z]);
 });
-test('respawns at rest on the last solid tile after the delay', () => {
+test('respawns at rest a run-up behind where it fell, after the delay', () => {
   b = newBall(gap, 2, Infinity);
   until(b, gap, go, 'fall');
   until(b, gap, go, 'respawn', free, T.respawnDelay + 0.1);
-  expect([b.x, b.z, b.y, b.speed, b.dead, b.grounded]).toEqual([2.5, 9.5, 0, 0, 0, true]);
+  expect([b.x, b.z, b.y, b.speed, b.dead, b.grounded]).toEqual([2.5, 9.5 - T.respawnBack, 0, 0, 0, true]);
   expect(gap.tileAt(b.x, b.z)).toBe('normal');
+});
+test('a respawned ball can build enough speed to jump the hole it fell into', () => {
+  const wide = mk([...rep('.....', 20), ...rep('     ', 3), ...rep('.....', 20)]); // holes z 22..24
+  b = newBall(wide, 2, Infinity);
+  until(b, wide, go, 'fall');
+  until(b, wide, go, 'respawn');
+  while (b.z < 21.6) run(b, wide, go, 1 / 120);
+  const ev = until(b, wide, { throttle: 1, steer: 0, jump: true }, 'land');
+  expect(has(ev, 'fall')).toBe(0);
+  expect(b.z).toBeGreaterThan(25);
+});
+test('respawn skips back over holes to solid ground', () => {
+  const t = mk([...rep('.....', 3), ...rep('     ', 4), ...rep('.....', 3), '     ', ...rep('.....', 20)]); // holes z 5..8 and z 12
+  b = newBall(t, 2, Infinity);
+  b.z = 9.2; b.speed = T.cruiseMin;
+  until(b, t, go, 'fall');
+  until(b, t, go, 'respawn');
+  expect(t.tileAt(b.x, b.z)).not.toBe('hole');
+  expect(b.z).toBeLessThan(12);
 });
 test('respawn after falling off the side of the start zone is on a start tile', () => {
   until(b, flat, { throttle: -1, steer: 1, jump: false }, 'fall');

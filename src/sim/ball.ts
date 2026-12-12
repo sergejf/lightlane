@@ -27,6 +27,18 @@ function fall(b: Ball, i: number, T: Tuning, events: SimEvent[]) {
   endWarp(b, i, events);
 }
 
+/** Solid ground a run-up behind where the ball last stood, in its lane if possible. */
+function respawnSpot(b: Ball, track: Track, T: Tuning): [number, number] {
+  const lanes = [0, 1, 2, 3, 4].sort((p, q) => Math.abs(p + 0.5 - b.safeX) - Math.abs(q + 0.5 - b.safeX));
+  for (let row = Math.max(0, Math.floor(b.safeZ - T.respawnBack)); row >= 0; row--) {
+    for (const lane of lanes) {
+      const tile = track.tileAt(lane + 0.5, row + 0.5);
+      if (tile !== 'hole' && tile !== 'throw') return [lane + 0.5, row + 0.5];
+    }
+  }
+  return [b.safeX, b.safeZ];
+}
+
 /** Leaves the ground. Launching right after a landing builds on the chain. */
 function launch(b: Ball, vy: number, T: Tuning) {
   b.vy = vy * Math.min(T.chainGain ** b.chain, T.chainMax);
@@ -41,7 +53,8 @@ export function stepBall(b: Ball, i: number, track: Track, input: Input, rules: 
   if (b.dead > 0) {
     b.dead -= DT;
     if (b.dead <= 0) {
-      b.dead = 0; b.x = b.safeX; b.z = b.safeZ; b.y = 0; b.vy = 0; b.speed = 0; b.grounded = true;
+      [b.x, b.z] = respawnSpot(b, track, T);
+      b.dead = 0; b.safeX = b.x; b.safeZ = b.z; b.y = 0; b.vy = 0; b.speed = 0; b.grounded = true;
       events.push({ type: 'respawn', ball: i });
     }
     return;

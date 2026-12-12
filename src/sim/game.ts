@@ -1,4 +1,5 @@
 import { newBall, stepBall } from './ball';
+import { collideBalls } from './collide';
 import type { Tuning } from './tuning';
 import { DT, type Game, type Input, type Mode, type Rules, type Track } from './types';
 
@@ -34,6 +35,8 @@ export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
   const { track, rules } = g;
 
   g.balls.forEach((b, i) => stepBall(b, i, track, b.finishTime === null ? inputs[i] ?? IDLE : IDLE, rules, T, g.events));
+
+  if (g.balls.length > 1) collideBalls(g.balls, T, g.events);
 
   if (g.phase === 'ready' && g.balls.some(b => b.z >= track.startZ)) g.phase = 'running';
   if (g.phase !== 'running') return;

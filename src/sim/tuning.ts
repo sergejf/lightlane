@@ -4,7 +4,7 @@ export const TUNING = {
   radius: 0.3,
   cruiseMin: 4, cruiseMax: 14, accel: 10, brake: 14, steerSpeed: 7,
   gravity: 40, jumpV: 9, jumpCut: 0.5,
-  respawnDelay: 1.5,
+  respawnDelay: 1.5, respawnBack: 6, // rows behind the fall, so there is a run-up
   boostCap: 26, fastAccel: 12, slowDecel: 20, boostDecay: 4,
   warpAccel: 6, warpCap: 45,
   blueV: 12, throwSpeed: 8, throwHop: 5,
