@@ -4,8 +4,8 @@ import { createInput } from './input/input';
 import { advance } from './loop';
 import { createRenderer } from './render/renderer';
 import type { Params } from './params';
-import { loadSave, storeSave } from './save';
-import { driverInput } from './sim/driver';
+import { loadSave, nextOpponent, storeSave } from './save';
+import { createBot, driverInput, LEVELS } from './sim/driver';
 import { createGame, matchWinner, nextArcade, stepGame } from './sim/game';
 import { parseTrack } from './sim/track';
 import { TUNING } from './sim/tuning';
@@ -37,6 +37,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let game: Game = attract(); // what is on screen: the run in progress, or the backdrop behind a menu
   let shownTrack = game.track;
   let totals: [number, number] = [0, 0];
+  let matchLevel = 3, opponent = driverInput; // match: the computer's level for this match, and its driver for this round
   let newRecord = false;
   let hintsShown = 0;
   let bestAtStart = 0, bestBefore = 0; // endurance: the distance to beat in this run (bestAtStart is cleared once beaten)
@@ -92,12 +93,14 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         save.reached = Math.max(save.reached, game.trackIndex);
         persist();
       } else {
-        if (state.mode === 'match' && state.round === 0) totals = [0, 0];
+        if (state.mode === 'match' && state.round === 0) { totals = [0, 0]; matchLevel = save.opponent; }
+        opponent = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
         game = createGame(state.mode, tracks[state.track], state.track, state.mode === 'match' ? 2 : 1);
       }
       hintsShown = 0;
       acc = 0;
     }
+    if (state.screen === 'matchResult' && prev.screen !== 'matchResult') { save.opponent = nextOpponent(matchLevel, matchWinner(totals)); persist(); }
     if (state.screen === 'title' && prev.screen !== 'title') game = attract();
     const playing = state.screen === 'playing';
     if (playing) jumpLocked = true;
@@ -169,8 +172,16 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       };
       case 'select': return { title: 'PRACTICE', lines: ['Tracks you have reached in arcade. R restarts a track.'], buttons: trackButtons() };
       case 'matchPick': return {
-        title: 'MATCH', buttons: trackButtons(),
-        lines: [`Pick track ${state.picks.length + 1} of 3`, ...(state.picks.length ? [`Chosen: ${state.picks.map(trackLabel).join(', ')}`] : [])],
+        title: 'MATCH',
+        buttons: [...trackButtons(), {
+          label: `Computer level: ${save.opponent} of 5 (press to change)`,
+          onPress: () => {
+            save.opponent = save.opponent % 5 + 1; persist();
+            const view = viewFor();
+            if (view) screens.show({ ...view, focus: view.buttons.length - 1 });
+          },
+        }],
+        lines: [`Pick track ${state.picks.length + 1} of 3`, 'The computer gets a level harder when you win a match and a level easier when you lose.', ...(state.picks.length ? [`Chosen: ${state.picks.map(trackLabel).join(', ')}`] : [])],
       };
       case 'paused': return {
         title: 'PAUSED',
@@ -216,7 +227,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         const w = matchWinner(totals);
         return {
           title: w === 0 ? 'YOU WIN' : w === 1 ? 'THE COMPUTER WINS' : 'A TIE',
-          lines: [`You ${seconds(totals[0])}  ·  Computer ${seconds(totals[1])}`],
+          lines: [`You ${seconds(totals[0])}  ·  Computer ${seconds(totals[1])}`, `Computer level ${matchLevel} of 5. Next match: level ${save.opponent}.`],
           buttons: [go],
         };
       }
@@ -257,7 +268,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       if (jumpLocked) controls.jump = false;
       stepped = true;
       for (let n = 0; n < r.steps && state.screen === 'playing'; n++) {
-        stepGame(game, game.balls.length > 1 ? [controls, driverInput(game, 1, T)] : [controls], T);
+        stepGame(game, game.balls.length > 1 ? [controls, opponent(game, 1, T)] : [controls], T);
         const events = calm(game.events);
         renderer.handle(events);
         audio.handle(events, game);

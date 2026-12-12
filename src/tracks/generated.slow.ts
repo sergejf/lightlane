@@ -1,7 +1,7 @@
 // The slow proof that the shipped tracks are playable: computer players of three skills drive each one.
 // Run with `npm run test:tracks`. Thresholds: design, section 9.
 import { bandOf } from '../gen/levels';
-import { BEGINNER, EXPERT, INTERMEDIATE } from '../sim/driver';
+import { BEGINNER, EXPERT, INTERMEDIATE, LEVELS } from '../sim/driver';
 import { createGame, stepGame } from '../sim/game';
 import { parseTrack } from '../sim/track';
 import { TUNING } from '../sim/tuning';
@@ -51,3 +51,14 @@ test('endurance: a player who never speeds up misses the first deadline', () => 
   for (let n = 0; n < 120 * 60 && g.phase !== 'over'; n++) stepGame(g, [{ throttle: 0, steer: 0, jump: false }], TUNING);
   expect([g.phase, g.score < 250]).toEqual(['over', true]);
 });
+
+test('match opponents: every level finishes every track, and each level is slower overall than the one above', () => {
+  const totals = LEVELS.map(level => TRACKS.reduce((sum, def) => {
+    const [run] = runBots(def, 'match', [level]);
+    expect(run.finished).toBe(true);
+    return sum + run.time;
+  }, 0));
+  for (let k = 0; k < 4; k++) expect(totals[k]).toBeGreaterThan(totals[k + 1] * 1.03);
+  expect(totals[0] / totals[4]).toBeGreaterThan(1.25); // the weakest is at least a quarter slower than the expert
+  expect(totals[0] / totals[4]).toBeLessThan(1.5);
+}, 120000);

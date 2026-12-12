@@ -1,5 +1,5 @@
 import { slice } from '../tracks/slice';
-import { BEGINNER, createBot, driverInput, EXPERT } from './driver';
+import { BEGINNER, createBot, driverInput, EXPERT, LEVELS, type Skill } from './driver';
 import { createGame, stepGame } from './game';
 import { mk, rep, T } from './testkit';
 import { parseTrack } from './track';
@@ -91,4 +91,83 @@ test('a beginner bot still clears a 2-row gap on an otherwise flat track', () =>
     falls += g.events.filter(e => e.type === 'fall').length;
   }
   expect([g.phase, falls]).toEqual(['finished', 0]);
+});
+
+describe('human limits (match opponents)', () => {
+  const flat = () => createGame('match', mk(rep('.....', 80)), 0, 1);
+  const human = (extra: Partial<Skill>): Skill => ({ ...EXPERT, ...extra });
+
+  test('reaction: it does nothing for that long at the start, and again after a respawn', () => {
+    const g = createGame('match', mk([...rep('.....', 12), ...rep('  .  ', 1), ...rep('     ', 40), ...rep('.....', 20)]), 0, 1);
+    const bot = createBot(human({ react: 0.5 }));
+    const throttle: number[] = [];
+    let respawnAt = -1;
+    for (let n = 0; n < 120 * 12 && respawnAt < 0; n++) {
+      const input = bot(g, 0, T);
+      throttle.push(input.throttle);
+      stepGame(g, [input], T);
+      if (g.events.some(e => e.type === 'respawn')) respawnAt = n + 1;
+    }
+    expect(throttle.slice(0, 60).every(t => t === 0)).toBe(true);
+    expect(throttle[60]).toBe(1);
+    expect(respawnAt).toBeGreaterThan(0); // the gap cannot be crossed, so it fell
+    for (let n = 0; n < 60; n++) expect(bot(g, 0, T).throttle).toBe(0);
+    expect(bot(g, 0, T).throttle).toBe(1);
+  });
+  test('lag: it presses jump later than a bot without lag', () => {
+    const firstJumpZ = (skill: Skill) => {
+      const g = createGame('match', mk([...rep('.....', 30), ...rep('     ', 2), ...rep('.....', 30)]), 0, 1);
+      const bot = createBot(skill);
+      for (let n = 0; n < 120 * 10; n++) {
+        const input = bot(g, 0, T);
+        if (input.jump) return g.balls[0].z;
+        stepGame(g, [input], T);
+      }
+      return -1;
+    };
+    const sharp = firstJumpZ(EXPERT), late = firstJumpZ(human({ lag: 0.1 }));
+    expect(sharp).toBeGreaterThan(0);
+    expect(late - sharp).toBeGreaterThan(0.8); // 0.1 s at 14 rows/s is 1.4 rows
+    expect(late - sharp).toBeLessThan(2);
+  });
+  test('top: it eases off at that speed on a green lane, but not when a gap is coming', () => {
+    const topSpeed = (skill: Skill, tail: string[]) => {
+      const g = createGame('match', mk([...rep('.....', 10), ...rep('..G..', 40), ...tail]), 0, 1);
+      const bot = createBot(skill);
+      let top = 0;
+      for (let n = 0; n < 120 * 20 && g.phase !== 'finished'; n++) {
+        stepGame(g, [bot(g, 0, T)], T);
+        top = Math.max(top, g.balls[0].speed);
+      }
+      expect(g.phase).toBe('finished');
+      return top;
+    };
+    const road = rep('.....', 70), gap = [...rep('     ', 8), ...rep('.....', 60)];
+    expect(topSpeed(EXPERT, road)).toBeGreaterThan(24);
+    expect(topSpeed(human({ top: 17 }), road)).toBeLessThan(17.5);
+    expect(topSpeed(human({ top: 17 }), gap)).toBeGreaterThan(22); // it needs the speed to clear 8 rows
+  });
+  test('slip: jump timing varies with the seed and repeats for the same seed', () => {
+    const jumpTicks = (seed: number) => {
+      const g = createGame('match', mk([...rep('.....', 30), ...rep('     ', 2), ...rep('.....', 30), ...rep('     ', 2), ...rep('.....', 30)]), 0, 1);
+      const bot = createBot(human({ slip: 0.12 }), seed), at: number[] = [];
+      let prev = false;
+      for (let n = 0; n < 120 * 12; n++) {
+        const input = bot(g, 0, T);
+        if (input.jump && !prev) at.push(n);
+        prev = input.jump;
+        stepGame(g, [input], T);
+      }
+      return at;
+    };
+    expect(jumpTicks(1)).toEqual(jumpTicks(1));
+    expect([2, 3, 4, 5].some(seed => String(jumpTicks(seed)) !== String(jumpTicks(1)))).toBe(true);
+  });
+  test('five levels; the top one is the flawless expert, the others all have a start reaction', () => {
+    expect(LEVELS).toHaveLength(5);
+    expect(LEVELS[4]).toEqual(EXPERT);
+    for (const l of LEVELS.slice(0, 4)) expect(l.react).toBeGreaterThanOrEqual(0.3);
+    const g = flat(), bot = createBot(LEVELS[0]);
+    expect(bot(g, 0, T).throttle).toBe(0);
+  });
 });

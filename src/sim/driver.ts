@@ -1,3 +1,4 @@
+import { rng } from '../gen/rng';
 import { stepBall } from './ball';
 import type { Tuning } from './tuning';
 import { DT, type Ball, type Game, type Input, type Rules, type SimEvent, type Track } from './types';
@@ -10,10 +11,23 @@ import { DT, type Ball, type Game, type Input, type Rules, type SimEvent, type T
 export interface Skill {
   horizon: number; // seconds it looks ahead
   every: number; // seconds it sticks to a decision; 0 = decides each tick
+  // human limits, for match opponents (all optional: without them the bot is a machine)
+  react?: number; // seconds before it moves at the start and after a respawn
+  lag?: number; // seconds between deciding and doing
+  slip?: number; // a jump press comes up to this many seconds late, at random
+  top?: number; // speed (rows/s) it eases off at, unless a gap is coming that may need more
 }
 export const EXPERT: Skill = { horizon: 1.2, every: 0 };
 export const INTERMEDIATE: Skill = { horizon: 0.6, every: 0.3 };
 export const BEGINNER: Skill = { horizon: 0.45, every: 0.45 };
+/** Match opponents, level 1 to 5. The top one is the flawless expert. */
+export const LEVELS: Skill[] = [
+  { horizon: 0.8, every: 0.15, react: 0.7, lag: 0.08, slip: 0.08, top: 15 },
+  { horizon: 0.9, every: 0.1, react: 0.6, lag: 0.06, slip: 0.06, top: 17 },
+  { horizon: 1.0, every: 0, react: 0.5, lag: 0.02, slip: 0.04, top: 20 },
+  { horizon: 1.1, every: 0, react: 0.4, lag: 0.02, slip: 0.02, top: 23 },
+  EXPERT,
+];
 const HOLD = Math.round(0.33 / DT); // ticks a tried jump is held
 
 const steerTo = (b: Ball, x: number): number => {
@@ -76,13 +90,34 @@ export function driverInput(g: Game, i: number, T: Tuning): Input {
   return { throttle: 1, steer: steerTo(b, plan.lane + 0.5), jump: plan.jump };
 }
 
+/** A gap across every lane lies within the next 45 rows: it may need all the speed there is. */
+function gapAhead(b: Ball, track: Track): boolean {
+  for (let z = Math.floor(b.z) + 1; z <= b.z + 45; z++) {
+    if ([0, 1, 2, 3, 4].every(lane => track.tileAt(lane + 0.5, z) === 'hole')) return true;
+  }
+  return false;
+}
+
 /** A computer player of the given skill. It keeps its own state, so make one per ball and per run. */
-export function createBot(skill: Skill): (g: Game, i: number, T: Tuning) => Input {
-  let plan: Plan | null = null, wait = 0;
+export function createBot(skill: Skill, seed = 1): (g: Game, i: number, T: Tuning) => Input {
+  const ticks = (s = 0) => Math.round(s / DT), r = rng(seed);
+  let plan: Plan | null = null, wait = 0, tick = 0, idle = ticks(skill.react);
+  let acting: Plan | null = null; // the plan its hands follow: the decided one, `lag` (and `slip`) later
+  let queue: { at: number; plan: Plan }[] = [];
   return (g, i, T) => {
     const b = g.balls[i];
-    if (out(b)) { plan = null; return IDLE; }
-    if (!plan || --wait <= 0) { plan = decide(g, i, T, skill.horizon); wait = Math.round(skill.every / DT); }
-    return { throttle: 1, steer: steerTo(b, plan.lane + 0.5), jump: plan.jump };
+    if (out(b)) { plan = acting = null; queue = []; idle = ticks(skill.react); return IDLE; }
+    if (idle > 0) { idle--; return IDLE; }
+    if (!plan || --wait <= 0) {
+      const pressed = plan?.jump ?? false;
+      plan = decide(g, i, T, skill.horizon);
+      wait = ticks(skill.every);
+      queue.push({ at: tick + ticks(skill.lag) + (plan.jump && !pressed ? r.int(0, ticks(skill.slip)) : 0), plan });
+    }
+    while (queue.length && queue[0].at <= tick) acting = queue.shift()!.plan;
+    tick++;
+    if (!acting) return { throttle: 1, steer: 0, jump: false };
+    const brake = skill.top !== undefined && b.grounded && b.speed > skill.top && !gapAhead(b, g.track);
+    return { throttle: brake ? -1 : 1, steer: steerTo(b, acting.lane + 0.5), jump: acting.jump };
   };
 }

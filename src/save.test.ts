@@ -1,4 +1,4 @@
-import { DEFAULTS, loadSave, storeSave, type Save } from './save';
+import { nextOpponent, DEFAULTS, loadSave, storeSave, type Save } from './save';
 
 const mem = (v: string | null) => ({ getItem: () => v });
 
@@ -28,7 +28,7 @@ test('best times keep only sane entries', () => {
 test('round trip', () => {
   const box = new Map<string, string>();
   const storage = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => { box.set(k, v); } };
-  const save: Save = { v: 2, reached: 4, bestTimes: { 0: 20.25, 3: 31 }, bestScore: 12345, bestDistance: 2750, volume: 0.4, music: false, muted: true, reducedMotion: true };
+  const save: Save = { v: 2, reached: 4, bestTimes: { 0: 20.25, 3: 31 }, bestScore: 12345, bestDistance: 2750, opponent: 4, volume: 0.4, music: false, muted: true, reducedMotion: true };
   storeSave(storage, save);
   expect(loadSave(storage)).toEqual(save);
 });
@@ -49,4 +49,16 @@ test('best times saved before the tracks were replaced are dropped; the rest of 
   const old = { v: 1, reached: 4, bestTimes: { 0: 21.5 }, bestScore: 900, volume: 0.4 };
   expect(loadSave(mem(JSON.stringify(old)))).toMatchObject({ v: 2, reached: 4, bestTimes: {}, bestScore: 900, volume: 0.4 });
   expect(loadSave(mem(JSON.stringify({ ...old, v: 2 }))).bestTimes).toEqual({ 0: 21.5 });
+});
+test('opponent level: 1 to 5, starts in the middle, bad values fall back', () => {
+  expect(loadSave(mem('{}')).opponent).toBe(3);
+  expect(loadSave(mem(JSON.stringify({ opponent: 5 }))).opponent).toBe(5);
+  for (const bad of [0, 6, 2.5, '4', null]) expect(loadSave(mem(JSON.stringify({ opponent: bad }))).opponent).toBe(3);
+});
+test('the opponent gets one level harder after a win, one easier after a loss, and stays within 1 to 5', () => {
+  expect(nextOpponent(3, 0)).toBe(4);
+  expect(nextOpponent(3, 1)).toBe(2);
+  expect(nextOpponent(3, -1)).toBe(3);
+  expect(nextOpponent(5, 0)).toBe(5);
+  expect(nextOpponent(1, 1)).toBe(1);
 });
