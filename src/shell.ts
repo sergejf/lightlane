@@ -11,6 +11,7 @@ import { parseTrack } from './sim/track';
 import { TUNING } from './sim/tuning';
 import { DT, type Game, type SimEvent } from './sim/types';
 import { ENDURANCE } from './tracks/endurance';
+import { studyTrack } from './tracks/study';
 import { difficultyNow, TRACKS } from './tracks/index';
 import { createHud } from './ui/hud';
 import { createScreens, type ScreenView } from './ui/screens';
@@ -24,6 +25,7 @@ const storage = (): Storage | null => {
 export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Params): void {
   const T = TUNING;
   const tracks = TRACKS.map(parseTrack);
+  if (params.study) tracks[0] = parseTrack(studyTrack(params.study, params.seed)); // a study session: nothing is saved
   const endurance = parseTrack(ENDURANCE);
   const input = createInput(window);
   const renderer = createRenderer(canvas);
@@ -31,7 +33,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const hud = createHud(ui);
   const screens = createScreens(ui, () => audio.blip('move'));
   const save = loadSave(storage());
-  const persist = () => storeSave(storage(), save);
+  const persist = () => { if (!params.study) storeSave(storage(), save); };
 
   let state: AppState = initialApp();
   let game: Game = attract(); // what is on screen: the run in progress, or the backdrop behind a menu
