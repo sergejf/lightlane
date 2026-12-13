@@ -164,7 +164,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
       return tr;
     };
     const mineInTop = board.you && board.you.rank <= board.top.length ? board.you.rank - 1 : -1;
-    const rows = board.top.map((r, k) => line(r, k ? String(k + 1) : '♛', k === mineInTop ? ['YOU'] : [flag(r.country, 'un'), r.name ?? 'Anonymous'], `m${k + 1}${k === mineInTop ? ' me' : ''}`, k));
+    const rows = board.top.map((r, k) => line(r, k ? String(k + 1) : '♛', [flag(r.country, 'un'), r.name ?? (k === mineInTop ? 'You' : 'Anonymous'), k === mineInTop ? h('small', 'youtag', 'YOU') : null], `m${k + 1}${k === mineInTop ? ' me' : ''}`, k));
     if (board.you && mineInTop < 0) rows.push(line(board.you, String(board.you.rank), ['YOU'], 'me', 10));
     const hint = board.you ? null
       : h('div', 'you', board.top.length === 0 ? 'Nobody has raced this track yet: be the first.'

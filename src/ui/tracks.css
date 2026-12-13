@@ -154,3 +154,4 @@ body.reduced .tracks-app { transition: none; }
   .tracks.mine h1 { font-size: 26px; }
   .tracks.mine .who small, .tracks.mine .who .lead { display: none; }
 }
+.tracks .youtag { margin-left: 8px; padding: 1px 6px; font-size: 11px; letter-spacing: 0.08em; color: #03010a; background: var(--accent); border-radius: 4px; vertical-align: middle; }
