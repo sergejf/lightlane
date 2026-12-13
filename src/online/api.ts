@@ -7,7 +7,7 @@ export interface Vote { stars: number; hard: number }
 /** One of the player's own tracks (the server's `Mine`). */
 export interface Mine {
   id: number; name: string; tune: 0 | 1 | 2; band: 0 | 1 | 2; rows: number; checkpoints: number; seconds: number; predicted: number;
-  private: boolean; hidden: boolean; test: Result | null; canPublish: boolean;
+  private: boolean; hidden: boolean; test: Result | null; canPublish: boolean; unproven: boolean;
   players: number; stars: number | null; votes: number; rank: number | null; removal: string | null;
 }
 export interface MyTracks { player: number; places: number; tracks: Mine[] }
@@ -19,8 +19,8 @@ export interface Board { top: BoardRow[]; you: (BoardRow & { rank: number }) | n
 export interface Posted extends Result { finished: boolean; improved: boolean; rank: number; record: boolean; top10: boolean; named: boolean; canVote: boolean; vote: Vote | null }
 export interface Me { name: string | null; country: string | null }
 /** Why a call failed: the server or network is down, the caller is rate-limited, storage is full, the queue is busy, the request was refused, or one of the track-making refusals. */
-export type Fail = 'down' | 'slow' | 'full' | 'busy' | 'bad' | 'taken' | 'nameless' | 'untested' | 'unraced' | 'notfound';
-const FAILS: readonly string[] = ['down', 'slow', 'full', 'busy', 'bad', 'taken', 'nameless', 'untested', 'unraced', 'notfound'];
+export type Fail = 'down' | 'slow' | 'full' | 'busy' | 'bad' | 'taken' | 'nameless' | 'untested' | 'unfinished' | 'unraced' | 'notfound';
+const FAILS: readonly string[] = ['down', 'slow', 'full', 'busy', 'bad', 'taken', 'nameless', 'untested', 'unfinished', 'unraced', 'notfound'];
 const WHYS: readonly string[] = ['shelf', 'day', 'places'];
 /** A failed call. `why` names the limit when one code covers several. */
 export type ApiError = Error & { why?: string; ref?: string };
@@ -65,8 +65,9 @@ export function createApi(fetchFn: typeof fetch, key: () => string) {
       if (!Array.isArray(mine.tracks)) throw new Error('down');
       return mine as MyTracks;
     },
-    upload: (name: string, tune: number, file: string) => object('/api/mine', json('POST', { name, tune, file })) as Promise<Checked>,
-    edit: (id: number, name: string, tune: number, file?: string) => object(`/api/mine/${id}`, json('PUT', { name, tune, ...(file === undefined ? {} : { file }) })) as Promise<Checked>,
+    /** `force` overrules the test drivers (stage 3), nothing else. */
+    upload: (name: string, tune: number, file: string, force = false) => object('/api/mine', json('POST', { name, tune, file, ...(force ? { force } : {}) })) as Promise<Checked>,
+    edit: (id: number, name: string, tune: number, file?: string, force = false) => object(`/api/mine/${id}`, json('PUT', { name, tune, ...(file === undefined ? {} : { file }), ...(force ? { force } : {}) })) as Promise<Checked>,
     async remove(id: number): Promise<void> { await object(`/api/mine/${id}`, { method: 'DELETE' }); },
     publish: async (id: number) => (await object(`/api/mine/${id}/publish`, { method: 'POST' })).track as Mine,
     async vote(id: number, stars: number, hard: number): Promise<void> { await object(`/api/tracks/${id}/vote`, json('PUT', { stars, hard })); },

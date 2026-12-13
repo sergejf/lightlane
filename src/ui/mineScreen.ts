@@ -79,7 +79,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     return [
       { label: 'TEST  ▶', cls: 'go', run: () => test(t) },
       { label: 'EDIT', run: () => addTrack(t) },
-      { label: 'PUBLISH', cls: 'pub', off: t.canPublish ? undefined : 'Test it first: reach a quarter of the track.', run: () => publish(t) },
+      { label: 'PUBLISH', cls: 'pub', off: t.canPublish ? undefined : t.unproven ? 'Finish the track first: the test drivers could not.' : 'Test it first: reach a quarter of the track.', run: () => publish(t) },
       dl,
       { label: 'DELETE', cls: 'del', run: () => remove(t) },
     ];
@@ -144,8 +144,9 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     act = Math.max(0, Math.min(act, acts.length - 1));
     const chip = (done: boolean, text: string) => h('span', done ? 'chip done' : 'chip', done ? '✓ ' : '', text);
     const facts: Child[] = t.private
-      ? [h('div', 'note', `About ${t.predicted} s for an expert · ${t.checkpoints ? `${t.checkpoints} checkpoints` : `${t.seconds} s on the clock`}`),
-        h('div', 'note', t.test ? `Your test: ${shown(t.test, t.rows)}${t.canPublish ? ' · ready to publish' : ' · reach a quarter of the track to publish'}` : 'Not tested yet. Test it: reaching a quarter of it opens publishing.')]
+      ? [h('div', 'note', `${t.unproven ? 'The test drivers could not finish it' : `About ${t.predicted} s for an expert`} · ${t.checkpoints ? `${t.checkpoints} checkpoints` : `${t.seconds} s on the clock`}`),
+        h('div', 'note', t.test ? `Your test: ${shown(t.test, t.rows)}${t.canPublish ? ' · ready to publish' : t.unproven ? ' · finish the track to publish' : ' · reach a quarter of the track to publish'}`
+          : t.unproven ? 'Not tested yet. Finish it once: that opens publishing.' : 'Not tested yet. Test it: reaching a quarter of it opens publishing.')]
       : [h('div', 'note', `${starsText(t.stars, t.votes)} · ${t.players} ${t.players === 1 ? 'player' : 'players'}${t.rank ? ` · #${t.rank} in ${BANDS[t.band]}` : ''}`),
         h('div', 'chips', 'One more public place when it has: ', chip(t.players >= EARN.players, `${Math.min(t.players, EARN.players)} of ${EARN.players} players`),
           chip(t.votes >= EARN.votes, `${Math.min(t.votes, EARN.votes)} of ${EARN.votes} votes`), chip(t.votes > 0 && (t.stars ?? 0) >= EARN.stars, `${EARN.stars}★ or more`))];

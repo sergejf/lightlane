@@ -32,3 +32,9 @@ test('a long track too slow for its own checkpoints is rejected: the expert must
   expect(v).toMatchObject({ ok: false, stage: 3 });
   if (!v.ok) expect(v.reasons[0]).toMatch(/^Our expert test driver ran out of time at row \d+: the track is too slow for its checkpoints\.$/);
 });
+test("the maker can overrule the test drivers, not the map: the track is taken as hard, with no expert's time and a clock from its length", () => {
+  const gaps = Array.from({ length: 10 }, () => [...flat(8), '     ', '     ']).flat().concat(flat(20)); // 10 full gaps, 7 jumps
+  expect(judgeTrack(gaps, true)).toEqual({ ok: true, band: 2, expertTicks: 0, predicted: 0, seconds: Math.ceil(gaps.length / 6), checkpoints: 0 });
+  expect(judgeTrack([...flat(30), ...Array<string>(8).fill('     '), ...flat(30)], true)).toMatchObject({ ok: false, stage: 2 }); // no way at all stays refused
+  expect(judgeTrack(flat(60), true)).toEqual(judgeTrack(flat(60))); // a track the drivers finish is judged as ever
+});

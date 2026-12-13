@@ -262,3 +262,22 @@ test('a player who only touched the start does not count towards an extra place:
   await t.db.query('update result set rows = 40 where track = $1', [id]);
   expect(await placesOf(t.deps, me)).toBe(21);
 });
+
+// ---- overruling the test drivers ----
+test('a file the drivers could not finish is added when its maker overrules them, and is published only once the maker has finished it', async () => {
+  const t = await testApp(); // the real judge
+  const me = await seedKey(t.db, KEY_A);
+  const rows = Array.from({ length: 10 }, () => [...FLAT.slice(0, 8), '     ', '     ']).flat().concat(FLAT.slice(0, 20));
+  const send = (force?: unknown) => t.call('POST', '/api/mine', { key: KEY_A, json: { name: 'Ten Gaps', tune: 0, file: trackFileOf(rows), ...(force === undefined ? {} : { force }) } });
+  expect((await send()).body).toMatchObject({ ok: false, stage: 3 });
+  expect((await send('yes')).body).toMatchObject({ ok: false, stage: 3 }); // only a plain true overrules
+  const made = (await send(true)).body;
+  expect(made).toMatchObject({ ok: true, track: { private: true, band: 2, predicted: 0, unproven: true, canPublish: false } });
+  const id = made.track.id as number;
+  await seedResult(t.db, me, id, rows.length - 1, 5000); // almost all of it is not enough
+  expect((await t.call('GET', '/api/mine', { key: KEY_A })).body.tracks[0]).toMatchObject({ canPublish: false });
+  expect(await publish(t, id)).toMatchObject({ status: 409, body: { error: 'unfinished' } });
+  await t.db.query('update result set rows = $2 where track = $1', [id, rows.length]);
+  expect((await t.call('GET', '/api/mine', { key: KEY_A })).body.tracks[0]).toMatchObject({ canPublish: true });
+  expect((await publish(t, id)).status).toBe(200);
+});

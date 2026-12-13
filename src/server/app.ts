@@ -11,11 +11,11 @@ export interface Res { status: number; headers?: Record<string, string>; body?: 
 export interface Jobs {
   run(job: { def: TrackDef; replay: Uint8Array }): Promise<{ rows: number; ticks: number; finished: boolean }>;
   /** Judges an uploaded track's rows: the route check and the three test drivers. */
-  check(rows: string[]): Promise<Verdict>;
+  check(rows: string[], force?: boolean): Promise<Verdict>;
 }
 export interface Deps { db: Db; size: () => Promise<Level>; limiter: Limiter; jobs: Jobs; now: () => number; limits: typeof LIMITS }
 
-export type Code = 'bad' | 'nokey' | 'notfound' | 'big' | 'slow' | 'busy' | 'full' | 'down' | 'taken' | 'nameless' | 'untested' | 'unraced';
+export type Code = 'bad' | 'nokey' | 'notfound' | 'big' | 'slow' | 'busy' | 'full' | 'down' | 'taken' | 'nameless' | 'untested' | 'unfinished' | 'unraced';
 /** A request the server will not serve, answered as { error: code }. */
 export class Refuse extends Error {
   /**

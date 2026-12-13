@@ -12,13 +12,14 @@ export interface Mine {
   id: number; name: string; tune: number; band: number; rows: number; checkpoints: number; seconds: number; predicted: number;
   private: boolean; hidden: boolean;
   test: { rows: number; ticks: number } | null; canPublish: boolean; // the maker's own verified run: a quarter of the track opens publishing
+  unproven: boolean; // the maker overruled the test drivers: only finishing it opens publishing
   players: number; stars: number | null; votes: number; rank: number | null;
   removal: string | null; // when it will be removed if nothing changes: an unused private track, or a public one outside its difficulty's best
 }
 
 /** A maker's tracks, private first, newest first; or just the one with this id. */
 export async function mineOf(d: Deps, player: number, id?: number): Promise<Mine[]> {
-  const rows = await d.db.query<Omit<Mine, 'test' | 'canPublish' | 'checkpoints' | 'predicted' | 'removal' | 'rank'> & { expert_ticks: number; test_rows: number | null; test_ticks: number | null; removal: Date | null }>(
+  const rows = await d.db.query<Omit<Mine, 'test' | 'canPublish' | 'unproven' | 'checkpoints' | 'predicted' | 'removal' | 'rank'> & { expert_ticks: number; test_rows: number | null; test_ticks: number | null; removal: Date | null }>(
     `select t.id, t.name, t.tune, case when t.private then t.band else t.shown end as band, t.rows, t.seconds, t.expert_ticks, t.private, t.hidden,
             r.rows as test_rows, r.ticks as test_ticks,
             (select count(*)::int from result o join player p on p.id = o.player where o.track = t.id and o.player <> t.author and not o.hidden and not p.hidden) as players,
@@ -31,7 +32,8 @@ export async function mineOf(d: Deps, player: number, id?: number): Promise<Mine
   const places = await placesOfTracks(d.db, rows.filter(t => !t.private).map(t => t.id));
   return rows.map(({ expert_ticks, test_rows, test_ticks, removal, ...t }) => ({
     ...t, checkpoints: checkpointCount(t.rows), predicted: Math.round(expert_ticks / 120 * 1.2),
-    test: test_rows === null ? null : { rows: test_rows, ticks: test_ticks! }, canPublish: t.private && test_rows !== null && test_rows * 4 >= t.rows,
+    test: test_rows === null ? null : { rows: test_rows, ticks: test_ticks! }, unproven: expert_ticks === 0,
+    canPublish: t.private && test_rows !== null && (expert_ticks === 0 ? test_rows >= t.rows : test_rows * 4 >= t.rows),
     rank: places.get(t.id) ?? null, removal: removal ? new Date(removal).toISOString() : null,
   }));
 }
@@ -76,14 +78,14 @@ export const mineRoutes = (d: Deps): Route[] => {
     return p;
   };
   /** Runs the checks on a file's rows: the caps that guard the checker first, the drivers last. */
-  const judge = async (req: Req, p: Player, rows: string[]): Promise<Verdict> => {
+  const judge = async (req: Req, p: Player, rows: string[], force: boolean): Promise<Verdict> => {
     if (!d.limiter.take(`upload:${p.id}`, d.limits.uploadsPlayerDay, DAY)) throw new Refuse(429, 'slow', 'UP1', 'day');
     if (!d.limiter.take(`upload:${req.ip}`, d.limits.uploadsAddressDay, DAY)) throw new Refuse(429, 'slow', 'UP2', 'day');
     const [day] = await d.db.query(
       `insert into daily (day, what, n) values (current_date, 'uploads', 1)
        on conflict (day, what) do update set n = daily.n + 1 where daily.n < $1 returning n`, [d.limits.uploadsDay]);
     if (!day) throw new Refuse(503, 'full', 'UP3');
-    return d.jobs.check(rows);
+    return d.jobs.check(rows, force);
   };
   const answer = async (p: Player, id: number) => ({ status: 200, body: { ok: true, track: (await mineOf(d, p.id, id))[0] } });
   const rejected = (stage: number, reasons: string[]) => ({ status: 200, body: { ok: false, stage, reasons } }); // a file that fails its checks is an answer, not an error
@@ -106,7 +108,7 @@ export const mineRoutes = (d: Deps): Route[] => {
       const [{ full, unlimited }] = await d.db.query<{ full: boolean; unlimited: boolean }>(
         'select (select count(*) from track where author = $1 and private) >= $2 as full, unlimited from player where id = $1', [p.id, d.limits.privateTracks]);
       if (full && !unlimited) throw new Refuse(429, 'slow', 'SH1', 'shelf'); // said before the drivers are spent on it; the insert below is what holds the cap
-      const v = await judge(req, p, file.rows);
+      const v = await judge(req, p, file.rows, body.force === true);
       if (!v.ok) return rejected(v.stage, v.reasons);
       // one statement holds both caps and the name
       const [made] = await d.db.query<{ id: number }>(
@@ -126,13 +128,15 @@ export const mineRoutes = (d: Deps): Route[] => {
       const p = await findPlayer(d, keyOf(req));
       if (!p) throw new Refuse(404, 'notfound');
       return inTurn(p.id, async () => {
-        const [t] = await d.db.query<{ tested: boolean; unlimited: boolean; pub: number; today: number }>(
+        const [t] = await d.db.query<{ tested: boolean; finished: boolean; unlimited: boolean; pub: number; today: number }>(
           `select exists (select 1 from result r where r.track = t.id and r.player = t.author and r.rows * 4 >= t.rows) as tested, a.unlimited,
+                  t.expert_ticks > 0 or exists (select 1 from result r where r.track = t.id and r.player = t.author and r.rows >= t.rows) as finished,
                   (select count(*)::int from track where author = t.author and not private) as pub,
                   (select count(*)::int from track where author = t.author and not private and published > now() - interval '1 day') as today
            from track t join player a on a.id = t.author where t.id = $1 and t.author = $2 and t.private and not t.hidden`, [Number(id), p.id]);
         if (!t) throw new Refuse(404, 'notfound');
         if (!t.tested) throw new Refuse(409, 'untested');
+        if (!t.finished) throw new Refuse(409, 'unfinished'); // the drivers were overruled: the maker's own finish is the proof it can be done
         if (await d.size() >= 1) throw new Refuse(503, 'full', 'ST2');
         if (!t.unlimited && t.pub >= await placesOf(d, p.id)) throw new Refuse(429, 'slow', 'PL1', 'places');
         if (t.today >= d.limits.publishesPlayerDay) throw new Refuse(429, 'slow', 'PB1', 'day');
@@ -166,7 +170,7 @@ export const mineRoutes = (d: Deps): Route[] => {
         await d.db.query('update track set name = $3, tune = $4 where id = $1 and author = $2 and private', [Number(id), p.id, name, tune]);
         return answer(p, Number(id));
       }
-      const v = await judge(req, p, file.rows);
+      const v = await judge(req, p, file.rows, body.force === true);
       if (!v.ok) return rejected(v.stage, v.reasons);
       // one statement: the new file and the end of the old file's test run and ghost go together
       await d.db.query(

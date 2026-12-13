@@ -40,7 +40,19 @@ function drive(rows: string[], skill: Skill, clock?: { band: 0 | 1 | 2; seconds:
   return { ...raceResult(g), falls };
 }
 
-export function judgeTrack(rows: string[]): Verdict {
+/**
+ * `force`: the maker overrules the test drivers (never the map: a road with no way through stays refused). The track is then taken as hard,
+ * with no expert's time (expertTicks 0 marks it) and a clock from its length; its maker must finish it before it can be published.
+ */
+export function judgeTrack(rows: string[], force = false): Verdict {
+  const v = judged(rows);
+  if (v.ok || v.stage !== 3 || !force) return v;
+  return { ok: true, band: 2, expertTicks: 0, predicted: 0, seconds: rows.length > LONG ? Math.round(CHECK_EVERY / pace(D[2])) : Math.ceil(rows.length / FORCED_PACE), checkpoints: checkpointCount(rows.length) };
+}
+/** Rows a second the clock of an overruled track allows: well under what the drivers manage on tracks they finish. */
+const FORCED_PACE = 6;
+
+function judged(rows: string[]): Verdict {
   if (!reachable(uploadDef('', rows, 0, 30).rows).finish) return { ok: false, stage: 2, reasons: ['There is no way from the start to the finish: a gap is too long to jump.'] };
   const x = drive(rows, EXPERT);
   if (!x.finished) return { ok: false, stage: 3, reasons: [`Our expert test driver could not finish: it got no further than row ${Math.max(1, Math.min(rows.length, x.rows))}.`] };

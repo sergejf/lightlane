@@ -20,6 +20,7 @@ export function stepsFor(local: ReturnType<typeof parseTrackFile>, server?: Chec
 export function refusalText(e: ApiError): string {
   const text: Record<string, string> = {
     taken: 'That track name is already used.',
+    unfinished: 'The test drivers could not finish this track: finish it yourself once, then publish it.',
     untested: 'Test it first: reach a quarter of the track.', nameless: 'Choose a nickname first.', bad: 'The server did not accept that.', notfound: 'That track is no longer there.',
   };
   return limitText(e) ?? text[e.message] ?? 'Could not reach the server. Try again in a moment.';
@@ -140,7 +141,16 @@ export function openAddTrack(root: HTMLElement, api: Api, o: { edit?: Mine; prev
     frame(heading, h('ul', 'mine-ticks', ...ticks.map((t, k) => h('li', t, t === 'ok' ? '✓ ' : t === 'bad' ? '✗ ' : '· ', CHECKS[k]))), ...rest);
   }
   const again = () => button('namebox-go', () => { note = ''; fileStep(); }, 'CHOOSE ANOTHER FILE');
-  const refused = (ticks: Tick[], reasons: string[]) => { const a = again(); checks('This file needs fixing', ticks, h('ul', 'mine-reasons', ...reasons.map(r => h('li', '', r))), a); a.focus(); };
+  /** `overrule` is the file, when it was the test drivers who said no: their verdict, unlike the others, is the maker's to overrule. */
+  const refused = (ticks: Tick[], reasons: string[], overrule?: string) => {
+    const a = again();
+    checks(overrule === undefined ? 'This file needs fixing' : 'The test drivers could not finish', ticks, h('ul', 'mine-reasons', ...reasons.map(r => h('li', '', r))),
+      ...(overrule === undefined ? [a] : [
+        h('p', '', 'They are not always right. If you can finish it, add it anyway: it is taken as hard, and you must finish it yourself before you can publish it.'),
+        h('div', 'mine-pair even', a, button('namebox-go ghost', () => send(overrule, true), 'ADD IT ANYWAY')),
+      ]));
+    a.focus();
+  };
   function checkStep(text: string) {
     step = 3;
     const local = parseTrackFile(text), first = stepsFor(local);
@@ -148,18 +158,19 @@ export function openAddTrack(root: HTMLElement, api: Api, o: { edit?: Mine; prev
     send(text);
   }
   /** Sends the name, tune and file (or, when editing, no file: the current one stays). */
-  function send(text: string | undefined) {
+  function send(text: string | undefined, force = false) {
     sending = true;
     checks(text === undefined ? 'Saving…' : 'Checking…', text === undefined ? ['ok', 'ok', 'ok', 'ok'] : ['ok', 'ok', 'wait', 'wait'], h('p', 'dim', text === undefined ? '' : 'Our test drivers are on your track…'));
-    (o.edit ? api.edit(o.edit.id, name, tune, text) : api.upload(name, tune, text!)).finally(() => { sending = false; }).then(res => {
-      if (!res.ok) { const s = stepsFor({ rows: [] }, res); return refused(s.ticks, s.reasons); }
+    (o.edit ? api.edit(o.edit.id, name, tune, text, force) : api.upload(name, tune, text!, force)).finally(() => { sending = false; }).then(res => {
+      if (!res.ok) { const s = stepsFor({ rows: [] }, res); return refused(s.ticks, s.reasons, res.stage === 3 ? text : undefined); }
       const t = saved = res.track;
       const go = button('namebox-go', () => finish(true), 'TEST IT NOW  ▶');
       const fact = (n: string | number, unit: string) => h('span', '', h('b', '', String(n)), ` ${unit}`);
-      checks(text === undefined ? 'Saved' : 'Track accepted', ['ok', 'ok', 'ok', 'ok'],
-        h('div', 'mine-verdict', h('span', `mine-badge d${t.band}`, BANDS[t.band]), fact(t.rows.toLocaleString('en'), 'rows'), h('span', '', 'about ', h('b', '', `${t.predicted} s`)),
+      checks(text === undefined ? 'Saved' : t.unproven ? 'Track added, on your word' : 'Track accepted', ['ok', 'ok', 'ok', t.unproven ? 'bad' : 'ok'], // overruled drivers keep their cross
+        h('div', 'mine-verdict', h('span', `mine-badge d${t.band}`, BANDS[t.band]), fact(t.rows.toLocaleString('en'), 'rows'), t.unproven ? null : h('span', '', 'about ', h('b', '', `${t.predicted} s`)),
           t.checkpoints ? fact(t.checkpoints, 'checkpoints') : fact(`${t.seconds} s`, 'on the clock')),
-        h('p', '', t.canPublish ? 'Your test result still stands: it can be published.' : 'It is in your private tracks. Test it: once you reach a quarter of it, you can publish it.'),
+        h('p', '', t.canPublish ? 'Your test result still stands: it can be published.' : t.unproven ? 'It is in your private tracks. The test drivers could not finish it, so the proof is yours: finish it once and you can publish it.'
+          : 'It is in your private tracks. Test it: once you reach a quarter of it, you can publish it.'),
         h('div', 'mine-pair', go, button('namebox-go ghost', () => finish(), 'LATER')));
       go.focus();
     }, (e: ApiError) => {

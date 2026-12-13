@@ -30,7 +30,7 @@ export async function testApp(over: Partial<Deps> = {}): Promise<TestApp> {
   const now = () => clock.ms;
   const deps: Deps = {
     db, now, size: createSize(db, now), limiter: createLimiter(now), limits: LIMITS,
-    jobs: { run: async job => runReplay(job.def, decodeReplay(job.replay, maxTicks(job.def)), TUNING), check: async rows => judgeTrack(rows) },
+    jobs: { run: async job => runReplay(job.def, decodeReplay(job.replay, maxTicks(job.def)), TUNING), check: async (rows, force) => judgeTrack(rows, force) },
     ...over,
   };
   const app = createApp(deps, routes);

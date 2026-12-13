@@ -41,6 +41,6 @@ export function createJobs(spawn: () => WorkerLike, waiting = LIMITS.waiting, ms
 
   return {
     run: job => line({ kind: 'replay', ...job }),
-    check: rows => line({ kind: 'check', rows }),
+    check: (rows, force) => line({ kind: 'check', rows, force }),
   };
 }
