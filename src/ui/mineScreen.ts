@@ -53,6 +53,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
   let backdrop: Backdrop | null = null;
   let data: MyTracks | null = null, me: Me | null = null, failed = false, busy = false, visit = 0;
   const boards = new Map<number, Board | 'failed'>(); // a public track's top 10, fetched when it is first looked at
+  let tested = 0; // the track a test was started on: selected again when the screen comes back
   let copied = 0; // the track whose link was just copied: its button says so
   let sel = 0, act = 0, note = ''; // the selected track, the selected button of its panel, and a line about the last thing done
   let modal: Box | null = null, asking = false; // a box is up: its own keys rule
@@ -242,7 +243,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
 
   function test(t: Mine) {
     if (busy) return;
-    busy = true;
+    busy = true; tested = t.id;
     say('Loading the track…');
     on.test(t.id, t.test).then(begin => begin(), () => { busy = false; say('The track could not be loaded. Try again in a moment.'); });
   }
@@ -327,7 +328,8 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
       try { backdrop ??= createBackdrop(canvas); } catch { /* no WebGL: plain background */ }
       backdrop?.start(on.reduced());
       render();
-      load();
+      load(tested || undefined); // back from a test: on the track just tested, also one tested straight from the Add a track box
+      tested = 0;
     },
     close() {
       visit++;
