@@ -15,10 +15,11 @@ export interface Jobs {
 }
 export interface Deps { db: Db; size: () => Promise<Level>; limiter: Limiter; jobs: Jobs; now: () => number; limits: typeof LIMITS }
 
-export type Code = 'bad' | 'nokey' | 'notfound' | 'big' | 'slow' | 'busy' | 'full' | 'down';
+export type Code = 'bad' | 'nokey' | 'notfound' | 'big' | 'slow' | 'busy' | 'full' | 'down' | 'taken' | 'nameless' | 'untested' | 'unraced';
 /** A request the server will not serve, answered as { error: code }. */
 export class Refuse extends Error {
-  constructor(public status: number, public code: Code) { super(code); }
+  /** `why` tells the page which limit said no, where one code covers several. */
+  constructor(public status: number, public code: Code, public why?: string) { super(code); }
 }
 
 export type Route = [method: string, path: RegExp, handle: (req: Req, args: string[]) => Promise<Res>];
@@ -42,7 +43,7 @@ export function createApp(deps: Deps, routes: (d: Deps) => Route[] = () => []): 
       }
       throw new Refuse(404, 'notfound');
     } catch (e) {
-      if (e instanceof Refuse) return { status: e.status, body: { error: e.code } };
+      if (e instanceof Refuse) return { status: e.status, body: { error: e.code, ...(e.why ? { why: e.why } : {}) } };
       console.error('server:', (e as Error).message);
       return { status: 500, body: { error: 'down' } };
     }

@@ -111,7 +111,7 @@ test('a player\'s first results on new tracks are capped per day, improving is n
 });
 test('a busy queue is answered as busy and stores nothing', async () => {
   const { Refuse } = await import('./app');
-  const t = await testApp({ jobs: { run: async () => { throw new Refuse(503, 'busy'); } } });
+  const t = await testApp({ jobs: { run: async () => { throw new Refuse(503, 'busy'); }, check: async () => { throw new Refuse(503, 'busy'); } } });
   expect(await post(t, 1, drive(0, 600))).toMatchObject({ status: 503, body: { error: 'busy' } });
   expect((await post(t, 1, drive(0, 600))).status).toBe(503); // and the player is free to try again
 });
