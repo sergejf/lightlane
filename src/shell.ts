@@ -66,7 +66,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   });
   const mineScreen = createMineScreen(ui, api, {
     back: () => dispatch({ type: 'quit' }),
-    test: id => prepareRace(id, false, null),
+    test: (id, best) => prepareRace(id, false, best),
     move: () => audio.blip('move'),
     reduced: reducedNow,
     preview: tune => audio.preview(tune),
@@ -160,7 +160,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     if (state.screen === 'matchPick') matchScreen.open(); else matchScreen.close();
     if (state.screen !== 'raceDone') { voting?.close(); voting = null; }
     if (state.screen === 'mine') mineScreen.open(); else mineScreen.close();
-    if (state.screen === 'online') tracksScreen.open(race?.load.id ?? (params.t || undefined)); else tracksScreen.close();
+    if (state.screen === 'online') tracksScreen.open((race && !race.load.private ? race.load.id : undefined) ?? (params.t || undefined)) // never a private test track: it has no place in the public lists; else tracksScreen.close();
   }
 
   /** Loads an online track and resolves to the call that starts racing it. `best` is the player's best there, if the tracks screen knows it. */

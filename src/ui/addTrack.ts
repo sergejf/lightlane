@@ -73,9 +73,10 @@ export function confirmBox(root: HTMLElement, title: string, text: string, yes: 
  * and whether the maker wants to test it at once.
  */
 export function openAddTrack(root: HTMLElement, api: Api, o: { edit?: Mine; preview(tune: number): void; done(track: Mine | null, test: boolean): void }): Box {
-  let step = 1, name = o.edit?.name ?? '', tune: number = o.edit?.tune ?? 0, saved: Mine | null = null, note = '';
+  let step = 1, name = o.edit?.name ?? '', tune: number = o.edit?.tune ?? 0, saved: Mine | null = null, note = '', sending = false;
   const finish = (test = false) => { o.preview(-1); b.close(); o.done(saved, test); };
-  const b = box(root, () => { if (step === 1 || saved) finish(); else { step--; note = ''; show(); } });
+  // Esc: a file on its way is waited for (leaving now would make a track arrive that nobody sees); otherwise back a step, or out
+  const b = box(root, () => { if (sending) return; if (step === 1 || saved) finish(); else { step--; note = ''; show(); } });
   const title = () => h('h2', '', o.edit ? `Edit “${o.edit.name}”` : 'Add a track', h('small', '', `  step ${step} of 3`));
   const error = (text: string) => { const p = h('p', 'namebox-error', text); p.setAttribute('role', 'alert'); return p; };
 
@@ -136,7 +137,8 @@ export function openAddTrack(root: HTMLElement, api: Api, o: { edit?: Mine; prev
   /** Sends the name, tune and file (or, when editing, no file: the current one stays). */
   function send(text: string | undefined) {
     checks(text === undefined ? ['ok', 'ok', 'ok', 'ok'] : ['ok', 'ok', 'wait', 'wait'], h('p', '', text === undefined ? 'Saving…' : 'Our test drivers are on your track…'));
-    (o.edit ? api.edit(o.edit.id, name, tune, text) : api.upload(name, tune, text!)).then(res => {
+    sending = true;
+    (o.edit ? api.edit(o.edit.id, name, tune, text) : api.upload(name, tune, text!)).finally(() => { sending = false; }).then(res => {
       if (!res.ok) { const s = stepsFor({ rows: [] }, res); checks(s.ticks, h('ul', 'mine-reasons', ...s.reasons.map(r => h('li', '', r))), again(), button('namebox-no', () => finish(), 'Cancel')); return; }
       const t = saved = res.track;
       const go = button('namebox-go', () => finish(true), 'TEST IT NOW  ▶');

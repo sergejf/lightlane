@@ -27,3 +27,8 @@ test('the example file is a track the game accepts', () => {
 test('a long track gets checkpoints, and the drivers still finish it', () => {
   expect(judgeTrack(flat(1001))).toMatchObject({ ok: true, band: 0, checkpoints: 4, seconds: Math.round(250 / (9 + 3 * 0.17)) });
 });
+test('a long track too slow for its own checkpoints is rejected: the expert must also beat the real clock', () => {
+  const v = judgeTrack([...flat(300), ...Array<string>(900).fill('RRRRR')]);
+  expect(v).toMatchObject({ ok: false, stage: 3 });
+  if (!v.ok) expect(v.reasons[0]).toMatch(/^Our expert test driver ran out of time at row \d+: the track is too slow for its checkpoints\.$/);
+});

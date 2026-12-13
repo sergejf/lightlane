@@ -29,7 +29,7 @@ export const voteRoutes = (d: Deps): Route[] => [
     const counts = await d.db.query<{ hard: number; n: number }>('select v.hard, count(*)::int as n from vote v join player q on q.id = v.player where v.track = $1 and not q.hidden group by v.hard', [t.id]);
     const tally: [number, number, number] = [0, 0, 0];
     for (const c of counts) tally[c.hard] = c.n;
-    await d.db.query('update track set shown = $2 where id = $1 and shown <> $2', [t.id, shownBand(t.band, tally)]);
+    await d.db.query('update track set shown = $2 where id = $1 and shown <> $2 and builtin is null', [t.id, shownBand(t.band, tally)]);
     return { status: 200, body: { stars, hard } };
   }],
 ];

@@ -70,6 +70,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
   const boards = new Map<number, Board | 'failed'>();
   // each difficulty has two lists, loaded 50 tracks at a time as the player reaches their end; `at` is the selected row
   const pages = new Map<string, TrackList & { at: number; loading: boolean }>();
+  const first = new Set<string>(); // lists whose first tracks are on their way
   const here = () => pages.get(`${band}/${list}`);
   const inBand = () => here()?.tracks ?? [];
   const current = (): TrackRow | undefined => inBand()[here()?.at ?? 0];
@@ -77,15 +78,16 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
   /** Loads the first tracks of the list on screen, or its next 50. `pin` is a track to put first if the page does not hold it (a shared link). */
   function load(pin?: TrackRow) {
     const key = `${band}/${list}`, page = pages.get(key), at = visit;
-    if (page && (page.loading || !page.more)) return;
-    if (page) page.loading = true;
+    if (page ? page.loading || !page.more : first.has(key)) return; // one request per list at a time, its first included
+    if (page) page.loading = true; else first.add(key);
     api.tracks(band, list, page?.tracks.length ?? 0).then(next => {
+      first.delete(key);
       if (at !== visit) return;
       const seen = new Set(page?.tracks.map(t => t.id)), tracks = [...(page?.tracks ?? []), ...next.tracks.filter(t => !seen.has(t.id))]; // a track published meanwhile can come twice
       if (pin && !tracks.some(t => t.id === pin.id)) tracks.unshift(pin);
       pages.set(key, { ...next, tracks, at: pin ? tracks.findIndex(t => t.id === pin.id) : page?.at ?? 0, loading: false });
       if (key === `${band}/${list}`) { render(); loadBoard(); }
-    }, () => { if (at !== visit) return; if (page) page.loading = false; else { failed = true; render(); } });
+    }, () => { first.delete(key); if (at !== visit) return; if (page) page.loading = false; else if (key === `${band}/${list}`) { failed = true; render(); } });
   }
 
   function button(cls: string, onPress: () => void, ...children: Child[]): HTMLButtonElement {
@@ -242,7 +244,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
       try { backdrop ??= createBackdrop(canvas); } catch { /* no WebGL: the screen works on its plain background */ }
       backdrop?.start(on.reduced());
       const at = visit, want = select ?? current()?.id;
-      pages.clear();
+      pages.clear(); first.clear();
       render();
       if (want === undefined) { load(); return; }
       // come back to the track just raced, or open on a shared one: found by its id, then shown in its own difficulty

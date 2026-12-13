@@ -53,15 +53,15 @@ export const SCORE = '((17.5 + coalesce(vt.stars, 0)) / (5 + coalesce(vt.votes, 
 /** The order of Top rated, and of who stays among a difficulty's best. */
 export const BEST = `${SCORE} desc, coalesce(vt.votes, 0) desc, t.id`;
 
-/** Each public player track's place among those of its shown difficulty. Hidden tracks are placed like any other: hiding is the owner's business, not the ranking's. */
-export const PLACES = `select t.id, t.shown, (row_number() over (partition by t.shown order by ${BEST}))::int as place from track t ${FIGURES} where not t.private and t.builtin is null`;
+/** Each public player track's place among those of its shown difficulty. A hidden track takes no place: it is in no list, and must not push a visible track out. */
+export const PLACES = `select t.id, t.shown, (row_number() over (partition by t.shown order by ${BEST}))::int as place from track t ${FIGURES} where not t.private and not t.hidden and t.builtin is null`;
 export const placesOfTracks = async (db: Db, ids: number[]): Promise<Map<number, number>> =>
   new Map((await db.query<{ id: number; place: number }>(`select id, place from (${PLACES}) x where id = any($1::int[])`, [ids])).map(r => [r.id, r.place]));
 
 /** Tracks as the lists show them. */
 async function listed(db: Db, where: string, params: unknown[], order: string, page: string) {
   const rows = await db.query<{ id: number; builtin: number | null; name: string; shown: number; rows: number; author: string | null; country: string | null; best_rows: number | null; best_ticks: number | null; votes: number; stars: number | null; is_new: boolean }>(
-    `select t.id, t.builtin, t.name, t.shown, t.rows, a.name as author, a.country, best.rows as best_rows, best.ticks as best_ticks,
+    `select t.id, t.builtin, t.name, t.shown, t.rows, case when a.hidden then null else a.name end as author, case when a.hidden then null else a.country end as country, best.rows as best_rows, best.ticks as best_ticks,
             coalesce(vt.votes, 0) as votes, round((vt.stars / vt.votes)::numeric, 1)::float8 as stars, (${NEW}) as is_new
      from track t left join player a on a.id = t.author ${FIGURES}
      left join lateral (select r.rows, r.ticks from result r join player p on p.id = r.player

@@ -24,7 +24,7 @@ export async function mineOf(d: Deps, player: number, id?: number): Promise<Mine
             (select count(*)::int from result o join player p on p.id = o.player where o.track = t.id and o.player <> t.author and not o.hidden and not p.hidden) as players,
             (select round(avg(v.stars), 1)::float8 from vote v join player p on p.id = v.player where v.track = t.id and not p.hidden) as stars,
             (select count(*)::int from vote v join player p on p.id = v.player where v.track = t.id and not p.hidden) as votes,
-            case when t.private and t.touched + $3 * interval '1 month' < now() + interval '30 days' then t.touched + $3 * interval '1 month'
+            case when t.hidden then null when t.private and t.touched + $3 * interval '1 month' < now() + interval '30 days' then t.touched + $3 * interval '1 month'
                  when not t.private and t.below_since is not null then t.below_since + $3 * interval '1 month' end as removal
      from track t left join result r on r.track = t.id and r.player = t.author
      where t.author = $1 and ($2::int is null or t.id = $2) order by t.private desc, t.id desc`, [player, id ?? null, d.limits.keepMonths]);

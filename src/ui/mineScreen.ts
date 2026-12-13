@@ -1,4 +1,4 @@
-import type { Api, ApiError, Me, Mine, MyTracks } from '../online/api';
+import type { Api, Me, Mine, MyTracks, Result } from '../online/api';
 import { countryFromLanguage } from '../online/countries';
 import { fileName, shown, starsText } from '../online/format';
 import { trackFileOf } from '../online/trackFile';
@@ -12,7 +12,7 @@ export interface MineScreen { open(): void; close(): void; key(code: string): bo
 export interface MineEvents {
   back(): void;
   /** Gets a race on one of the player's own tracks ready and resolves to the call that begins it. */
-  test(id: number): Promise<() => void>;
+  test(id: number, best: Result | null): Promise<() => void>;
   move(): void;
   reduced(): boolean;
   /** Plays tune 0..2, or with -1 goes back to the menu's music. */
@@ -62,7 +62,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
 
   function actions(t: Mine): { label: string; cls?: string; off?: string; run(): void }[] {
     const dl = { label: '⬇ DOWNLOAD', run: () => save(t) };
-    if (t.hidden) return [dl];
+    if (t.hidden) return []; // the owner hid it: there is nothing to do with it here
     if (!t.private) return [{ label: 'RACE  ▶', cls: 'go', run: () => test(t) }, dl];
     return [
       { label: 'TEST  ▶', cls: 'go', run: () => test(t) },
@@ -110,7 +110,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     const t = current();
     if (!t) { fill(panel, h('h2', '', 'Make your own track'), h('p', 'dim', 'A track is a small text file. Add one, test it, and publish it for everyone to race.'), note ? h('div', 'you', note) : null); return; }
     const acts = actions(t);
-    act = Math.min(act, acts.length - 1);
+    act = Math.max(0, Math.min(act, acts.length - 1));
     const chip = (done: boolean, text: string) => h('span', done ? 'chip done' : 'chip', done ? '✓ ' : '', text);
     const facts: Child[] = t.private
       ? [h('div', 'note', `About ${t.predicted} s for an expert · ${t.checkpoints ? `${t.checkpoints} checkpoints` : `${t.seconds} s on the clock`}`),
@@ -142,6 +142,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     const t = current();
     if (!t || busy) return;
     const n = actions(t).length;
+    if (!n) return;
     act = (act + d + n) % n;
     on.move();
     renderPanel();
@@ -154,7 +155,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     if (busy) return;
     busy = true;
     say('Loading the track…');
-    on.test(t.id).then(begin => begin(), () => { busy = false; say('The track could not be loaded. Try again in a moment.'); });
+    on.test(t.id, t.test).then(begin => begin(), () => { busy = false; say('The track could not be loaded. Try again in a moment.'); });
   }
   function save(t: Mine) {
     api.track(t.id).then(load => { download(fileName(t.name), trackFileOf(load.def.rows.slice(3, -3))); say('Downloaded. The file can be uploaded again as it is.'); }, // the game added 3 start and 3 finish rows
@@ -198,7 +199,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     if (asking) return true;
     const keys: Record<string, () => void> = {
       ArrowUp: () => select(sel - 1), ArrowDown: () => select(sel + 1), ArrowLeft: () => step(-1), ArrowRight: () => step(1),
-      Enter: () => { const t = current(); if (failed) on.back(); else if (!t) void addTrack(); else { const a = actions(t)[act]; if (!a.off) a.run(); } },
+      Enter: () => { const t = current(); if (failed) on.back(); else if (!t) void addTrack(); else { const a = actions(t)[act]; if (a && !a.off) a.run(); } },
       KeyA: () => void addTrack(), Escape: () => { if (!busy) on.back(); },
     };
     if (!keys[code]) return false;

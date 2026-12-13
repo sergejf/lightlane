@@ -110,3 +110,31 @@ test('the answer to a run says whether you may vote, and gives your earlier vote
   const mine = (await t.call('GET', '/api/mine', { key: KEY_B })).body.tracks[0];
   expect(mine).toMatchObject({ name: 'Road', players: 1, stars: 5, votes: 1, rank: 2 });
 });
+
+// ---- review fixes ----
+test('a hidden maker is not named on their public tracks', async () => {
+  const t = await testApp();
+  await seedTrack(t.db, await seedPlayer(t.db, 'Rude Name', 'fr', true), 'Road');
+  const row = (await t.call('GET', '/api/tracks/in/0/top/0')).body.tracks.find((x: { name: string }) => x.name === 'Road');
+  expect([row.author, row.country]).toEqual([null, null]);
+});
+test('votes never move a built-in track out of its tab', async () => {
+  const t = await testApp();
+  const me = await seedKey(t.db, KEY_A);
+  await votes(t, 1, 5, 3, 2);
+  await seedResult(t.db, me, 1, 494, 3000);
+  await vote(t, 1, 3, 2);
+  expect(await names(t, '/api/tracks/in/0/top/0')).toContain('First Light');
+  await t.db.query('delete from vote where track = 1');
+});
+test('a hidden track takes no place among the best, and shows no removal date', async () => {
+  const t = await testApp();
+  const me = await seedKey(t.db, KEY_A);
+  const top = await seedTrack(t.db, me, 'Hidden hit'), mine = await seedTrack(t.db, me, 'Mine'), old = await seedTrack(t.db, me, 'Hidden draft', { private: true, days: 170 });
+  await votes(t, top, 6, 5);
+  await t.db.query('update track set hidden = true where id in ($1, $2)', [top, old]);
+  await t.db.query('update track set below_since = now() where id = $1', [top]);
+  const tracks = (await t.call('GET', '/api/mine', { key: KEY_A })).body.tracks as { id: number; rank: number | null; removal: string | null }[];
+  expect(tracks.find(x => x.id === mine)).toMatchObject({ rank: 1 });
+  expect(tracks.filter(x => x.id !== mine).map(x => [x.rank, x.removal])).toEqual([[null, null], [null, null]]);
+});

@@ -28,12 +28,12 @@ export function uploadDef(name: string, rows: string[], band: 0 | 1 | 2, seconds
 export const checkpointCount = (rows: number): number => (rows > LONG ? Math.floor((rows - 1) / CHECK_EVERY) : 0);
 
 /** One test driver under the race rules for jumps, with no clock: the clock is what its result decides. */
-function drive(rows: string[], skill: Skill): { finished: boolean; ticks: number; rows: number; falls: number } {
-  const def = uploadDef('', rows, 0, 30);
-  const g = createGame('race', parseTrack({ ...def, checkpoints: def.checkpoints!.map(c => ({ row: c.row, seconds: 1 })) }), 0, 1), bot = createBot(skill);
+function drive(rows: string[], skill: Skill, clock?: { band: 0 | 1 | 2; seconds: number }): { finished: boolean; ticks: number; rows: number; falls: number } {
+  const def = clock ? uploadDef('', rows, clock.band, clock.seconds) : uploadDef('', rows, 0, 30);
+  const g = createGame('race', parseTrack(clock ? def : { ...def, checkpoints: def.checkpoints!.map(c => ({ row: c.row, seconds: 1 })) }), 0, 1), bot = createBot(skill);
   let falls = 0;
   for (let n = 0; n < TICK_CAP && (g.phase === 'ready' || g.phase === 'running'); n++) {
-    g.clock = 30; // held still: the sim is not changed, the clock simply never runs down (checkpoints must add time to be valid, and it is wiped here)
+    if (!clock) g.clock = 30; // held still: the sim is not changed, the clock simply never runs down (checkpoints must add time to be valid, and it is wiped here)
     stepGame(g, [bot(g, 0, TUNING)], TUNING);
     for (const e of g.events) if (e.type === 'fall') falls++;
   }
@@ -51,9 +51,13 @@ export function judgeTrack(rows: string[]): Verdict {
     band = mid.finished && mid.falls <= 3 ? 1 : 2;
   }
   const secs = x.ticks / 120, long = rows.length > LONG;
+  const seconds = long ? Math.round(CHECK_EVERY / pace(D[band])) : Math.ceil(secs * allowanceFactor(D[band]));
+  // a long track's clock comes from its checkpoints, not from the expert's time: the expert must be able to make them, or nobody can finish
+  const timed = long ? drive(rows, EXPERT, { band, seconds }) : x;
+  if (!timed.finished) return { ok: false, stage: 3, reasons: [`Our expert test driver ran out of time at row ${Math.max(1, Math.min(rows.length, timed.rows))}: the track is too slow for its checkpoints.`] };
   return {
     ok: true, band, expertTicks: x.ticks, predicted: Math.round(secs * 1.2),
-    seconds: long ? Math.round(CHECK_EVERY / pace(D[band])) : Math.ceil(secs * allowanceFactor(D[band])),
+    seconds,
     checkpoints: checkpointCount(rows.length),
   };
 }
