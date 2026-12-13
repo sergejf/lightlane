@@ -1,3 +1,4 @@
+import { LIMITS } from './limits';
 import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
 import { createRecorder, encodeReplay } from '../sim/replay';
 import { Refuse } from './app';
@@ -77,16 +78,21 @@ test('the private shelf holds its cap, also when uploads arrive together; an unl
   const me = await seedKey(t.db, KEY_A);
   const all = await Promise.all([1, 2, 3, 4].map(n => up(t, `Road ${n}`)));
   expect(all.map(r => r.status).sort()).toEqual([200, 200, 200, 429]);
-  expect(all.find(r => r.status === 429)!.body).toEqual({ error: 'slow', why: 'shelf' });
+  expect(all.find(r => r.status === 429)!.body).toMatchObject({ error: 'slow', why: 'shelf', ref: expect.stringMatching(/^SH\d$/) });
   expect(await t.db.query('select 1 from track where private')).toHaveLength(3);
   await t.db.query('update player set unlimited = true where id = $1', [me]);
   expect((await up(t, 'Road 5')).status).toBe(200);
 });
-test('five uploads a day per player, ten per address, and a total for everyone', async () => {
-  const t = await app();
+test('uploads have a daily limit per player, per address, and a total for everyone; each refusal names its source line by a code', async () => {
+  expect([LIMITS.uploadsPlayerDay, LIMITS.uploadsAddressDay, LIMITS.uploadsDay]).toEqual([50, 100, 1000]);
+  const t = await app({ uploadsPlayerDay: 2 });
   await seedKey(t.db, KEY_A);
-  for (let n = 0; n < 5; n++) expect((await up(t, `Day ${n}`)).status).toBe(200);
-  expect(await up(t, 'Day 6')).toMatchObject({ status: 429, body: { error: 'slow', why: 'day' } });
+  for (let n = 0; n < 2; n++) expect((await up(t, `Day ${n}`)).status).toBe(200);
+  expect(await up(t, 'Day 3')).toEqual({ status: 429, body: { error: 'slow', why: 'day', ref: 'UP1' } });
+  const net = await app({ uploadsAddressDay: 1 });
+  await seedKey(net.db, KEY_A);
+  expect((await up(net, 'One')).status).toBe(200);
+  expect((await up(net, 'Two')).body).toEqual({ error: 'slow', why: 'day', ref: 'UP2' });
   const total = await app({ uploadsDay: 1 });
   await seedKey(total.db, KEY_A);
   expect((await up(total, 'One')).status).toBe(200);
@@ -191,7 +197,7 @@ test('public places hold their cap, also when publishes arrive together', async 
   for (const id of ids) await seedResult(t.db, me, id, 50, 900);
   const both = await Promise.all(ids.map(id => publish(t, id)));
   expect(both.map(r => r.status).sort()).toEqual([200, 429]);
-  expect(both.find(r => r.status === 429)!.body).toEqual({ error: 'slow', why: 'places' });
+  expect(both.find(r => r.status === 429)!.body).toEqual({ error: 'slow', why: 'places', ref: 'PL1' });
   expect(await t.db.query('select 1 from track where author = $1 and not private', [me])).toHaveLength(3);
 });
 test('three publishes a day per player, even an unlimited one; twenty a day for everyone; none when the size stop is on', async () => {

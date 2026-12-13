@@ -18,8 +18,11 @@ export interface Deps { db: Db; size: () => Promise<Level>; limiter: Limiter; jo
 export type Code = 'bad' | 'nokey' | 'notfound' | 'big' | 'slow' | 'busy' | 'full' | 'down' | 'taken' | 'nameless' | 'untested' | 'unraced';
 /** A request the server will not serve, answered as { error: code }. */
 export class Refuse extends Error {
-  /** `why` tells the page which limit said no, where one code covers several. */
-  constructor(public status: number, public code: Code, public why?: string) { super(code); }
+  /**
+   * `ref` is two letters and a digit, different at every place a limit says no: the page shows it, so a report of "code UP2" leads to one line here.
+   * `why` tells the page which kind of limit it was, where one code covers several.
+   */
+  constructor(public status: number, public code: Code, public ref?: string, public why?: string) { super(code); }
 }
 
 export type Route = [method: string, path: RegExp, handle: (req: Req, args: string[]) => Promise<Res>];
@@ -36,14 +39,14 @@ export function createApp(deps: Deps, routes: (d: Deps) => Route[] = () => []): 
   ];
   return async req => {
     try {
-      if (!d.limiter.take(`ip:${req.ip}`, d.limits.requestsPerMinute, MINUTE)) throw new Refuse(429, 'slow');
+      if (!d.limiter.take(`ip:${req.ip}`, d.limits.requestsPerMinute, MINUTE)) throw new Refuse(429, 'slow', 'RQ1');
       for (const [method, path, handle] of table) {
         const m = req.method === method && path.exec(req.path);
         if (m) return await handle(req, m.slice(1));
       }
       throw new Refuse(404, 'notfound');
     } catch (e) {
-      if (e instanceof Refuse) return { status: e.status, body: { error: e.code, ...(e.why ? { why: e.why } : {}) } };
+      if (e instanceof Refuse) return { status: e.status, body: { error: e.code, ...(e.why ? { why: e.why } : {}), ...(e.ref ? { ref: e.ref } : {}) } };
       console.error('server:', (e as Error).message);
       return { status: 500, body: { error: 'down' } };
     }

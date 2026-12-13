@@ -25,6 +25,7 @@ import { createScreens, type ScreenView } from './ui/screens';
 import { createMatchScreen } from './ui/matchScreen';
 import { createMineScreen } from './ui/mineScreen';
 import { voteBox } from './ui/voteBox';
+import { limitText } from './online/refusals';
 import { createTracksScreen } from './ui/tracksScreen';
 import { mountTuningPanel } from './ui/tuningPanel';
 
@@ -211,8 +212,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       }, 2400);
       else setTimeout(ask, kind ? 2400 : 0);
     }, (e: Error) => {
-      r.status = e.message === 'busy' || e.message === 'slow' ? 'The server is busy: your result was not posted.'
-        : e.message === 'full' ? 'The leaderboards are full for now: your result was not posted.'
+      const limit = limitText(e);
+      r.status = limit ? `Your result was not posted. ${limit}`
         : e.message === 'bad' ? 'The server could not confirm this run: it was not posted.'
         : 'Could not reach the server: your result was not posted.';
     }).finally(() => {

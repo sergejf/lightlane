@@ -23,7 +23,7 @@ export type Fail = 'down' | 'slow' | 'full' | 'busy' | 'bad' | 'taken' | 'namele
 const FAILS: readonly string[] = ['down', 'slow', 'full', 'busy', 'bad', 'taken', 'nameless', 'untested', 'unraced', 'notfound'];
 const WHYS: readonly string[] = ['shelf', 'day', 'places'];
 /** A failed call. `why` names the limit when one code covers several. */
-export type ApiError = Error & { why?: string };
+export type ApiError = Error & { why?: string; ref?: string };
 
 export type Api = ReturnType<typeof createApi>;
 
@@ -40,8 +40,9 @@ export function createApi(fetchFn: typeof fetch, key: () => string) {
   }
   async function fail(res: Response): Promise<never> {
     const body: any = await res.json().catch(() => null);
-    const code: unknown = body?.error, why: unknown = body?.why;
-    throw Object.assign(new Error(typeof code === 'string' && FAILS.includes(code) ? code : 'down'), typeof why === 'string' && WHYS.includes(why) ? { why } : {});
+    const code: unknown = body?.error, why: unknown = body?.why, ref: unknown = body?.ref;
+    throw Object.assign(new Error(typeof code === 'string' && FAILS.includes(code) ? code : 'down'), typeof why === 'string' && WHYS.includes(why) ? { why } : {},
+      typeof ref === 'string' && /^[A-Z]{2}\d$/.test(ref) ? { ref } : {});
   }
   /** A JSON object from the server; anything else (a proxy's error page, a wrong shape) counts as down. */
   async function object(path: string, init?: RequestInit): Promise<Record<string, any>> {

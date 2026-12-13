@@ -1,5 +1,6 @@
 import type { Api, ApiError, Checked, Mine } from '../online/api';
 import { cleanName, isReserved } from '../online/names';
+import { limitText } from '../online/refusals';
 import { EXAMPLE_FILE, FILE_BYTES, parseTrackFile } from '../online/trackFile';
 import { BANDS, fill, h, type Child } from './tracksScreen';
 
@@ -18,12 +19,10 @@ export function stepsFor(local: ReturnType<typeof parseTrackFile>, server?: Chec
 /** What a refused request means, for the player. */
 export function refusalText(e: ApiError): string {
   const text: Record<string, string> = {
-    taken: 'That track name is already used.', 'slow/shelf': 'Your 20 private places are full: publish or delete one.',
-    'slow/day': 'Daily limit reached (5 track files checked, 3 tracks published per day): try again tomorrow.', 'slow/places': 'All your public places are taken.', slow: 'Too many requests: wait a minute and try again.',
-    busy: 'The server is busy checking other tracks: try again in a minute.', full: 'The game is not taking new tracks right now.',
+    taken: 'That track name is already used.',
     untested: 'Test it first: reach a quarter of the track.', nameless: 'Choose a nickname first.', bad: 'The server did not accept that.', notfound: 'That track is no longer there.',
   };
-  return text[`${e.message}/${e.why}`] ?? text[e.message] ?? 'Could not reach the server. Try again in a moment.';
+  return limitText(e) ?? text[e.message] ?? 'Could not reach the server. Try again in a moment.';
 }
 
 /** Saves a text as a file from the page. */

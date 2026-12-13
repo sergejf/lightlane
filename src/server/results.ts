@@ -10,14 +10,14 @@ export const resultRoutes = (d: Deps): Route[] => {
     ['POST', /^\/api\/tracks\/(\d{1,9})\/results$/, async (req, [id]) => {
       const who = keyOf(req).toString('hex');
       const t = await needTrack(d.db, id, await viewerOf(d, req)); // a private track takes test runs from its author and does not exist for anyone else
-      if (verifying.has(who)) throw new Refuse(429, 'slow');
+      if (verifying.has(who)) throw new Refuse(429, 'slow', 'RP1');
       verifying.add(who);
       try {
         const def = trackDef(t);
         try { decodeReplay(req.body, maxTicks(def)); } catch { throw new Refuse(400, 'bad'); } // cheap, before a player or any work is made of it
-        if (await d.size() >= 2) throw new Refuse(503, 'full');
+        if (await d.size() >= 2) throw new Refuse(503, 'full', 'ST7');
         const p = await needPlayer(d, req);
-        if (!d.limiter.take(`replay:${p.id}`, d.limits.replaysPlayerHour, HOUR)) throw new Refuse(429, 'slow'); // counted per real player: a made-up key costs the limiter nothing
+        if (!d.limiter.take(`replay:${p.id}`, d.limits.replaysPlayerHour, HOUR)) throw new Refuse(429, 'slow', 'RP2'); // counted per real player: a made-up key costs the limiter nothing
         const run = await d.jobs.run({ def, replay: req.body }); // the result is the server's own; nothing the client claims is read
         const answer = { ...run, improved: false, rank: 0, record: false, top10: false, named: p.name !== null, canVote: false, vote: null as { stars: number; hard: number } | null };
         if (run.rows < 1) return { status: 200, body: answer };
@@ -37,7 +37,7 @@ export const resultRoutes = (d: Deps): Route[] => {
         const [best] = await d.db.query<{ rows: number; ticks: number }>('select rows, ticks from result where player = $1 and track = $2', [p.id, t.id]);
         if (!best) { // no row was made: a cap said no
           const [{ n }] = await d.db.query<{ n: number }>('select count(*)::int as n from result');
-          throw n >= d.limits.results ? new Refuse(503, 'full') : new Refuse(429, 'slow');
+          throw n >= d.limits.results ? new Refuse(503, 'full', 'RS1') : new Refuse(429, 'slow', 'RS2');
         }
         if (t.private) await d.db.query('update track set touched = now() where id = $1', [t.id]); // a test is use: it is kept another six months
         answer.rank = await rankOf(d.db, t.id, p.id);

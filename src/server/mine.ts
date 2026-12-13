@@ -77,11 +77,12 @@ export const mineRoutes = (d: Deps): Route[] => {
   };
   /** Runs the checks on a file's rows: the caps that guard the checker first, the drivers last. */
   const judge = async (req: Req, p: Player, rows: string[]): Promise<Verdict> => {
-    if (!d.limiter.take(`upload:${p.id}`, d.limits.uploadsPlayerDay, DAY) || !d.limiter.take(`upload:${req.ip}`, d.limits.uploadsAddressDay, DAY)) throw new Refuse(429, 'slow', 'day');
+    if (!d.limiter.take(`upload:${p.id}`, d.limits.uploadsPlayerDay, DAY)) throw new Refuse(429, 'slow', 'UP1', 'day');
+    if (!d.limiter.take(`upload:${req.ip}`, d.limits.uploadsAddressDay, DAY)) throw new Refuse(429, 'slow', 'UP2', 'day');
     const [day] = await d.db.query(
       `insert into daily (day, what, n) values (current_date, 'uploads', 1)
        on conflict (day, what) do update set n = daily.n + 1 where daily.n < $1 returning n`, [d.limits.uploadsDay]);
-    if (!day) throw new Refuse(503, 'full');
+    if (!day) throw new Refuse(503, 'full', 'UP3');
     return d.jobs.check(rows);
   };
   const answer = async (p: Player, id: number) => ({ status: 200, body: { ok: true, track: (await mineOf(d, p.id, id))[0] } });
@@ -98,13 +99,13 @@ export const mineRoutes = (d: Deps): Route[] => {
       if (typeof body.file !== 'string') throw new Refuse(400, 'bad');
       const file = parseTrackFile(body.file);
       if ('errors' in file) return rejected(file.stage, file.errors);
-      if (await d.size() >= 1) throw new Refuse(503, 'full');
+      if (await d.size() >= 1) throw new Refuse(503, 'full', 'ST1');
       const p = await maker(req);
       return inTurn(p.id, async () => {
       if (await taken(d.db, name)) throw new Refuse(409, 'taken');
       const [{ full, unlimited }] = await d.db.query<{ full: boolean; unlimited: boolean }>(
         'select (select count(*) from track where author = $1 and private) >= $2 as full, unlimited from player where id = $1', [p.id, d.limits.privateTracks]);
-      if (full && !unlimited) throw new Refuse(429, 'slow', 'shelf'); // said before the drivers are spent on it; the insert below is what holds the cap
+      if (full && !unlimited) throw new Refuse(429, 'slow', 'SH1', 'shelf'); // said before the drivers are spent on it; the insert below is what holds the cap
       const v = await judge(req, p, file.rows);
       if (!v.ok) return rejected(v.stage, v.reasons);
       // one statement holds both caps and the name
@@ -118,7 +119,7 @@ export const mineRoutes = (d: Deps): Route[] => {
       if (made) return answer(p, made.id);
       if (await taken(d.db, name)) throw new Refuse(409, 'taken');
       const [{ n }] = await d.db.query<{ n: number }>('select count(*)::int as n from track where private');
-      throw n >= d.limits.tracksPrivate ? new Refuse(503, 'full') : new Refuse(429, 'slow', 'shelf');
+      throw n >= d.limits.tracksPrivate ? new Refuse(503, 'full', 'TT1') : new Refuse(429, 'slow', 'SH2', 'shelf');
       });
     }],
     ['POST', /^\/api\/mine\/(\d{1,9})\/publish$/, async (req, [id]) => {
@@ -132,11 +133,11 @@ export const mineRoutes = (d: Deps): Route[] => {
            from track t join player a on a.id = t.author where t.id = $1 and t.author = $2 and t.private and not t.hidden`, [Number(id), p.id]);
         if (!t) throw new Refuse(404, 'notfound');
         if (!t.tested) throw new Refuse(409, 'untested');
-        if (await d.size() >= 1) throw new Refuse(503, 'full');
-        if (!t.unlimited && t.pub >= await placesOf(d, p.id)) throw new Refuse(429, 'slow', 'places');
-        if (t.today >= d.limits.publishesPlayerDay) throw new Refuse(429, 'slow', 'day');
+        if (await d.size() >= 1) throw new Refuse(503, 'full', 'ST2');
+        if (!t.unlimited && t.pub >= await placesOf(d, p.id)) throw new Refuse(429, 'slow', 'PL1', 'places');
+        if (t.today >= d.limits.publishesPlayerDay) throw new Refuse(429, 'slow', 'PB1', 'day');
         // so a few players at one address cannot take the day's publishes from everyone else
-        if (!d.limiter.take(`publish:${req.ip}`, d.limits.publishesAddressDay, DAY)) throw new Refuse(429, 'slow', 'day');
+        if (!d.limiter.take(`publish:${req.ip}`, d.limits.publishesAddressDay, DAY)) throw new Refuse(429, 'slow', 'PB2', 'day');
         // the day's count for everyone and the total, taken with the change itself
         const [done] = await d.db.query(
           `with day as (insert into daily (day, what, n)
@@ -144,7 +145,7 @@ export const mineRoutes = (d: Deps): Route[] => {
                         on conflict (day, what) do update set n = daily.n + 1 where daily.n < $3 returning n)
            update track set private = false, published = now(), touched = now() where id = $1 and author = $2 and private and exists (select 1 from day) returning id`,
           [Number(id), p.id, d.limits.publishesDay, d.limits.tracksPublic]);
-        if (!done) throw new Refuse(503, 'full');
+        if (!done) throw new Refuse(503, 'full', 'PB3');
         return answer(p, Number(id));
       });
     }],
@@ -154,7 +155,7 @@ export const mineRoutes = (d: Deps): Route[] => {
       const file = body.file === undefined ? null : typeof body.file === 'string' ? parseTrackFile(body.file) : null;
       if (body.file !== undefined && !file) throw new Refuse(400, 'bad');
       if (file && 'errors' in file) return rejected(file.stage, file.errors);
-      if (await d.size() >= (file ? 1 : 3)) throw new Refuse(503, 'full');
+      if (await d.size() >= (file ? 1 : 3)) throw new Refuse(503, 'full', 'ST3');
       const p = await findPlayer(d, keyOf(req));
       const own = p && (await d.db.query('select 1 from track where id = $1 and author = $2 and private and not hidden', [Number(id), p.id])).length > 0;
       if (!p || !own) throw new Refuse(404, 'notfound');
@@ -178,7 +179,7 @@ export const mineRoutes = (d: Deps): Route[] => {
     }],
     ['DELETE', /^\/api\/mine\/(\d{1,9})$/, async (req, [id]) => {
       const p = await findPlayer(d, keyOf(req));
-      if (await d.size() >= 3) throw new Refuse(503, 'full');
+      if (await d.size() >= 3) throw new Refuse(503, 'full', 'ST4');
       const gone = p ? await d.db.query(
         `with t as (select id from track where id = $1 and author = $2 and private and not hidden),
               g as (delete from ghost where track in (select id from t)),

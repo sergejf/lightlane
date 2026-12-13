@@ -23,8 +23,8 @@ export async function needPlayer(d: Deps, req: Req): Promise<Player> {
   const hash = keyOf(req);
   const known = await findPlayer(d, hash);
   if (known) return known;
-  if (await d.size() >= 1) throw new Refuse(503, 'full');
-  if (!d.limiter.take(`new:${req.ip}`, d.limits.newPlayersPerAddressDay, DAY)) throw new Refuse(429, 'slow');
+  if (await d.size() >= 1) throw new Refuse(503, 'full', 'ST5');
+  if (!d.limiter.take(`new:${req.ip}`, d.limits.newPlayersPerAddressDay, DAY)) throw new Refuse(429, 'slow', 'NP1');
   // one statement, so that players arriving together cannot pass the day's or the total cap between a check and an insert
   const [made] = await d.db.query<Player>(
     `with day as (
@@ -37,7 +37,7 @@ export async function needPlayer(d: Deps, req: Req): Promise<Player> {
   const raced = await findPlayer(d, hash); // the same key arriving twice at once
   if (raced) return raced;
   const [{ n }] = await d.db.query<{ n: number }>('select count(*)::int as n from player');
-  throw n >= d.limits.players ? new Refuse(503, 'full') : new Refuse(429, 'slow');
+  throw n >= d.limits.players ? new Refuse(503, 'full', 'NP2') : new Refuse(429, 'slow', 'NP3');
 }
 
 export const playerRoutes = (d: Deps): Route[] => [
@@ -54,9 +54,9 @@ export const playerRoutes = (d: Deps): Route[] => [
       country = typeof body.country === 'string' && COUNTRIES.includes(body.country) ? body.country : null;
       if (!name || isReserved(name) || !country) throw new Refuse(400, 'bad');
     }
-    if (await d.size() >= 3) throw new Refuse(503, 'full');
+    if (await d.size() >= 3) throw new Refuse(503, 'full', 'ST6');
     const p = await needPlayer(d, req);
-    if (!d.limiter.take(`rename:${p.id}`, d.limits.renamesPlayerDay, DAY)) throw new Refuse(429, 'slow');
+    if (!d.limiter.take(`rename:${p.id}`, d.limits.renamesPlayerDay, DAY)) throw new Refuse(429, 'slow', 'RN1');
     await d.db.query('update player set name = $2, country = $3 where id = $1', [p.id, name, country]);
     return { status: 200, body: { name, country } };
   }],

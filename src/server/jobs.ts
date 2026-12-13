@@ -32,7 +32,7 @@ export function createJobs(spawn: () => WorkerLike, waiting = LIMITS.waiting, ms
 
   // replays and track checks wait in the one line
   const line = (job: unknown) => {
-    if (running && queue.length >= waiting) return Promise.reject(new Refuse(503, 'busy'));
+    if (running && queue.length >= waiting) return Promise.reject(new Refuse(503, 'busy', 'BZ1'));
     return new Promise<any>((done, fail) => {
       const go = () => { running = true; exec(job).then(done, fail).finally(() => { running = false; queue.shift()?.(); }); };
       if (running) queue.push(go); else go();

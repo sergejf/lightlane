@@ -70,6 +70,8 @@ test('a rejected file is an answer; a refusal is an error that says which limit'
   expect(await no.api.upload('Road', 0, '{}')).toEqual({ ok: false, stage: 1, reasons: ['Row 3: must be exactly 5 tiles wide.'] });
   const shelf = fake(() => json({ error: 'slow', why: 'shelf' }, 429));
   await expect(shelf.api.upload('Road', 0, '{}')).rejects.toMatchObject({ message: 'slow', why: 'shelf' });
+  await expect(fake(() => json({ error: 'slow', ref: 'UP1' }, 429)).api.upload('Road', 0, '{}')).rejects.toMatchObject({ message: 'slow', ref: 'UP1' });
+  expect(await fake(() => json({ error: 'slow', ref: '<b>x</b>' }, 429)).api.upload('Road', 0, '{}').catch(e => e.ref)).toBeUndefined(); // only a code shaped like ours is passed on
   for (const code of ['taken', 'nameless', 'untested', 'unraced', 'notfound'])
     await expect(fake(() => json({ error: code }, 409)).api.publish(1)).rejects.toMatchObject({ message: code });
   await expect(fake(() => json({ error: '<b>' }, 400)).api.vote(1, 5, 0)).rejects.toMatchObject({ message: 'down' });

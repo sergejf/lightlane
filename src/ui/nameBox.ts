@@ -1,6 +1,7 @@
 import 'flag-icons/css/flag-icons.min.css';
 import { COUNTRIES } from '../online/countries';
 import { cleanName, isReserved } from '../online/names';
+import { limitText } from '../online/refusals';
 
 const RULE = "Use letters, digits and - _ . ' ! ? : only (16 at most).";
 
@@ -63,7 +64,7 @@ export function askName(root: HTMLElement, guess: string | null, save: (name: st
       error.textContent = '';
       save(clean, country.value).then(() => close(true), (e: Error) => {
         ok.disabled = false;
-        error.textContent = e.message === 'bad' ? RULE : e.message === 'slow' ? 'Too many changes today. Try again tomorrow.' : 'Could not save right now. Try again in a moment.';
+        error.textContent = e.message === 'bad' ? RULE : limitText(e) ?? 'Could not save right now. Try again in a moment.';
       });
     });
   });
