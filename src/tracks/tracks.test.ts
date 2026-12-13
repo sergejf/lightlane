@@ -61,12 +61,4 @@ describe('difficulty of the moment (drives the music)', () => {
     expect(difficultyNow(createGame('practice', parseTrack(TRACKS[0]), 0, 1))).toBe(0);
     expect(difficultyNow(createGame('arcade', parseTrack(TRACKS[11]), 11, 1))).toBe(1);
   });
-  test('endurance rises with distance and tops out at three quarters', () => {
-    const g = createGame('race', parseTrack(ENDURANCE), 0, 1);
-    expect(difficultyNow(g)).toBeLessThan(0.01);
-    g.balls[0].z = g.track.length * 0.375;
-    expect(difficultyNow(g)).toBeCloseTo(0.5);
-    g.balls[0].z = g.track.length * 0.9;
-    expect(difficultyNow(g)).toBe(1);
-  });
 });

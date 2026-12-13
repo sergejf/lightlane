@@ -22,14 +22,6 @@ test('arcade: time out, run over, title', () => {
   expect(s.screen).toBe('runOver');
   expect(run(s, go).screen).toBe('title');
 });
-test('practice: pick a track, play it, and return to the list either way', () => {
-  let s = run(initialApp(), { type: 'practice' });
-  expect(s.screen).toBe('select');
-  s = run(s, { type: 'pick', track: 3 });
-  expect([s.screen, s.mode, s.track]).toEqual(['playing', 'practice', 3]);
-  expect(run(s, done(), go).screen).toBe('select');
-  expect(run(s, over, go).screen).toBe('select');
-});
 test('match: three picks, three rounds, then the result', () => {
   let s = run(initialApp(), { type: 'match' });
   expect(s.screen).toBe('matchPick');
@@ -56,7 +48,7 @@ test('pause and resume only between playing and paused', () => {
 test('quit goes to the title from pause and from the lists', () => {
   const paused = run(initialApp(), { type: 'arcade' }, { type: 'pause' });
   expect(run(paused, { type: 'quit' }).screen).toBe('title');
-  expect(run(initialApp(), { type: 'practice' }, { type: 'quit' }).screen).toBe('title');
+  expect(run(initialApp(), { type: 'race' }, { type: 'quit' }).screen).toBe('title');
   expect(run(initialApp(), { type: 'match' }, { type: 'pick', track: 1 }, { type: 'quit' })).toEqual(initialApp());
 });
 test('an action that does not fit the screen leaves the state unchanged', () => {
@@ -66,16 +58,29 @@ test('an action that does not fit the screen leaves the state unchanged', () => 
   expect(transition(title, done())).toEqual(title);
   expect(transition(title, { type: 'pick', track: 1 })).toEqual(title);
   const playing = run(title, { type: 'arcade' });
-  expect(transition(playing, { type: 'practice' })).toEqual(playing);
+  expect(transition(playing, { type: 'race' })).toEqual(playing);
 });
 test('a phase report while paused is ignored', () => {
   const paused = run(initialApp(), { type: 'arcade' }, { type: 'pause' });
   expect(transition(paused, done())).toEqual(paused);
 });
-test('race: title, play, and either ending leads back to the title', () => {
-  const s = run(initialApp(), { type: 'race' });
-  expect([s.screen, s.mode]).toEqual(['playing', 'race']);
-  expect(run(s, over).screen).toBe('runOver');
-  expect(run(s, done()).screen).toBe('win');
-  expect(run(s, over, go).screen).toBe('title');
+test('race: title, the online tracks screen, a race, its result, and back to the tracks', () => {
+  let s = run(initialApp(), { type: 'race' });
+  expect([s.screen, s.mode]).toEqual(['online', 'race']);
+  s = run(s, { type: 'start', ghost: true });
+  expect([s.screen, s.mode, s.ghost]).toEqual(['playing', 'race', true]);
+  expect(run(s, done()).screen).toBe('raceDone');
+  expect(run(s, over).screen).toBe('raceDone');
+  expect(run(s, over, go).screen).toBe('online');
+  expect(run(s, over, { type: 'start', ghost: false })).toMatchObject({ screen: 'playing', ghost: false }); // race again
+});
+test('race: quitting from pause goes back to the tracks, and from the tracks to the title', () => {
+  const paused = run(initialApp(), { type: 'race' }, { type: 'start', ghost: false }, { type: 'pause' });
+  expect(run(paused, { type: 'quit' })).toMatchObject({ screen: 'online', mode: 'race' });
+  expect(run(paused, { type: 'quit' }, { type: 'quit' })).toEqual(initialApp());
+});
+test('start only works from the tracks screen or a race result', () => {
+  expect(run(initialApp(), { type: 'start', ghost: false })).toEqual(initialApp());
+  const arcade = run(initialApp(), { type: 'arcade' });
+  expect(run(arcade, { type: 'start', ghost: false })).toEqual(arcade);
 });

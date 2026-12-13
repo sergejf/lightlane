@@ -1,10 +1,8 @@
 /** What the game remembers between visits, in localStorage. */
 export interface Save {
-  v: 2; // 2: the tracks became generated ones, so best times from v1 belong to other tracks
-  reached: number; // highest track index reached in arcade
-  bestTimes: Record<number, number>; // practice: track index -> seconds
+  v: 2;
+  reached: number; // highest track index reached in the tutorial
   bestScore: number;
-  bestDistance: number; // endurance: rows from the start
   opponent: number; // match: computer level 1..5; moves with wins and losses
   volume: number;
   music: boolean;
@@ -12,7 +10,7 @@ export interface Save {
   reducedMotion: boolean | null; // null = follow the system setting
 }
 
-export const DEFAULTS: Readonly<Save> = { v: 2, reached: 0, bestTimes: {}, bestScore: 0, bestDistance: 0, opponent: 3, volume: 0.8, music: true, muted: false, reducedMotion: null };
+export const DEFAULTS: Readonly<Save> = { v: 2, reached: 0, bestScore: 0, opponent: 3, volume: 0.8, music: true, muted: false, reducedMotion: null };
 
 const KEY = 'lightlane.save';
 const TRACK_COUNT = 12;
@@ -21,7 +19,7 @@ const isNum = (n: unknown): n is number => typeof n === 'number' && Number.isFin
 
 /** Never throws: storage may be missing, blocked, or hold anything. Bad fields fall back one by one. */
 export function loadSave(storage: Pick<Storage, 'getItem'> | null): Save {
-  const save: Save = { ...DEFAULTS, bestTimes: {} };
+  const save: Save = { ...DEFAULTS };
   let raw: unknown;
   try {
     raw = JSON.parse(storage?.getItem(KEY) ?? 'null');
@@ -32,17 +30,11 @@ export function loadSave(storage: Pick<Storage, 'getItem'> | null): Save {
   const r = raw as Record<string, unknown>;
   if (isTrack(r.reached)) save.reached = r.reached;
   if (isNum(r.bestScore) && r.bestScore >= 0) save.bestScore = r.bestScore;
-  if (isNum(r.bestDistance) && r.bestDistance >= 0) save.bestDistance = r.bestDistance;
   if (Number.isInteger(r.opponent) && (r.opponent as number) >= 1 && (r.opponent as number) <= 5) save.opponent = r.opponent as number;
   if (isNum(r.volume) && r.volume >= 0 && r.volume <= 1) save.volume = r.volume;
   if (typeof r.music === 'boolean') save.music = r.music;
   if (typeof r.muted === 'boolean') save.muted = r.muted;
   if (typeof r.reducedMotion === 'boolean') save.reducedMotion = r.reducedMotion;
-  if (r.v === 2 && typeof r.bestTimes === 'object' && r.bestTimes !== null) {
-    for (const [k, t] of Object.entries(r.bestTimes)) {
-      if (isTrack(Number(k)) && isNum(t) && t > 0) save.bestTimes[Number(k)] = t;
-    }
-  }
   return save;
 }
 

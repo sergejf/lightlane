@@ -10,7 +10,6 @@ import { createGame, matchWinner, nextArcade, stepGame } from './sim/game';
 import { parseTrack } from './sim/track';
 import { TUNING } from './sim/tuning';
 import { DT, type Game, type SimEvent } from './sim/types';
-import { ENDURANCE } from './tracks/endurance';
 import { studyTrack } from './tracks/study';
 import { difficultyNow, TRACKS } from './tracks/index';
 import { createHud } from './ui/hud';
@@ -26,7 +25,6 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const T = TUNING;
   const tracks = TRACKS.map(parseTrack);
   if (params.study) tracks[0] = parseTrack(studyTrack(params.study, params.seed)); // a study session: nothing is saved
-  const endurance = parseTrack(ENDURANCE);
   const input = createInput(window);
   const renderer = createRenderer(canvas);
   const audio = createAudio();
@@ -42,7 +40,6 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let matchLevel = 3, opponent = driverInput; // match: the computer's level for this match, and its driver for this round
   let newRecord = false;
   let hintsShown = 0;
-  let bestAtStart = 0, bestBefore = 0; // endurance: the distance to beat in this run (bestAtStart is cleared once beaten)
   let acc = 0, last = performance.now(), lastContact = 0;
   let jumpLocked = false; // the press that closed a menu (pad A) must not also spend a jump
 
@@ -72,24 +69,17 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
   const seconds = (t: number) => `${t.toFixed(2)} s`;
   const trackLabel = (i: number) => `${i + 1}. ${tracks[i].name}`;
-  const hudLabel = () => (game.mode === 'race' ? `Endurance  ·  best ${save.bestDistance} m` : trackLabel(game.trackIndex));
-
-  /** Endurance: a best distance counts even if the run is abandoned from the pause menu. */
-  function keepDistance() {
-    if (game.mode === 'race' && game.score > save.bestDistance) { save.bestDistance = game.score; persist(); }
-  }
+  const hudLabel = () => (game.mode === 'race' ? game.track.name : trackLabel(game.trackIndex));
 
   function dispatch(a: Action) {
     const prev = state;
-    if (a.type === 'quit') keepDistance();
     state = transition(state, a);
     if (state === prev) return;
     if (a.type !== 'pause' && a.type !== 'phase') audio.blip('confirm');
 
     if (state.screen === 'playing' && prev.screen !== 'paused') {
       if (state.mode === 'race') {
-        game = createGame('race', endurance, 0, 1);
-        bestAtStart = bestBefore = save.bestDistance;
+        game = createGame('race', game.track, 0, 1); // Task 10 loads the chosen track from the server
       } else if (state.mode === 'arcade') {
         game = (prev.screen === 'trackDone' && nextArcade(game, tracks)) || createGame('arcade', tracks[0], 0, 1);
         save.reached = Math.max(save.reached, game.trackIndex);
@@ -103,7 +93,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       acc = 0;
     }
     if (state.screen === 'matchResult' && prev.screen !== 'matchResult') { save.opponent = nextOpponent(matchLevel, matchWinner(totals)); persist(); }
-    if (state.screen === 'title' && prev.screen !== 'title') game = attract();
+    if ((state.screen === 'title' || state.screen === 'online') && prev.screen !== state.screen) game = attract();
     const playing = state.screen === 'playing';
     if (playing) jumpLocked = true;
     audio.setMenu(!playing && state.screen !== 'paused');
@@ -115,14 +105,9 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   function trackEnded() {
     const b = game.balls[0];
     newRecord = false;
-    if (game.mode === 'race') {
-      if (game.score > bestBefore) { save.bestDistance = Math.max(save.bestDistance, game.score); newRecord = true; }
-    } else if (game.mode === 'arcade') {
+    if (game.mode === 'arcade') {
       if (game.score > save.bestScore) { save.bestScore = Math.round(game.score); newRecord = true; }
-    } else if (game.mode === 'practice') {
-      const best = save.bestTimes[game.trackIndex];
-      if (game.phase === 'finished' && (best === undefined || b.finishTime! < best)) { save.bestTimes[game.trackIndex] = b.finishTime!; newRecord = true; }
-    } else {
+    } else if (game.mode === 'match') {
       totals = [totals[0] + (b.finishTime ?? 99), totals[1] + (game.balls[1].finishTime ?? 99)];
     }
     persist();
@@ -146,10 +131,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   }
 
   function trackButtons(): ScreenView['buttons'] {
-    const open = tracks.slice(0, save.reached + 1).map((_, i) => {
-      const best = save.bestTimes[i];
-      return { label: `${trackLabel(i)}${best ? `  ·  ${seconds(best)}` : ''}`, onPress: () => dispatch({ type: 'pick', track: i }) };
-    });
+    const open = tracks.slice(0, save.reached + 1).map((_, i) => ({ label: trackLabel(i), onPress: () => dispatch({ type: 'pick', track: i }) }));
     return [...open, { label: 'Back', onPress: () => dispatch({ type: 'quit' }) }];
   }
 
@@ -161,18 +143,18 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       case 'title': return {
         title: 'LIGHTLANE', big: true,
         lines: [
-          save.bestScore || save.bestDistance ? `Best score ${save.bestScore}  ·  Best endurance ${save.bestDistance} m` : 'Race the clock down a track of light',
+          'Race the clock down a track of light',
           '↑ ↓ speed   ← → steer   Space jump   Esc pause',
         ],
         buttons: [
-          { label: 'Arcade', onPress: () => dispatch({ type: 'arcade' }) },
-          { label: 'Endurance', onPress: () => dispatch({ type: 'race' }) },
-          { label: 'Practice', onPress: () => dispatch({ type: 'practice' }) },
+          { label: 'Race', onPress: () => dispatch({ type: 'race' }) },
           { label: 'Match against the computer', onPress: () => dispatch({ type: 'match' }) },
-          ...settings(4),
+          { label: 'Tutorial', onPress: () => dispatch({ type: 'arcade' }) },
+          ...settings(3),
         ],
       };
-      case 'select': return { title: 'PRACTICE', lines: ['Tracks you have reached in arcade. R restarts a track.'], buttons: trackButtons() };
+      case 'online': return { title: 'RACE', lines: ['Online tracks arrive in the next step.'], buttons: [{ label: 'Back', onPress: () => dispatch({ type: 'quit' }) }] };
+      case 'raceDone': return { title: game.phase === 'finished' ? 'FINISHED' : 'OUT OF TIME', buttons: [go] };
       case 'matchPick': return {
         title: 'MATCH',
         buttons: [...trackButtons(), {
@@ -190,15 +172,9 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: 'Quit to title', onPress: () => dispatch({ type: 'quit' }) }],
       };
       case 'trackDone': {
-        const record = newRecord ? ['New record!'] : [];
         if (game.mode === 'arcade') return {
           title: 'TRACK COMPLETE',
           lines: [trackLabel(game.trackIndex), `Time left ${seconds(game.clock)}  ·  Jumps left ${b.jumpsLeft}`, `Score ${Math.round(game.score)}`],
-          buttons: [go],
-        };
-        if (game.mode === 'practice') return {
-          title: game.phase === 'finished' ? 'TRACK COMPLETE' : "TIME'S UP",
-          lines: [trackLabel(game.trackIndex), ...(game.phase === 'finished' ? [`Your time ${seconds(b.finishTime!)}`] : []), ...record],
           buttons: [go],
         };
         return {
@@ -207,20 +183,12 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           buttons: [go],
         };
       }
-      case 'runOver': if (game.mode === 'race') return {
-        title: 'OUT OF TIME',
-        lines: [`You got ${game.score} m`, newRecord ? 'New best distance!' : `Best ${save.bestDistance} m`, 'Each checkpoint adds time and two jumps.'],
-        buttons: [go],
-      }; else return {
+      case 'runOver': return {
         title: 'OUT OF TIME',
         lines: [`You reached ${trackLabel(game.trackIndex)}`, `Score ${Math.round(game.score)}`, newRecord ? 'New best score!' : `Best ${save.bestScore}`],
         buttons: [go],
       };
-      case 'win': if (game.mode === 'race') return {
-        title: 'END OF THE LINE',
-        lines: [`All ${game.score} m in ${seconds(game.elapsed)}`, 'Nobody gets further than this.'],
-        buttons: [go],
-      }; else return {
+      case 'win': return {
         title: 'ALL TRACKS COMPLETE',
         lines: [`Final score ${Math.round(game.score)}`, newRecord ? 'New best score!' : `Best ${save.bestScore}`],
         buttons: [go],
@@ -264,7 +232,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     }
 
     if (state.screen === 'playing') {
-      if (restart && game.mode === 'practice') { game = createGame('practice', game.track, game.trackIndex, 1); hintsShown = 0; audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
+      if (restart && game.mode === 'race') { game = createGame('race', game.track, 0, 1); hintsShown = 0; audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
       const controls = params.autopilot ? driverInput(game, 0, T) : input.read();
       if (!controls.jump) jumpLocked = false;
       if (jumpLocked) controls.jump = false;
@@ -274,9 +242,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         const events = calm(game.events);
         renderer.handle(events);
         audio.handle(events, game);
-        if (events.some(e => e.type === 'checkpoint')) keepDistance(); // closing the tab mid-run loses at most 250 m
         if (events.some(e => e.type === 'checkpoint')) hud.hint(`Checkpoint  +${game.track.checkpoints[game.nextCheck - 1].seconds} s  +2 jumps`);
-        if (game.mode === 'race' && bestAtStart > 0 && game.score > bestAtStart) { hud.hint('New best distance'); bestAtStart = 0; }
         const hints = game.track.hints;
         while (hintsShown < hints.length && game.balls[0].z >= hints[hintsShown].row) hud.hint(hints[hintsShown++].text);
         if (game.phase === 'finished' || game.phase === 'over') trackEnded();
@@ -320,16 +286,13 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
   applySettings();
   screens.show(viewFor());
-  if (params.mode === 'race') dispatch({ type: 'race' });
+  if (params.mode === 'race' || params.t) dispatch({ type: 'race' });
   else if (params.mode === 'arcade') {
     dispatch({ type: 'arcade' });
     if (params.track > 0) { // jump straight to a later track with a fresh clock
       state = { ...state, track: params.track };
       game = createGame('arcade', tracks[params.track], params.track, 1);
     }
-  } else if (params.mode === 'practice') {
-    dispatch({ type: 'practice' });
-    dispatch({ type: 'pick', track: params.track });
   } else if (params.mode === 'match') {
     dispatch({ type: 'match' });
     for (let k = 0; k < 3; k++) dispatch({ type: 'pick', track: (params.track + k) % tracks.length });
