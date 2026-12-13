@@ -4,7 +4,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { TUNING } from '../sim/tuning';
-import type { Game, SimEvent, Track } from '../sim/types';
+import type { Ball, Game, SimEvent, Track } from '../sim/types';
 import { createBallView, type BallView } from './ballView';
 import { createEffects, EVENT_COLOR, feedbackFor } from './feedback';
 import { createWorld } from './world';
@@ -14,7 +14,8 @@ import { createGates, GATE_NEAR } from './gates';
 export interface View { ball: number; x: number; y: number; w: number; h: number }
 export interface Renderer {
   setTrack(t: Track): void;
-  draw(g: Game, alpha: number, views: View[]): void;
+  /** ghost: the record's ball in a race against it, drawn as a translucent shell that touches nothing. */
+  draw(g: Game, alpha: number, views: View[], ghost?: Ball): void;
   handle(events: SimEvent[]): void;
   setReducedMotion(on: boolean): void;
   resize(): void;
@@ -32,6 +33,13 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
   const camera = new THREE.PerspectiveCamera(CAM.fov, 1, 0.1, 1500);
   const world = createWorld(scene);
   const balls: BallView[] = [];
+  const ghostBall = new THREE.Group(); // a gold wire shell with a faint core: clearly not a ball you can hit
+  ghostBall.add(
+    new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffd23f, wireframe: true, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false })),
+    new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false })));
+  ghostBall.scale.setScalar(TUNING.radius);
+  ghostBall.visible = false;
+  scene.add(ghostBall);
   const positions: THREE.Vector3[] = [];
   const rush: number[] = []; // smoothed 0..1 sense of speed, per ball
   const effects = createEffects(scene);
@@ -91,7 +99,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
 
   return {
     setTrack: t => world.setTrack(t),
-    draw(g, alpha, v) {
+    draw(g, alpha, v, ghost) {
       const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       views = v;
@@ -111,6 +119,12 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
         if (f.held && f.tintA < 0.03) f.tint.setHex(0x2ff3ff);
       });
       for (let i = g.balls.length; i < balls.length; i++) balls[i].hide(); // the opponent's ball must not linger after a match
+      ghostBall.visible = !!ghost && ghost.dead === 0;
+      if (ghost) {
+        const mix = (a: number, b: number) => a + (b - a) * alpha;
+        ghostBall.position.set(mix(ghost.px, ghost.x) - 2.5, mix(ghost.py, ghost.y) + TUNING.radius, -mix(ghost.pz, ghost.z));
+        if (!reduced) ghostBall.rotation.x = -mix(ghost.pz, ghost.z) / TUNING.radius; // it rolls
+      }
       effects.update(dt);
       for (const ball of balls) ball.reflect(gl, scene);
       composer.render();

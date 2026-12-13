@@ -6,6 +6,7 @@ import { createRenderer } from './render/renderer';
 import type { Params } from './params';
 import { createApi, type Posted, type Result, type TrackLoad } from './online/api';
 import { better, shown } from './online/format';
+import { createGhost, type Ghost } from './online/ghost';
 import { loadKey } from './online/identity';
 import { loadSave, nextOpponent, storeSave } from './save';
 import { createBot, driverInput, LEVELS } from './sim/driver';
@@ -45,6 +46,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     load: TrackLoad; track: Track; rows: number; // rows = the track's length
     best: Result | null; // this player's best on the track, as far as this browser knows
     recorder: ReturnType<typeof createRecorder>;
+    record: Uint8Array | null; ghost: Ghost | null; // the record's replay, when racing against it, and the ball it drives
     mine: Result | null; posted: Posted | null; status: string; // after the run: its result, the server's answer, and the line that says how posting went
   }
   let race: Race | null = null;
@@ -128,12 +130,13 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
   /** Loads an online track and resolves to the call that starts racing it. `best` is the player's best there, if the tracks screen knows it. */
   async function prepareRace(id: number, ghost: boolean, best: Result | null): Promise<() => void> {
-    const load = await api.track(id);
+    const [load, record] = await Promise.all([api.track(id), ghost ? api.ghost(id).catch(() => null) : null]); // no ghost is no reason not to race
     let track: Track;
     try { track = parseTrack(load.def); } catch { throw new Error('down'); } // never trust a payload to be a track
     return () => {
-      race = { load, track, rows: track.finishZ - track.startZ, best, recorder: createRecorder(), mine: null, posted: null, status: '' };
+      race = { load, track, rows: track.finishZ - track.startZ, best, recorder: createRecorder(), record, ghost: null, mine: null, posted: null, status: '' };
       dispatch({ type: 'start', ghost });
+      if (ghost && !race.ghost) hud.hint('No ghost for this track yet');
     };
   }
 
@@ -142,6 +145,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     race.recorder = createRecorder();
     race.mine = race.posted = null;
     race.status = '';
+    race.ghost = race.record && state.ghost ? createGhost(race.load.def, race.record, T) : null;
     game = createGame('race', race.track, 0, 1);
   }
 
@@ -312,6 +316,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       for (let n = 0; n < r.steps && state.screen === 'playing'; n++) {
         if (game.mode === 'race') race?.recorder.push(controls);
         stepGame(game, game.balls.length > 1 ? [controls, opponent(game, 1, T)] : [controls], T);
+        if (game.mode === 'race') race?.ghost?.follow(game.ticks);
         const events = calm(game.events);
         renderer.handle(events);
         audio.handle(events, game);
@@ -332,7 +337,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     }
 
     if (game.track !== shownTrack) { shownTrack = game.track; renderer.setTrack(shownTrack); }
-    renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }]);
+    renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }], game.mode === 'race' ? race?.ghost?.ball : undefined);
     hud.update(game, T, hudLabel());
     if (fps) {
       times.push(now - lastFrame);
