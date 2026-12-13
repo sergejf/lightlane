@@ -86,7 +86,7 @@ test('reachable: 4 hole rows across every lane cut the track; 3 do not; blue mak
   expect(reachable(grid(['BBBBB'], Array(7).fill('     '))).finish).toBe(false);
 });
 test('reachable: a lane that ends in holes is not a dead end while a neighbour lane leads on', () => {
-  expect(reachable(grid(Array(8).fill('..G..'), Array(8).fill('.. ..')))).toEqual({ finish: true, deadEnds: [] });
+  expect(reachable(grid(Array(8).fill('..G..'), Array(8).fill('.. ..')))).toEqual({ finish: true, deadEnds: [], traps: [] });
 });
 test('reachable: a pocket closed on every side is reported', () => {
   expect(reachable(grid(Array(6).fill('..G..'), Array(3).fill(' PGP '), Array(6).fill('.   .'))).deadEnds.length).toBeGreaterThan(0);
@@ -95,7 +95,7 @@ test.each([0, 0.25, 0.5, 0.75, 1])('d=%d: seeds 1 to 15 all yield a track with n
   for (let seed = 1; seed <= 15; seed++) {
     const def = generateTrack(opts(d, seed));
     expect(checkTrack(def.rows, shaped(d))).toEqual([]);
-    expect(reachable(def.rows)).toEqual({ finish: true, deadEnds: [] });
+    expect(reachable(def.rows)).toEqual({ finish: true, deadEnds: [], traps: [] });
   }
 });
 test('rejects a length that is not a whole number', () => {

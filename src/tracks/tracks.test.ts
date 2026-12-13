@@ -30,7 +30,7 @@ test('4 low, 4 medium, 4 high, each longer than the one before', () => {
 });
 test.each(TRACKS.map((t, i) => [t.name, t, i] as const))('%s obeys the rules, can be finished from anywhere, and is the track that was proven', (_, def, i) => {
   expect(checkTrack(def.rows, shaped(difficultyOf(i)))).toEqual([]);
-  expect(reachable(def.rows)).toEqual({ finish: true, deadEnds: [] });
+  expect(reachable(def.rows)).toEqual({ finish: true, deadEnds: [], traps: [] });
   expect(hashRows(def.rows)).toBe(SPECS[i].hash);
 });
 test('tile types are introduced in order', () => {
@@ -49,7 +49,7 @@ test('the endurance track is the proven one, obeys the rules along its rising di
   expect(hashRows(ENDURANCE.rows)).toBe('3be7172e');
   expect(ENDURANCE.rows).toHaveLength(6000);
   expect(checkTrack(ENDURANCE.rows, enduranceDifficulty)).toEqual([]);
-  expect(reachable(ENDURANCE.rows)).toEqual({ finish: true, deadEnds: [] });
+  expect(reachable(ENDURANCE.rows)).toEqual({ finish: true, deadEnds: [], traps: [] });
   const cps = parseTrack(ENDURANCE).checkpoints;
   expect(cps).toHaveLength(23);
   expect(cps.map(c => c.row)).toEqual(cps.map((_, k) => 3 + 250 * (k + 1)));
