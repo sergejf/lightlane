@@ -90,7 +90,8 @@ export function openAddTrack(root: HTMLElement, api: Api, o: { edit?: Mine; prev
   /** One step of the box: the three tabs, a heading, the step's own parts, and the way back and out along the bottom. */
   function frame(heading: string, ...parts: Child[]) {
     const tabs = h('div', 'mine-steps', ...STEP_NAMES.map((n, k) => h('span', k + 1 === step ? 'on' : k + 1 < step || saved ? 'done' : '', `${k + 1 < step || saved ? '✓' : k + 1} ${n}`)));
-    const back = step > 1 && !saved && !sending ? link('b', () => { step--; note = ''; show(); }, `◂ Back: ${step === 2 ? 'change the name' : 'choose another file'}`) : null;
+    // the check step has no Back link: whenever going back is possible there, the CHOOSE ANOTHER FILE button already says it
+    const back = step === 2 ? link('b', () => { step--; note = ''; show(); }, '◂ Back: change the name') : null;
     fill(b.body, tabs, h('h2', '', heading), ...parts, h('div', 'mine-foot', back, link('x', () => { if (!sending) finish(); }, saved ? 'Close (Esc)' : 'Cancel (Esc)')));
   }
 
