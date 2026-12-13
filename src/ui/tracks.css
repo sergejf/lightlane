@@ -68,3 +68,34 @@
 @media (prefers-reduced-motion: reduce) { .tracks .board tbody tr, .tracks .go { animation: none; } .tracks-app { transition: none; } }
 body.reduced .tracks .board tbody tr, body.reduced .tracks .go { animation: none; }
 body.reduced .tracks-app { transition: none; }
+
+/* the match set-up screen: the same frame, with three slots and a rival in the panel */
+.match .row { grid-template-columns: 26px minmax(0, 2fr) 110px 70px; }
+.match .row .name { align-self: center; }
+.match .slot { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 8px; padding: 9px 14px; font: 700 17px Orbitron, sans-serif; letter-spacing: 0.04em; color: #fff; text-align: left; background: #21124dd9; border: 2px solid var(--accent); border-radius: 8px; cursor: pointer; }
+.match .slot b { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #03010a; background: var(--accent); font-size: 14px; }
+.match .slot i { margin-left: auto; font-style: normal; color: #c4bee8; }
+.match .slot.empty { color: #c4bee8; font-weight: 500; font-size: 14px; background: none; border: 2px dashed #5b46c9; cursor: default; }
+.match .slot.empty b { background: #3a2c80; color: #c4bee8; }
+.match .rival-cap { margin-top: 18px; }
+.match .rival { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; text-align: center; }
+.match .rival h2 { margin: 2px 0 6px; }
+.match .rival .step { font: 900 24px Orbitron, sans-serif; width: 48px; height: 48px; color: var(--accent); background: #0b0620; border: 2px solid var(--accent); border-radius: 8px; cursor: pointer; }
+.match .level { display: flex; gap: 6px; justify-content: center; }
+.match .level b { width: 30px; height: 8px; border-radius: 4px; background: #3a2c80; }
+.match .level b.on { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.match .rival .you { margin-top: 8px; }
+@media (max-width: 1100px) { .match .row > :nth-child(4) { display: block; } .match .row > :nth-child(3) { display: none; } .match .row { grid-template-columns: 24px minmax(0, 1fr) 60px; } }
+/* scroll bars, where a small window needs one, in the screen's own colours */
+.tracks .panel, .tracks .table, .tracks main { scrollbar-width: thin; scrollbar-color: var(--accent) #0b0620; }
+@media (max-height: 680px), (max-width: 1000px) {
+  .tracks .panel { padding: 10px 14px; }
+  .tracks .go { font-size: 14px; padding: 7px 6px; letter-spacing: 0.04em; }
+  .tracks .start { padding-top: 8px; }
+  .match .slot { padding: 5px 12px; margin-top: 5px; font-size: 15px; }
+  .match .rival-cap { margin-top: 8px; }
+  .match .rival h2 { font-size: 20px; margin: 0 0 4px; }
+  .match .rival .step { width: 40px; height: 40px; font-size: 18px; }
+  .match .rival .you { margin-top: 4px; padding: 3px 8px; font-size: 12px; }
+  .match .rival .note { margin-top: 4px; font-size: 12px; }
+}

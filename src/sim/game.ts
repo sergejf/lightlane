@@ -137,6 +137,11 @@ export function nextArcade(g: Game, tracks: Track[]): Game | null {
   return createGame('arcade', tracks[next], next, g.balls.length, { clock: g.clock, jumps: g.balls[0].jumpsLeft, score: g.score });
 }
 
-export function matchWinner(totals: [number, number]): 0 | 1 | -1 {
-  return totals[0] === totals[1] ? -1 : totals[0] < totals[1] ? 0 : 1;
+/** Who took a round, from the two finish times (99 = did not finish): 0 the player, 1 the rival, -1 a tie. */
+export const roundWinner = (times: [number, number]): 0 | 1 | -1 => (times[0] === times[1] ? -1 : times[0] < times[1] ? 0 : 1);
+
+/** Who took the match: most rounds won; level on rounds, the lower total time; level on both, a tie (-1). */
+export function matchWinner(rounds: (0 | 1 | -1)[], totals: [number, number]): 0 | 1 | -1 {
+  const won = (who: 0 | 1) => rounds.filter(r => r === who).length;
+  return won(0) !== won(1) ? (won(0) > won(1) ? 0 : 1) : roundWinner(totals);
 }

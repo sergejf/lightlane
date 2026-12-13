@@ -1,4 +1,4 @@
-import { nextOpponent, DEFAULTS, loadSave, storeSave, type Save } from './save';
+import { DEFAULTS, loadSave, storeSave, type Save } from './save';
 
 const mem = (v: string | null) => ({ getItem: () => v });
 
@@ -24,7 +24,7 @@ test('reached must be a track index', () => {
 test('round trip', () => {
   const box = new Map<string, string>();
   const storage = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => { box.set(k, v); } };
-  const save: Save = { v: 2, reached: 4, bestScore: 12345, opponent: 4, volume: 0.4, music: false, muted: true, reducedMotion: true };
+  const save: Save = { v: 2, reached: 4, bestScore: 12345, opponent: 4, vs: [[1, 0], [0, 0], [3, 2], [0, 7], [0, 0]], volume: 0.4, music: false, muted: true, reducedMotion: true };
   storeSave(storage, save);
   expect(loadSave(storage)).toEqual(save);
 });
@@ -37,10 +37,11 @@ test('opponent level: 1 to 5, starts in the middle, bad values fall back', () =>
   expect(loadSave(mem(JSON.stringify({ opponent: 5 }))).opponent).toBe(5);
   for (const bad of [0, 6, 2.5, '4', null]) expect(loadSave(mem(JSON.stringify({ opponent: bad }))).opponent).toBe(3);
 });
-test('the opponent gets one level harder after a win, one easier after a loss, and stays within 1 to 5', () => {
-  expect(nextOpponent(3, 0)).toBe(4);
-  expect(nextOpponent(3, 1)).toBe(2);
-  expect(nextOpponent(3, -1)).toBe(3);
-  expect(nextOpponent(5, 0)).toBe(5);
-  expect(nextOpponent(1, 1)).toBe(1);
+test('the record against each rival: five pairs of wins and losses, all zero to start, anything odd is forgotten', () => {
+  const none = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]];
+  expect(loadSave(mem('{}')).vs).toEqual(none);
+  const kept = [[1, 0], [0, 0], [3, 2], [0, 7], [0, 0]];
+  expect(loadSave(mem(JSON.stringify({ vs: kept }))).vs).toEqual(kept);
+  for (const bad of [null, 'x', [[1, 0]], [[1, 0], [0, 0], [3, 2], [0, -7], [0, 0]], [[1, 0], [0, 0], [3, 2], [0, 1.5], [0, 0]], [1, 2, 3, 4, 5]]) expect(loadSave(mem(JSON.stringify({ vs: bad }))).vs).toEqual(none);
+  expect(loadSave(mem('{}')).vs).not.toBe(DEFAULTS.vs); // a fresh copy: playing must not write into the defaults
 });

@@ -4,7 +4,7 @@ export type Screen = 'title' | 'online' | 'matchPick' | 'playing' | 'paused' | '
 export type Action =
   | { type: 'arcade' } | { type: 'match' } | { type: 'race' }
   | { type: 'start'; ghost: boolean } // race: from the online tracks screen, or again from a result
-  | { type: 'pick'; track: number }
+  | { type: 'picks'; tracks: number[] } | { type: 'rematch' }
   | { type: 'pause' } | { type: 'resume' } | { type: 'quit' }
   | { type: 'phase'; phase: Game['phase']; last: boolean } // the sim reports the track ended; last = it was the final tutorial track
   | { type: 'continue' };
@@ -33,9 +33,8 @@ export function transition(s: AppState, a: Action): AppState {
       return a.type === 'quit' ? initialApp() : s;
     case 'matchPick': {
       if (a.type === 'quit') return initialApp();
-      if (a.type !== 'pick') return s;
-      const picks = [...s.picks, a.track];
-      return picks.length < 3 ? { ...s, picks } : { ...s, picks, screen: 'playing', track: picks[0], round: 0 };
+      if (a.type !== 'picks' || a.tracks.length !== 3) return s;
+      return { ...s, picks: a.tracks, screen: 'playing', track: a.tracks[0], round: 0 };
     }
     case 'playing':
       if (a.type === 'pause') return { ...s, screen: 'paused' };
@@ -55,9 +54,12 @@ export function transition(s: AppState, a: Action): AppState {
     case 'raceDone':
       if (a.type === 'start') return { ...s, screen: 'playing', ghost: a.ghost };
       return a.type === 'continue' ? { ...s, screen: 'online' } : s;
+    case 'matchResult':
+      if (a.type === 'rematch') return { ...s, screen: 'playing', track: s.picks[0], round: 0 };
+      if (a.type === 'match') return { ...initialApp(), screen: 'matchPick', mode: 'match' };
+      return a.type === 'continue' ? initialApp() : s;
     case 'runOver':
     case 'win':
-    case 'matchResult':
       return a.type === 'continue' ? initialApp() : s;
   }
 }

@@ -1,4 +1,4 @@
-import { createGame, matchWinner, nextArcade, raceResult, rulesFor, stepGame } from './game';
+import { createGame, matchWinner, nextArcade, roundWinner, raceResult, rulesFor, stepGame } from './game';
 import { parseTrack } from './track';
 import { go, has, idle, mk, rep, T } from './testkit';
 import { DT, type Game, type Input, type SimEvent } from './types';
@@ -133,8 +133,12 @@ test('a finished ball ignores input', () => {
   play(g, [{ throttle: 1, steer: 1, jump: true }, idle], seconds(0.2));
   expect([g.balls[0].x, g.balls[0].y]).toEqual([x, 0]);
 });
-test('matchWinner', () => {
-  expect([matchWinner([50, 60]), matchWinner([60, 50]), matchWinner([50, 50])]).toEqual([0, 1, -1]);
+test('a round goes to the faster ball; equal times, or nobody finishing, is a tied round', () => {
+  expect([roundWinner([25.3, 26.1]), roundWinner([30, 26.1]), roundWinner([99, 99]), roundWinner([99, 40])]).toEqual([0, 1, -1, 1]);
+});
+test('a match is best of three rounds; level on rounds, the total time decides; level on both is a tie', () => {
+  expect([matchWinner([0, 0, 1], [80, 70]), matchWinner([1, 0, 1], [70, 80]), matchWinner([0, 1, -1], [70, 80]), matchWinner([0, 1, -1], [80, 70]), matchWinner([-1, -1, -1], [99, 99])])
+    .toEqual([0, 1, 0, 1, -1]);
 });
 test('match: a ball that has finished stops in the finish zone instead of rolling off the end', () => {
   const g = createGame('match', short, 0, 2);

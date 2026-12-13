@@ -25,9 +25,8 @@ test('arcade: time out, run over, title', () => {
 test('match: three picks, three rounds, then the result', () => {
   let s = run(initialApp(), { type: 'match' });
   expect(s.screen).toBe('matchPick');
-  s = run(s, { type: 'pick', track: 2 }, { type: 'pick', track: 0 });
-  expect([s.screen, s.picks]).toEqual(['matchPick', [2, 0]]);
-  s = run(s, { type: 'pick', track: 5 });
+  expect(run(s, { type: 'picks', tracks: [2, 0] })).toEqual(s); // a match is three tracks, no fewer
+  s = run(s, { type: 'picks', tracks: [2, 0, 5] });
   expect([s.screen, s.mode, s.track, s.round]).toEqual(['playing', 'match', 2, 0]);
   s = run(s, done(), go);
   expect([s.screen, s.track, s.round]).toEqual(['playing', 0, 1]);
@@ -36,6 +35,9 @@ test('match: three picks, three rounds, then the result', () => {
   s = run(s, done(), go);
   expect(s.screen).toBe('matchResult');
   expect(run(s, go).screen).toBe('title');
+  const again = run(s, { type: 'rematch' });
+  expect([again.screen, again.mode, again.track, again.round, again.picks]).toEqual(['playing', 'match', 2, 0, [2, 0, 5]]);
+  expect(run(s, { type: 'match' })).toEqual(run(initialApp(), { type: 'match' })); // other tracks: back to the match set-up
 });
 test('pause and resume only between playing and paused', () => {
   const playing = run(initialApp(), { type: 'arcade' });
@@ -49,14 +51,15 @@ test('quit goes to the title from pause and from the lists', () => {
   const paused = run(initialApp(), { type: 'arcade' }, { type: 'pause' });
   expect(run(paused, { type: 'quit' }).screen).toBe('title');
   expect(run(initialApp(), { type: 'race' }, { type: 'quit' }).screen).toBe('title');
-  expect(run(initialApp(), { type: 'match' }, { type: 'pick', track: 1 }, { type: 'quit' })).toEqual(initialApp());
+  expect(run(initialApp(), { type: 'match' }, { type: 'quit' })).toEqual(initialApp());
 });
 test('an action that does not fit the screen leaves the state unchanged', () => {
   const title = initialApp();
   expect(transition(title, { type: 'resume' })).toEqual(title);
   expect(transition(title, go)).toEqual(title);
   expect(transition(title, done())).toEqual(title);
-  expect(transition(title, { type: 'pick', track: 1 })).toEqual(title);
+  expect(transition(title, { type: 'picks', tracks: [1, 2, 3] })).toEqual(title);
+  expect(transition(title, { type: 'rematch' })).toEqual(title);
   const playing = run(title, { type: 'arcade' });
   expect(transition(playing, { type: 'race' })).toEqual(playing);
 });

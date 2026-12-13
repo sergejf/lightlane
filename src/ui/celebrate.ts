@@ -2,12 +2,12 @@ const TEXT = { best: 'PERSONAL BEST', top10: 'TOP 10', record: 'NEW RECORD' };
 const COLORS = ['#2ff3ff', '#ff2d95', '#ffd23f', '#3dff8f', '#ffffff'];
 
 /** The arcade moment after a posted result: a banner, and fireworks for a track record. With reduced motion, the banner alone. */
-export function celebrate(root: HTMLElement, kind: 'best' | 'top10' | 'record', reduced: boolean): void {
+export function celebrate(root: HTMLElement, kind: 'best' | 'top10' | 'record', reduced: boolean, text = TEXT[kind]): void {
   root.querySelector('.celebrate')?.remove();
   const el = document.createElement('div');
   el.className = `celebrate ${kind}${reduced ? ' still' : ''}`;
   const banner = document.createElement('b');
-  banner.textContent = TEXT[kind];
+  banner.textContent = text;
   el.append(banner);
   root.append(el);
   const life = kind === 'record' ? 4200 : kind === 'top10' ? 3000 : 2000;

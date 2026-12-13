@@ -9,9 +9,10 @@ import { better, shown } from './online/format';
 import { countryFromLanguage } from './online/countries';
 import { createGhost, type Ghost } from './online/ghost';
 import { loadKey } from './online/identity';
-import { loadSave, nextOpponent, storeSave } from './save';
+import { RIVALS } from './rivals';
+import { loadSave, storeSave } from './save';
 import { createBot, driverInput, LEVELS } from './sim/driver';
-import { createGame, matchWinner, nextArcade, raceResult, stepGame } from './sim/game';
+import { createGame, matchWinner, nextArcade, raceResult, roundWinner, stepGame } from './sim/game';
 import { createRecorder, encodeReplay, quantise } from './sim/replay';
 import { parseTrack } from './sim/track';
 import { TUNING } from './sim/tuning';
@@ -22,6 +23,7 @@ import { celebrate } from './ui/celebrate';
 import { createHud } from './ui/hud';
 import { askName } from './ui/nameBox';
 import { createScreens, type ScreenView } from './ui/screens';
+import { createMatchScreen } from './ui/matchScreen';
 import { createTracksScreen } from './ui/tracksScreen';
 import { mountTuningPanel } from './ui/tuningPanel';
 
@@ -66,6 +68,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let game: Game = attract(); // what is on screen: the run in progress, or the backdrop behind a menu
   let shownTrack = game.track;
   let totals: [number, number] = [0, 0];
+  let rounds: (0 | 1 | -1)[] = []; // match: who took each round so far
   let matchLevel = 3, opponent = driverInput; // match: the computer's level for this match, and its driver for this round
   let newRecord = false;
   let hintsShown = 0;
@@ -98,7 +101,19 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
   const seconds = (t: number) => `${t.toFixed(2)} s`;
   const trackLabel = (i: number) => `${i + 1}. ${tracks[i].name}`;
-  const hudLabel = () => (game.mode === 'race' ? game.track.name : trackLabel(game.trackIndex));
+  const wins = (who: 0 | 1) => rounds.filter(r => r === who).length;
+  const rivalName = () => RIVALS[matchLevel - 1].name;
+  const hudLabel = () => (game.mode === 'race' ? game.track.name
+    : state.mode === 'match' && game.mode === 'match' ? `Round ${state.round + 1} of 3 · You ${wins(0)} – ${wins(1)} ${rivalName()}` : trackLabel(game.trackIndex));
+  const matchScreen = createMatchScreen(ui, tracks.map(t => ({ name: t.name, rows: t.finishZ - t.startZ })), {
+    start: picks => dispatch({ type: 'picks', tracks: picks }),
+    back: () => dispatch({ type: 'quit' }),
+    move: () => audio.blip('move'),
+    reduced: reducedNow,
+    rival: () => save.opponent,
+    setRival: n => { save.opponent = n; persist(); },
+    record: n => save.vs[n - 1],
+  });
 
   function dispatch(a: Action) {
     const prev = state;
@@ -114,20 +129,25 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         save.reached = Math.max(save.reached, game.trackIndex);
         persist();
       } else {
-        if (state.mode === 'match' && state.round === 0) { totals = [0, 0]; matchLevel = save.opponent; }
+        if (state.mode === 'match' && state.round === 0) { totals = [0, 0]; rounds = []; matchLevel = save.opponent; }
         opponent = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
         game = createGame(state.mode, tracks[state.track], state.track, state.mode === 'match' ? 2 : 1);
       }
       hintsShown = 0;
       acc = 0;
     }
-    if (state.screen === 'matchResult' && prev.screen !== 'matchResult') { save.opponent = nextOpponent(matchLevel, matchWinner(totals)); persist(); }
+    if (state.screen === 'matchResult' && prev.screen !== 'matchResult') {
+      const w = matchWinner(rounds, totals);
+      if (w !== -1) { save.vs[matchLevel - 1][w]++; persist(); }
+      if (w === 0) { celebrate(ui, 'record', reducedNow(), 'YOU WIN'); audio.blip('record'); }
+    }
     if ((state.screen === 'title' || state.screen === 'online') && prev.screen !== state.screen) game = attract();
     const playing = state.screen === 'playing';
     if (playing) jumpLocked = true;
     audio.setMenu(!playing && state.screen !== 'paused');
     hud.show(playing || state.screen === 'paused');
     screens.show(viewFor());
+    if (state.screen === 'matchPick') matchScreen.open(); else matchScreen.close();
     if (state.screen === 'online') tracksScreen.open(race?.load.id ?? (params.t || undefined)); else tracksScreen.close();
   }
 
@@ -187,7 +207,10 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     if (game.mode === 'arcade') {
       if (game.score > save.bestScore) { save.bestScore = Math.round(game.score); newRecord = true; }
     } else if (game.mode === 'match') {
-      totals = [totals[0] + (b.finishTime ?? 99), totals[1] + (game.balls[1].finishTime ?? 99)];
+      const times: [number, number] = [b.finishTime ?? 99, game.balls[1].finishTime ?? 99];
+      totals = [totals[0] + times[0], totals[1] + times[1]];
+      rounds.push(roundWinner(times));
+      if (rounds.at(-1) === 0) audio.blip('best');
     }
     persist();
     if (newRecord) audio.blip('record');
@@ -207,11 +230,6 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       { label: `Volume: ${Math.round(save.volume * 100)}%`, onPress: again(first + 1, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
       { label: `Reduced motion: ${save.reducedMotion === null ? 'system' : save.reducedMotion ? 'on' : 'off'}`, onPress: again(first + 2, () => { save.reducedMotion = cycle([null, true, false], save.reducedMotion); }) },
     ];
-  }
-
-  function trackButtons(): ScreenView['buttons'] {
-    const open = tracks.slice(0, save.reached + 1).map((_, i) => ({ label: trackLabel(i), onPress: () => dispatch({ type: 'pick', track: i }) }));
-    return [...open, { label: 'Back', onPress: () => dispatch({ type: 'quit' }) }];
   }
 
   function viewFor(): ScreenView | null {
@@ -238,18 +256,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         lines: race ? [race.load.name, ...(game.stranded ? ['No jumps left to cross the gap'] : []), ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : [])] : [],
         buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: 'Back to the tracks', onPress: () => dispatch({ type: 'continue' }) }],
       };
-      case 'matchPick': return {
-        title: 'MATCH',
-        buttons: [...trackButtons(), {
-          label: `Computer level: ${save.opponent} of 5 (press to change)`,
-          onPress: () => {
-            save.opponent = save.opponent % 5 + 1; persist();
-            const view = viewFor();
-            if (view) screens.show({ ...view, focus: view.buttons.length - 1 });
-          },
-        }],
-        lines: [`Pick track ${state.picks.length + 1} of 3`, 'The computer gets a level harder when you win a match and a level easier when you lose.', ...(state.picks.length ? [`Chosen: ${state.picks.map(trackLabel).join(', ')}`] : [])],
-      };
+      case 'matchPick': return null; // the match screen draws itself
       case 'paused': return {
         title: 'PAUSED',
         buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode === 'race' ? 'Back to the tracks' : 'Quit to title', onPress: () => dispatch({ type: 'quit' }) }],
@@ -260,10 +267,17 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           lines: [trackLabel(game.trackIndex), `Time left ${seconds(game.clock)}  ·  Jumps left ${b.jumpsLeft}`, `Score ${Math.round(game.score)}`],
           buttons: [go],
         };
+        const times: [number, number] = [b.finishTime ?? 99, game.balls[1].finishTime ?? 99], took = rounds.at(-1) ?? -1;
+        const time = (t: number) => (t >= 99 ? 'did not finish' : seconds(t));
         return {
-          title: `ROUND ${state.round + 1} OF 3`,
-          lines: [trackLabel(game.trackIndex), `You ${seconds(b.finishTime ?? 99)}  ·  Computer ${seconds(game.balls[1].finishTime ?? 99)}`, `Totals: you ${seconds(totals[0])}  ·  computer ${seconds(totals[1])}`],
-          buttons: [go],
+          title: took === 0 ? 'ROUND WON' : took === 1 ? 'ROUND LOST' : 'ROUND TIED',
+          lines: [
+            `Round ${state.round + 1} of 3 · ${trackLabel(game.trackIndex)}`,
+            `You ${time(times[0])}  ·  ${rivalName()} ${time(times[1])}`,
+            ...(took !== -1 && times[0] < 99 && times[1] < 99 ? [`${took === 0 ? 'You were' : `${rivalName()} was`} ${seconds(Math.abs(times[0] - times[1]))} faster`] : []),
+            `Rounds: you ${wins(0)} – ${wins(1)} ${rivalName()}`,
+          ],
+          buttons: [{ ...go, label: state.round < 2 ? `Round ${state.round + 2}: ${trackLabel(state.picks[state.round + 1])}` : 'See the result' }],
         };
       }
       case 'runOver': return {
@@ -277,11 +291,21 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         buttons: [go],
       };
       case 'matchResult': {
-        const w = matchWinner(totals);
+        const w = matchWinner(rounds, totals), [won, lost] = save.vs[matchLevel - 1], next = RIVALS[matchLevel];
+        const again = (label: string, level: number) => ({ label, onPress: () => { save.opponent = level; persist(); dispatch({ type: 'rematch' }); } });
         return {
-          title: w === 0 ? 'YOU WIN' : w === 1 ? 'THE COMPUTER WINS' : 'A TIE',
-          lines: [`You ${seconds(totals[0])}  ·  Computer ${seconds(totals[1])}`, `Computer level ${matchLevel} of 5. Next match: level ${save.opponent}.`],
-          buttons: [go],
+          title: w === 0 ? 'YOU WIN' : w === 1 ? `${rivalName().toUpperCase()} WINS` : 'A TIE',
+          lines: [
+            `Rounds: you ${wins(0)} – ${wins(1)} ${rivalName()}${wins(0) === wins(1) && w !== -1 ? ' (decided on total time)' : ''}`,
+            `Total time: you ${seconds(totals[0])}  ·  ${rivalName()} ${seconds(totals[1])}`,
+            `Your record against ${rivalName()}: ${won} won, ${lost} lost`,
+          ],
+          buttons: [
+            ...(w === 0 && next ? [again(`Next rival: ${next.name}  ▶`, matchLevel + 1)] : []),
+            again('Rematch', matchLevel),
+            { label: 'Change tracks or rival', onPress: () => dispatch({ type: 'match' }) },
+            { ...go, label: 'Back to the title' },
+          ],
         };
       }
     }
@@ -298,13 +322,14 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     });
   }
 
-  const PAD_KEYS = [['Pad12', 'ArrowUp'], ['Pad13', 'ArrowDown'], ['Pad14', 'ArrowLeft'], ['Pad15', 'ArrowRight'], ['Pad0', 'Enter'], ['Pad2', 'KeyG'], ['Pad1', 'Escape'], ['Pad9', 'Escape']];
+  const PAD_KEYS = [['Pad12', 'ArrowUp'], ['Pad13', 'ArrowDown'], ['Pad14', 'ArrowLeft'], ['Pad15', 'ArrowRight'], ['Pad0', 'Enter'], ['Pad2', 'KeyG', 'Space'], ['Pad3', 'Tab'], ['Pad4', 'Backspace'], ['Pad1', 'Escape'], ['Pad9', 'Escape']]; // each screen takes the keys it knows
   function frame(now: number) {
     const r = advance(acc, (now - last) / 1000);
     acc = r.acc; last = now;
     let stepped = false; // a scene that is not being stepped is drawn at its last tick, or it jitters
-    if (tracksScreen.isOpen) { // it covers the game and has its own backdrop: nothing to step or draw, only the gamepad to pass on
-      for (const [pad, code] of PAD_KEYS) if (input.pressed(pad)) tracksScreen.key(code);
+    const menu = tracksScreen.isOpen ? tracksScreen : matchScreen.isOpen ? matchScreen : null;
+    if (menu) { // it covers the game and has its own backdrop: nothing to step or draw, only the gamepad to pass on
+      for (const [pad, ...codes] of PAD_KEYS) if (input.pressed(pad)) codes.forEach(code => menu.key(code));
       requestAnimationFrame(frame);
       return;
     }
@@ -391,7 +416,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     }
   } else if (params.mode === 'match') {
     dispatch({ type: 'match' });
-    for (let k = 0; k < 3; k++) dispatch({ type: 'pick', track: (params.track + k) % tracks.length });
+    dispatch({ type: 'picks', tracks: [0, 1, 2].map(k => (params.track + k) % tracks.length) });
   }
   requestAnimationFrame(frame);
 }
