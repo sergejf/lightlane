@@ -16,7 +16,7 @@ export async function testApp(over: Partial<Deps> = {}): Promise<TestApp> {
   shared ??= await openLite();
   const db = shared;
   await migrate(db);
-  await db.query('truncate ghost, result, daily, player restart identity cascade');
+  for (const table of ['ghost', 'result', 'daily', 'player']) await db.query(`delete from ${table}`); // not truncate ... cascade: that would empty track too
   const clock = { ms: Date.UTC(2027, 0, 15, 12) };
   const now = () => clock.ms;
   const deps: Deps = {
@@ -33,4 +33,17 @@ export async function testApp(over: Partial<Deps> = {}): Promise<TestApp> {
       body: c.bytes ?? (c.json !== undefined ? new TextEncoder().encode(JSON.stringify(c.json)) : new Uint8Array(0)),
     }) as Promise<Res & { body: any }>,
   };
+}
+
+let seeded = 0;
+/** A player put straight into the database. */
+export async function seedPlayer(db: Db, name: string | null = null, country: string | null = null, hidden = false): Promise<number> {
+  const [{ id }] = await db.query<{ id: number }>('insert into player (key_hash, name, country, hidden) values ($1, $2, $3, $4) returning id',
+    [Buffer.from(`seeded player ${++seeded}`.padEnd(32)), name, country, hidden]);
+  return id;
+}
+/** A result put straight into the database; `minute` orders results that are otherwise equal. */
+export async function seedResult(db: Db, player: number, track: number, rows: number, ticks: number, minute = 0, hidden = false): Promise<void> {
+  await db.query(`insert into result (player, track, rows, ticks, sim, hidden, at) values ($1, $2, $3, $4, 1, $5, timestamptz '2027-01-10 10:00+00' + $6 * interval '1 minute')`,
+    [player, track, rows, ticks, hidden, minute]);
 }

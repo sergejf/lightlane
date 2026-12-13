@@ -11,8 +11,9 @@ export interface Player { id: number; name: string | null; country: string | nul
 export function keyOf(req: Req): Buffer {
   const key = req.headers['x-lightlane-key'];
   if (!key || !KEY.test(key)) throw new Refuse(401, 'nokey');
-  return createHash('sha256').update(key).digest();
+  return hashOf(key);
 }
+export const hashOf = (key: string): Buffer => createHash('sha256').update(key).digest();
 
 export const findPlayer = async (d: Deps, hash: Buffer): Promise<Player | null> =>
   (await d.db.query<Player>('select id, name, country, hidden from player where key_hash = $1', [hash]))[0] ?? null;
