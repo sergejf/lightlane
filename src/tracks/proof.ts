@@ -1,6 +1,6 @@
 // Test support: runs computer players over a track and reports how they fared. Not used by the game.
-import { createBot, type Skill } from '../sim/driver';
-import { createGame, stepGame } from '../sim/game';
+import { createBot, EXPERT, type Skill } from '../sim/driver';
+import { createGame, raceResult, stepGame } from '../sim/game';
 import { parseTrack } from '../sim/track';
 import { TUNING } from '../sim/tuning';
 import type { Mode, TrackDef } from '../sim/types';
@@ -31,4 +31,11 @@ export function hashRows(rows: string[]): string {
   let h = 5381;
   for (const ch of rows.join('\n')) h = (Math.imul(h, 33) ^ ch.charCodeAt(0)) >>> 0;
   return h.toString(16);
+}
+
+/** The expert driver's race on a track: the result a flawless computer player gets. */
+export function expertRace(def: TrackDef): { rows: number; ticks: number; finished: boolean } {
+  const g = createGame('race', parseTrack(def), 0, 1), bot = createBot(EXPERT);
+  while (g.phase === 'ready' || g.phase === 'running') stepGame(g, [bot(g, 0, TUNING)], TUNING);
+  return raceResult(g);
 }

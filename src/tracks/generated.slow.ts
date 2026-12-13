@@ -5,10 +5,11 @@ import { BEGINNER, EXPERT, INTERMEDIATE, LEVELS } from '../sim/driver';
 import { createGame, stepGame } from '../sim/game';
 import { parseTrack } from '../sim/track';
 import { TUNING } from '../sim/tuning';
+import { BUILTINS } from './builtin';
 import { ENDURANCE } from './endurance';
 import { difficultyOf } from './generated';
 import { TRACKS } from './index';
-import { allowanceFactor, runBots } from './proof';
+import { allowanceFactor, runBots, expertRace } from './proof';
 
 const all = TRACKS.map((def, i) => ({ name: def.name, def, d: difficultyOf(i), band: bandOf(difficultyOf(i)) }));
 const of = (band: string) => all.filter(t => t.band === band);
@@ -57,4 +58,8 @@ test('match opponents: every level finishes every track, and each level is slowe
   for (let k = 0; k < 4; k++) expect(totals[k]).toBeGreaterThan(totals[k + 1] * 1.03);
   expect(totals[0] / totals[4]).toBeGreaterThan(1.25); // the weakest is at least a quarter slower than the expert
   expect(totals[0] / totals[4]).toBeLessThan(1.5);
+}, 120000);
+
+test('built-in race tracks: the expert finishes each in exactly its pinned time', () => {
+  expect(BUILTINS.map(b => expertRace(b.def))).toEqual(BUILTINS.map(b => { const t = parseTrack(b.def); return { rows: t.finishZ - t.startZ, ticks: b.expertTicks, finished: true }; }));
 }, 120000);
