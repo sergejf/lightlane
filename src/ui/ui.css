@@ -15,23 +15,6 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #03010a; col
 .hud { position: absolute; inset: 0; pointer-events: none !important; font-family: Orbitron, system-ui, sans-serif; font-weight: 600; color: #2ff3ff; text-shadow: 0 0 12px #2ff3ffaa; letter-spacing: 0.06em; }
 .hud[hidden], .screen[hidden], .hud [hidden] { display: none; }
 .hud-label { font-size: 14px; opacity: 0.85; }
-.hud-value { font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.hud-time { position: absolute; left: 28px; top: 20px; }
-.hud-time.low { color: #ff3b4e; text-shadow: 0 0 14px #ff3b4e; }
-.hud-gate { position: absolute; left: 28px; top: 96px; color: #ffd23f; text-shadow: 0 0 12px #ffd23faa; }
-.hud-gate .hud-value { font-size: 26px; }
-.hud-gate.low { color: #ff3b4e; text-shadow: 0 0 14px #ff3b4e; }
-.hud-jumps { position: absolute; right: 28px; top: 20px; text-align: right; }
-.hud-mid { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); text-align: center; }
-.hud-score { font-size: 24px; font-variant-numeric: tabular-nums; }
-.hud-speed { position: absolute; left: 28px; bottom: 26px; width: 220px; }
-.hud-bar { height: 10px; margin-top: 6px; border: 1px solid #2ff3ff88; border-radius: 5px; overflow: hidden; }
-.hud-fill { height: 100%; background: #2ff3ff; box-shadow: 0 0 10px #2ff3ff; }
-.hud-fill.boost { background: #3dff8f; box-shadow: 0 0 12px #3dff8f; }
-.hud-fill.warp { background: #fff; box-shadow: 0 0 16px #fff; }
-.hud-progress { position: absolute; right: 28px; bottom: 30px; width: 260px; height: 2px; background: #2ff3ff55; }
-.hud-dot { position: absolute; top: -5px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #2ff3ff; box-shadow: 0 0 10px #2ff3ff; }
-.hud-dot.rival { background: #ff2d95; box-shadow: 0 0 10px #ff2d95; }
 .hud-hint { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); padding: 10px 18px; font-size: 20px; color: #fff; background: #07030fcc; border: 1px solid #2ff3ff88; border-radius: 8px; opacity: 0; transition: opacity 0.3s; white-space: nowrap; }
 .hud-hint.on { opacity: 1; }
 
@@ -79,10 +62,6 @@ body.reduced .screen.in, body.reduced .hud-hint { transition: none; }
 .namebox button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* jumps: pips, and a state that cannot be missed when they run low */
-.hud-pips { display: flex; gap: 5px; justify-content: flex-end; margin-top: 6px; }
-.hud-pip { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; opacity: 0.3; }
-.hud-pip.on { background: currentColor; opacity: 1; box-shadow: 0 0 8px currentColor; }
-.hud-jumps { transform-origin: top right; }
 .hud-jumps.low { color: #ffd23f; text-shadow: 0 0 14px #ffd23f; }
 .hud-jumps.none { color: #ff3b4e; text-shadow: 0 0 14px #ff3b4e; }
 .hud-jumps.none .hud-label { font-size: 22px; opacity: 1; animation: hud-blink 0.9s steps(2, jump-none) infinite; }
@@ -95,3 +74,34 @@ body.reduced .screen.in, body.reduced .hud-hint { transition: none; }
 @keyframes hud-blink { from { opacity: 1; } to { opacity: 0.35; } }
 body.reduced .hud-jumps, body.reduced .hud-jumps.none .hud-label { animation: none; }
 @media (prefers-reduced-motion: reduce) { .hud-jumps, .hud-jumps.none .hud-label { animation: none; } }
+
+/* the cockpit HUD: a progress rail on top, a dashboard at the bottom */
+.hud-value { font-size: 40px; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; color: #fff; }
+.hud-rail { position: absolute; left: 12.5%; right: 12.5%; top: 30px; height: 4px; background: #2ff3ff33; border-radius: 2px; }
+.hud-done { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #2ff3ff, #ff2d95); box-shadow: 0 0 10px #2ff3ff; border-radius: 2px; }
+.hud-gate { position: absolute; top: -3px; width: 10px; height: 10px; margin-left: -5px; transform: rotate(45deg); background: #ffd23f; box-shadow: 0 0 8px #ffd23f; }
+.hud-gate.past { background: #7d6a2e; box-shadow: none; }
+.hud-dot { position: absolute; top: -8px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; box-sizing: border-box; }
+.hud-dot.me { background: #fff; box-shadow: 0 0 14px #2ff3ff, 0 0 4px #fff; }
+.hud-dot.rival { top: -6px; width: 16px; height: 16px; margin-left: -8px; background: #ff2d95; box-shadow: 0 0 10px #ff2d95; }
+.hud-dot.ghost { top: -6px; width: 16px; height: 16px; margin-left: -8px; border: 2px solid #ffd23f; box-shadow: 0 0 8px #ffd23f; }
+.hud-end { position: absolute; right: -34px; top: -13px; font-size: 20px; text-shadow: none; }
+.hud-mid { position: absolute; left: 50%; top: 44px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+.hud-info { font-size: 15px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.hud-info.low, .hud-time.low, .hud-time.low .hud-value { color: #ff3b4e; text-shadow: 0 0 14px #ff3b4e; }
+.hud-dash { position: absolute; left: 50%; bottom: 0; width: 760px; height: 150px; margin-left: -380px; transform-origin: bottom center; --dial: #2ff3ff; }
+.hud-dash.boost { --dial: #3dff8f; } .hud-dash.warp { --dial: #fff; }
+.hud-dial { position: absolute; left: 50%; bottom: 0; width: 360px; height: 128px; margin-left: -180px; overflow: hidden; }
+.hud-dial svg { display: block; width: 360px; height: 190px; overflow: visible; }
+.hud-arc { stroke: var(--dial); filter: drop-shadow(0 0 8px var(--dial)); }
+.hud-num { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); text-align: center; }
+.hud-num .hud-value { font-size: 46px; line-height: 1; }
+.hud-num .hud-label { color: var(--dial); text-shadow: 0 0 10px var(--dial); }
+.hud-wing { position: absolute; bottom: 14px; width: 200px; }
+.hud-time { right: 0; text-align: left; }
+.hud-jumps { left: 0; text-align: right; transform-origin: bottom right; }
+.hud-jumps .hud-value { color: inherit; }
+.hud-pip { display: inline-block; width: 13px; height: 20px; margin: 6px 0 0 4px; border: 2px solid currentColor; border-radius: 4px 4px 7px 7px; box-sizing: border-box; opacity: 0.3; }
+.hud-pip.on { background: currentColor; opacity: 1; box-shadow: 0 0 8px currentColor; }
+@media (max-width: 860px), (max-height: 520px) { .hud-dash { transform: scale(0.7); } .hud-hint { bottom: 30%; } }
+@media (max-width: 560px) { .hud-dash { transform: scale(0.48); } }

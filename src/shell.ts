@@ -353,7 +353,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
     if (game.track !== shownTrack) { shownTrack = game.track; renderer.setTrack(shownTrack); }
     renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }], game.mode === 'race' ? race?.ghost?.ball : undefined);
-    hud.update(game, T, hudLabel());
+    hud.update(game, T, hudLabel(), game.mode === 'race' ? race?.ghost?.ball.z : undefined);
     if (fps) {
       times.push(now - lastFrame);
       if (times.length > 600) times.shift();
