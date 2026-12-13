@@ -135,14 +135,10 @@ body.reduced .tracks-app { transition: none; }
 .mine .acts button.del { color: #ff8fa0; }
 .mine .acts button:disabled { opacity: 0.45; cursor: default; }
 .mine footer { font-size: 12px; line-height: 1.5; color: #8f88b8; white-space: normal; }
-.mine-box h2 small { font-size: 12px; color: #8f88b8; letter-spacing: 0.1em; }
 .mine-form { display: flex; flex-direction: column; gap: 12px; }
-.namebox .mine-tune { flex: 1; font: 700 14px Orbitron, sans-serif; padding: 10px; color: #c4bee8; background: #0b0620; border: 2px solid #3a2c80; border-radius: 8px; cursor: pointer; }
-.namebox .mine-tune.on { color: #03010a; background: #2ff3ff; border-color: #2ff3ff; }
 .mine-ticks, .mine-reasons { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .mine-ticks li { font: 700 15px Orbitron, sans-serif; color: #6f6894; } .mine-ticks li.ok { color: #3dff8f; } .mine-ticks li.bad { color: #ff5d7a; }
 .mine-reasons li { padding: 8px 10px; color: #ffd0d8; background: #3a0612cc; border-radius: 6px; font-size: 14px; white-space: pre-wrap; }
-.namebox p.mine-ok { font: 900 22px Orbitron, sans-serif; color: #3dff8f; text-shadow: 0 0 14px #3dff8f; }
 .namebox input[type=file] { font-size: 14px; }
 .namebox .mine-field { display: grid; gap: 4px; font-size: 12px; letter-spacing: 0.16em; color: #c4bee8; }
 .mine .tracks-app header { flex-wrap: nowrap; }
@@ -175,3 +171,24 @@ body.reduced .tracks-app { transition: none; }
 .mine .welcome .dim { margin: 14px 0 0; font-size: 13px; }
 @media (max-width: 760px) { .mine .steps { grid-template-columns: 1fr; } .mine .welcome { padding: 16px; } .mine .welcome h2 { font-size: 24px; } }
 .mine .steps li { align-content: start; }
+/* Add a track: the box as in the prototype */
+.namebox-box.mine-box { position: relative; width: min(600px, 92vw); padding-bottom: 44px; border-color: var(--accent); box-shadow: 0 0 50px color-mix(in srgb, var(--accent) 40%, #0000); }
+.namebox .mine-box h2 { margin-top: 4px; text-shadow: 0 0 14px var(--accent); }
+.namebox .mine-box input:focus { border-color: var(--accent); box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 60%, #0000); }
+.namebox .mine-box .namebox-go { color: #03010a; background: var(--accent); border-color: var(--accent); box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 70%, #0000); }
+.namebox .mine-box .namebox-go.ghost { color: #fff; background: #150b33; border-color: #5b46c9; box-shadow: none; }
+.namebox .mine-box p.dim { color: #8f88bb; font-size: 13px; }
+.mine-steps { display: flex; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }
+.mine-steps span { flex: 1; padding: 5px 4px; text-align: center; border-bottom: 3px solid #3a2c80; color: #8f88bb; }
+.mine-steps .on { color: #fff; border-color: var(--accent); text-shadow: 0 0 10px var(--accent); } .mine-steps .done { color: #3dff8f; border-color: #3dff8f; }
+.mine-tunes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mine-tunes button { font: 700 15px Orbitron, sans-serif; letter-spacing: 0.04em; padding: 10px 6px; color: #fff; background: #150b33; border: 2px solid #5b46c9; border-radius: 8px; cursor: pointer; }
+.mine-tunes button small { display: block; margin-top: 2px; font-weight: 400; font-size: 12px; color: #c4bee8; }
+.mine-tunes button.on { border-color: var(--accent); background: #21124d; box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 50%, #0000); }
+.namebox .mine-link { font: inherit; padding: 0; color: var(--accent); background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.mine-foot .mine-link { position: absolute; bottom: 12px; font-size: 12px; color: #c4bee8; } .mine-foot .b { left: 26px; } .mine-foot .x { right: 22px; }
+.mine-ticks li.wait { font-weight: 400; }
+.mine-verdict { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; font-size: 17px; padding: 6px 0; color: #d6d6ee; } .mine-verdict b { color: #fff; }
+.mine-badge { padding: 3px 10px; font-weight: 900; font-size: 13px; letter-spacing: 0.1em; color: #03010a; border-radius: 999px; background: #3dff8f; } .mine-badge.d1 { background: #ffd23f; } .mine-badge.d2 { background: #ff3b4e; color: #fff; }
+.mine-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.mine-reasons li { border-left: 3px solid #ff3b4e; border-radius: 0; background: #ff3b4e1f; }

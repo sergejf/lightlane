@@ -41,6 +41,10 @@ export function button(cls: string, onPress: () => void, ...children: Child[]): 
   return b;
 }
 
+const STEP_NAMES = ['TRACK NAME', 'FILE', 'CHECK'];
+/** The three tunes a maker can give a track. */
+const TUNE_NAMES = [['Chase', 'driving'], ['Skyline', 'bright'], ['Vanguard', 'heroic']];
+
 export interface Box { close(): void }
 /** A box over the screen that keeps every key from the game beneath it. Esc calls `esc`. */
 function box(root: HTMLElement, esc: () => void): { veil: HTMLElement; body: HTMLElement; close(): void } {
@@ -77,27 +81,32 @@ export function openAddTrack(root: HTMLElement, api: Api, o: { edit?: Mine; prev
   const finish = (test = false) => { o.preview(-1); b.close(); o.done(saved, test); };
   // Esc: a file on its way is waited for (leaving now would make a track arrive that nobody sees); otherwise back a step, or out
   const b = box(root, () => { if (sending) return; if (step === 1 || saved) finish(); else { step--; note = ''; show(); } });
-  const title = () => h('h2', '', o.edit ? `Edit “${o.edit.name}”` : 'Add a track', h('small', '', `  step ${step} of 3`));
+  b.body.style.setProperty('--accent', '#3dff8f');
   const error = (text: string) => { const p = h('p', 'namebox-error', text); p.setAttribute('role', 'alert'); return p; };
+  const link = (cls: string, onPress: () => void, text: string) => button(`mine-link ${cls}`, onPress, text);
+  /** One step of the box: the three tabs, a heading, the step's own parts, and the way back and out along the bottom. */
+  function frame(heading: string, ...parts: Child[]) {
+    const tabs = h('div', 'mine-steps', ...STEP_NAMES.map((n, k) => h('span', k + 1 === step ? 'on' : k + 1 < step || saved ? 'done' : '', `${k + 1 < step || saved ? '✓' : k + 1} ${n}`)));
+    const back = step > 1 && !saved && !sending ? link('b', () => { step--; note = ''; show(); }, `◂ Back: ${step === 2 ? 'change the name' : 'choose another file'}`) : null;
+    fill(b.body, tabs, h('h2', '', heading), ...parts, h('div', 'mine-foot', back, link('x', () => { if (!sending) finish(); }, saved ? 'Close (Esc)' : 'Cancel (Esc)')));
+  }
 
   function show() {
     if (step === 1) return nameStep();
-    if (step === 2) return fileStep();
+    return fileStep();
   }
   function nameStep() {
     const input = h('input'), err = error(note);
     input.maxLength = 32; input.value = name; input.autocomplete = 'off'; input.spellcheck = false;
     input.addEventListener('input', () => { err.textContent = ''; });
-    const tunes = h('span', 'namebox-row');
-    const drawTunes = () => tunes.replaceChildren(...[0, 1, 2].map(k => {
-      const t = button(k === tune ? 'mine-tune on' : 'mine-tune', () => { tune = k; o.preview(k); drawTunes(); }, `♪ Tune ${k + 1}`);
+    const tunes = h('div', 'mine-tunes');
+    const drawTunes = () => tunes.replaceChildren(...TUNE_NAMES.map(([title, mood], k) => {
+      const t = button(k === tune ? 'on' : '', () => { tune = k; o.preview(k); drawTunes(); }, h('b', '', `♪ ${title}`), h('small', '', mood));
       t.setAttribute('aria-pressed', String(k === tune));
       return t;
     }));
     drawTunes();
-    const form = h('form', 'mine-form', h('label', '', 'Track name', h('span', 'namebox-row', input)), h('div', 'mine-field', 'Music (press one to hear it)', tunes), err);
-    const next = h('button', 'namebox-go', 'NEXT  ▶');
-    form.append(next, button('namebox-no', () => finish(), 'Cancel'));
+    const form = h('form', 'mine-form', h('label', '', 'Track name', input), h('div', 'mine-field', 'Music (press one to hear it)', tunes), err, h('button', 'namebox-go', 'NEXT  ▶'));
     form.addEventListener('submit', e => {
       e.preventDefault();
       const clean = cleanName(input.value, 32);
@@ -105,47 +114,51 @@ export function openAddTrack(root: HTMLElement, api: Api, o: { edit?: Mine; prev
       name = clean; step = 2; note = ''; o.preview(-1);
       show();
     });
-    b.body.replaceChildren(title(), form);
+    frame(o.edit ? 'Edit your track' : 'Name your track', form);
     input.focus();
   }
   function fileStep() {
+    step = 2;
     const pick = h('input'), err = error(note);
-    pick.type = 'file'; pick.accept = '.json,.txt,application/json';
+    pick.type = 'file'; pick.accept = '.json,.txt,application/json'; pick.hidden = true;
     pick.addEventListener('change', () => {
       const file = pick.files?.[0];
       if (!file) return;
       if (file.size > FILE_BYTES) { err.textContent = 'The file is larger than 64 KB.'; return; }
       file.text().then(checkStep, () => { err.textContent = 'The file could not be read.'; });
     });
-    const keep = o.edit ? button('namebox-go', () => { step = 3; send(undefined); }, 'KEEP THE CURRENT FILE') : null;
-    fill(b.body, title(), h('p', '', 'Choose your track file. It is a small text file: the example explains itself, and a person or an AI assistant can write a track from it.'),
-      h('label', '', 'Track file', h('span', 'namebox-row', pick)), err, keep,
-      button('namebox-no', () => download('lightlane-track.json', EXAMPLE_FILE), '⬇ Download an example'),
-      button('namebox-no', () => { step = 1; note = ''; show(); }, '◂ Back'));
-    pick.focus();
+    const keep = o.edit ? button('namebox-go', () => { step = 3; send(undefined); }, 'KEEP THE CURRENT FILE  ▶') : null;
+    const choose = button(o.edit ? 'namebox-go ghost' : 'namebox-go', () => pick.click(), o.edit ? 'CHOOSE A NEW FILE…' : 'CHOOSE FILE…');
+    frame('Choose the track file',
+      h('p', '', 'A small text file with the rows of your track. ', link('', () => download('lightlane-track.json', EXAMPLE_FILE), 'Download an example'), ' to see the format: it explains itself, and a person or an AI assistant can write a track from it.'),
+      keep, choose, o.edit ? h('p', 'dim', 'A new file must be tested again before you can publish.') : null, pick, err);
+    (keep ?? choose).focus();
   }
-  function checks(ticks: Tick[], ...rest: Child[]) {
-    b.body.replaceChildren(title(), h('ul', 'mine-ticks', ...ticks.map((t, k) => h('li', t, t === 'ok' ? '✓ ' : t === 'bad' ? '✗ ' : '… ', CHECKS[k]))), ...rest.filter((n): n is Node | string => n !== null));
+  function checks(heading: string, ticks: Tick[], ...rest: Child[]) {
+    frame(heading, h('ul', 'mine-ticks', ...ticks.map((t, k) => h('li', t, t === 'ok' ? '✓ ' : t === 'bad' ? '✗ ' : '· ', CHECKS[k]))), ...rest);
   }
-  const again = () => button('namebox-go', () => { step = 2; note = ''; show(); }, 'CHOOSE ANOTHER FILE');
+  const again = () => button('namebox-go', () => { note = ''; fileStep(); }, 'CHOOSE ANOTHER FILE');
+  const refused = (ticks: Tick[], reasons: string[]) => { const a = again(); checks('This file needs fixing', ticks, h('ul', 'mine-reasons', ...reasons.map(r => h('li', '', r))), a); a.focus(); };
   function checkStep(text: string) {
     step = 3;
     const local = parseTrackFile(text), first = stepsFor(local);
-    if ('errors' in local) { checks(first.ticks, h('ul', 'mine-reasons', ...first.reasons.map(r => h('li', '', r))), again(), button('namebox-no', () => finish(), 'Cancel')); return; }
+    if ('errors' in local) return refused(first.ticks, first.reasons);
     send(text);
   }
   /** Sends the name, tune and file (or, when editing, no file: the current one stays). */
   function send(text: string | undefined) {
-    checks(text === undefined ? ['ok', 'ok', 'ok', 'ok'] : ['ok', 'ok', 'wait', 'wait'], h('p', '', text === undefined ? 'Saving…' : 'Our test drivers are on your track…'));
     sending = true;
+    checks(text === undefined ? 'Saving…' : 'Checking…', text === undefined ? ['ok', 'ok', 'ok', 'ok'] : ['ok', 'ok', 'wait', 'wait'], h('p', 'dim', text === undefined ? '' : 'Our test drivers are on your track…'));
     (o.edit ? api.edit(o.edit.id, name, tune, text) : api.upload(name, tune, text!)).finally(() => { sending = false; }).then(res => {
-      if (!res.ok) { const s = stepsFor({ rows: [] }, res); checks(s.ticks, h('ul', 'mine-reasons', ...s.reasons.map(r => h('li', '', r))), again(), button('namebox-no', () => finish(), 'Cancel')); return; }
+      if (!res.ok) { const s = stepsFor({ rows: [] }, res); return refused(s.ticks, s.reasons); }
       const t = saved = res.track;
       const go = button('namebox-go', () => finish(true), 'TEST IT NOW  ▶');
-      checks(['ok', 'ok', 'ok', 'ok'], h('p', 'mine-ok', text === undefined ? 'SAVED' : 'ACCEPTED'),
-        h('p', '', `${BANDS[t.band]} · ${t.rows.toLocaleString('en')} rows · about ${t.predicted} s for an expert · ${t.checkpoints ? `${t.checkpoints} checkpoints` : `${t.seconds} s on the clock`}`),
-        h('p', '', t.canPublish ? 'Your test result still stands: it can be published.' : 'It is private. Test it: once you reach a quarter of it, you can publish it.'),
-        go, button('namebox-no', () => finish(), 'Later'));
+      const fact = (n: string | number, unit: string) => h('span', '', h('b', '', String(n)), ` ${unit}`);
+      checks(text === undefined ? 'Saved' : 'Track accepted', ['ok', 'ok', 'ok', 'ok'],
+        h('div', 'mine-verdict', h('span', `mine-badge d${t.band}`, BANDS[t.band]), fact(t.rows.toLocaleString('en'), 'rows'), h('span', '', 'about ', h('b', '', `${t.predicted} s`)),
+          t.checkpoints ? fact(t.checkpoints, 'checkpoints') : fact(`${t.seconds} s`, 'on the clock')),
+        h('p', '', t.canPublish ? 'Your test result still stands: it can be published.' : 'It is in your private tracks. Test it: once you reach a quarter of it, you can publish it.'),
+        h('div', 'mine-pair', go, button('namebox-go ghost', () => finish(), 'LATER')));
       go.focus();
     }, (e: ApiError) => {
       note = refusalText(e);
