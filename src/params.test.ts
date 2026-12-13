@@ -1,10 +1,10 @@
 import { parseParams, postable } from './params';
 
 test('defaults', () => {
-  expect(parseParams('', 12)).toEqual({ mode: null, track: 0, t: 0, autopilot: false, fps: false, tune: false });
+  expect(parseParams('', 12)).toEqual({ mode: null, track: 0, t: 0, by: 0, autopilot: false, fps: false, tune: false });
 });
 test('each parameter', () => {
-  expect(parseParams('?mode=race&track=3&autopilot=1&fps=1&tune=1', 12)).toEqual({ mode: 'race', track: 2, t: 0, autopilot: true, fps: true, tune: true });
+  expect(parseParams('?mode=race&track=3&autopilot=1&fps=1&tune=1', 12)).toEqual({ mode: 'race', track: 2, t: 0, by: 0, autopilot: true, fps: true, tune: true });
   expect(parseParams('?mode=arcade', 12).mode).toBe('arcade');
   expect(parseParams('?mode=match', 12).mode).toBe('match');
 });
@@ -28,3 +28,4 @@ test('a run is posted only if a person drove it with the real physics: never wit
   expect([postable(p(''), false), postable(p('?tune=1'), true), postable(p('?autopilot=1'), false), postable(p('?autopilot=1'), true)])
     .toEqual([true, false, false, true]);
 });
+test('a challenge link carries its sender: by, a player number', () => { expect(parseParams('?t=4&by=17', 12)).toMatchObject({ t: 4, by: 17 }); expect(parseParams('?t=4&by=x', 12).by).toBe(0); });

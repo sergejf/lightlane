@@ -1,4 +1,5 @@
 import type { Api, Board, Me, Mine, MyTracks, Result } from '../online/api';
+import { challengeText } from '../online/challenge';
 import { countryFromLanguage } from '../online/countries';
 import { fileName, shown, starsText } from '../online/format';
 import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
@@ -75,12 +76,13 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     : t.private ? `Not used for over 5 months: will be removed on ${day(t.removal)}. Test or edit it to keep it. Download it to keep a copy.`
       : `Outside the 100 best in ${BANDS[t.band][0]}${BANDS[t.band].slice(1).toLowerCase()} (#${t.rank}): will be removed on ${day(t.removal)} unless it climbs back. Download it to keep a copy.`;
 
-  /** Puts the track's link on the clipboard and says so on the button itself; where the browser will not, the link is shown to be copied by hand. */
+  /** Puts a challenge (what the maker did, how few others managed, the track's link) on the clipboard and says so on the button itself; where the browser will not, the link is shown to be copied by hand. */
   function copy(t: Mine) {
-    const url = `${location.origin}${location.pathname}?t=${t.id}`;
-    (navigator.clipboard?.writeText(url) ?? Promise.reject(new Error('no clipboard'))).then(
-      () => { copied = t.id; note = 'Link copied. Paste it in a message: it opens the game on this track.'; },
-      () => { note = `Copy this link: ${url}`; }).then(renderPanel);
+    const url = `${location.origin}${location.pathname}?t=${t.id}&by=${data!.player}`;
+    const text = challengeText({ track: t.name, rows: t.rows, mine: t.test, finished: t.finished, players: t.players, url });
+    (navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard'))).then(
+      () => { copied = t.id; note = `Copied, ready to paste in a message: ${text}`; },
+      () => { note = `Copy this and send it: ${text}`; }).then(renderPanel);
   }
   function loadBoard(t: Mine) {
     const at = visit;
@@ -92,7 +94,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
   function actions(t: Mine): { label: string; cls?: string; off?: string; minor?: boolean; run(): void }[] {
     const dl = { label: '⬇ Download', minor: true, run: () => save(t) };
     if (t.hidden) return []; // the owner hid it: there is nothing to do with it here
-    if (!t.private) return [{ label: 'RACE  ▶', cls: 'go', run: () => test(t) }, { label: copied === t.id ? '✓ LINK COPIED' : '🔗 COPY LINK', cls: copied === t.id ? 'copied' : '', run: () => copy(t) }, dl];
+    if (!t.private) return [{ label: 'RACE  ▶', cls: 'go', run: () => test(t) }, { label: copied === t.id ? '✓ CHALLENGE COPIED' : '🔗 COPY CHALLENGE', cls: copied === t.id ? 'copied' : '', run: () => copy(t) }, dl];
     return [
       { label: 'TEST  ▶', cls: 'go', run: () => test(t) },
       { label: t.canPublish ? 'PUBLISH' : '🔒 PUBLISH', cls: 'pub', off: t.canPublish ? undefined : t.unproven ? 'Finish the track first: the test drivers could not.' : 'Test it first: reach a quarter of the track.', run: () => publish(t) },
@@ -201,7 +203,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
           h('div', 'hardkey', ...t.hard.map((n, k) => h('span', `d${k}`, `${BANDS[k][0]}${BANDS[k].slice(1).toLowerCase()} `, h('b', '', String(n)))))] : []),
         h('div', 'cap2', t.players ? `TOP 10 · ${t.finished} of ${t.players} ${t.players === 1 ? 'player' : 'players'} finished` : 'TOP 10'),
         board && board !== 'failed' ? boardTable(board, t.rows) : null,
-        t.players ? null : h('div', 'next', 'Nobody else has raced it yet. Copy its link and challenge someone to finish it.'),
+        t.players ? null : h('div', 'next', 'Nobody else has raced it yet. Copy the challenge and dare someone to finish it.'),
       ];
     };
     const warn = warning(t), main = acts.filter(a => !a.minor), minor = acts.filter(a => a.minor);

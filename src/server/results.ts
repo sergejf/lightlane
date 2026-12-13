@@ -3,7 +3,7 @@ import { provenSeconds } from '../tracks/judge';
 import { Refuse, type Deps, type Route } from './app';
 import { HOUR } from './limits';
 import { keyOf, needPlayer } from './players';
-import { needTrack, rankOf, trackDef, viewerOf } from './tracks';
+import { countsOf, needTrack, rankOf, trackDef, viewerOf } from './tracks';
 
 export const resultRoutes = (d: Deps): Route[] => {
   const verifying = new Set<string>(); // players with a replay in the queue: one at a time each
@@ -20,7 +20,8 @@ export const resultRoutes = (d: Deps): Route[] => {
         const p = await needPlayer(d, req);
         if (!d.limiter.take(`replay:${p.id}`, d.limits.replaysPlayerHour, HOUR)) throw new Refuse(429, 'slow', 'RP2'); // counted per real player: a made-up key costs the limiter nothing
         const run = await d.jobs.run({ def, replay: req.body }); // the result is the server's own; nothing the client claims is read
-        const answer = { ...run, improved: false, rank: 0, record: false, top10: false, named: p.name !== null, canVote: false, vote: null as { stars: number; hard: number } | null };
+        const answer = { ...run, improved: false, rank: 0, record: false, top10: false, named: p.name !== null, canVote: false, vote: null as { stars: number; hard: number } | null,
+          player: p.id, players: 0, finishers: 0 }; // who they are in a challenge link, and what there is to brag about
         if (run.rows < 1) return { status: 200, body: answer };
 
         // one statement: a new row only within the caps, an existing row only when beaten
@@ -46,6 +47,8 @@ export const resultRoutes = (d: Deps): Route[] => {
           await d.db.query('update track set expert_ticks = $2, seconds = case when rows > 1000 then seconds else $3 end where id = $1 and private and expert_ticks = 0', [t.id, run.ticks, provenSeconds(run.ticks)]);
         }
         answer.rank = await rankOf(d.db, t.id, p.id);
+        const counts = await countsOf(d.db, t.id, t.rows);
+        answer.players = counts.players; answer.finishers = counts.finished;
         answer.canVote = !t.private && t.author !== p.id && best.rows * 4 >= t.rows; // the same rule the vote route applies
         if (answer.canVote) answer.vote = (await d.db.query<{ stars: number; hard: number }>('select stars, hard from vote where player = $1 and track = $2', [p.id, t.id]))[0] ?? null;
         if (!kept) return { status: 200, body: answer };

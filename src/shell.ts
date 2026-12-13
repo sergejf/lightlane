@@ -5,6 +5,7 @@ import { advance } from './loop';
 import { createRenderer } from './render/renderer';
 import { postable, type Params } from './params';
 import { createApi, type Posted, type Result, type TrackLoad } from './online/api';
+import { bragLine, challengeText, dareOutcome, type Dare } from './online/challenge';
 import { better, shown } from './online/format';
 import { countryFromLanguage } from './online/countries';
 import { createGhost, type Ghost } from './online/ghost';
@@ -56,6 +57,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     mine: Result | null; posted: Posted | null; status: string; // after the run: its result, the server's answer, and the line that says how posting went
   }
   let race: Race | null = null;
+  let dare: (Dare & { track: number }) | null = null; // the challenge the link came with, once the server has named its sender's result
+  let copiedFor: Race | null = null; // the race whose challenge was just copied: its button says so
   let voting: { close(): void } | null = null; // the two questions under a race result
   const reducedNow = () => save.reducedMotion ?? motion.matches;
   const tracksScreen = createTracksScreen(ui, api, {
@@ -166,6 +169,19 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   }
 
   /** Loads an online track and resolves to the call that starts racing it. `best` is the player's best there, if the tracks screen knows it. */
+  // a public track, a posted result: something to brag about and to send
+  const shareable = (r: Race): r is Race & { posted: Posted; best: Result } => !!r.posted?.rank && !!r.best && !r.load.private;
+  const brag = (r: Race) => shareable(r) ? bragLine({ finished: r.best.rows >= r.rows, rank: r.posted.rank, players: r.posted.players, finishers: r.posted.finishers }) : null;
+  function copyChallenge(r: Race) {
+    if (!shareable(r)) return;
+    const done = r.best.rows >= r.rows ? 1 : 0, url = `${location.origin}${location.pathname}?t=${r.load.id}&by=${r.posted.player}`;
+    const text = challengeText({ track: r.load.name, rows: r.rows, mine: r.best, finished: r.posted.finishers - done, players: r.posted.players - 1, url });
+    (navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard'))).then(() => { copiedFor = r; }, () => { r.status = `Copy this link and send it: ${url}`; })
+      .then(() => { if (race === r && state.screen === 'raceDone') screens.show(viewFor()); });
+  }
+  // the link was a challenge: ask whose, and show it on the track (no ghost of their run: that would give the way through away)
+  if (params.t && params.by) api.challenger(params.t, params.by).then(d => { dare = { name: d.name, rows: d.rows, ticks: d.ticks, track: params.t }; tracksScreen.dare(dare); }, () => {});
+
   async function prepareRace(id: number, ghost: boolean, best: Result | null): Promise<() => void> {
     const [load, record] = await Promise.all([api.track(id), ghost ? api.ghost(id).catch(() => null) : null]); // no ghost is no reason not to race
     let track: Track;
@@ -293,8 +309,11 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       case 'online': case 'mine': return null; // these screens draw themselves
       case 'raceDone': return {
         title: game.phase === 'finished' ? 'FINISHED' : game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
-        lines: race ? [race.load.name, ...(game.stranded ? ['No jumps left to cross the gap'] : []), ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : [])] : [],
-        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: state.testing ? 'Back to My tracks' : 'Back to the tracks', onPress: () => dispatch({ type: 'continue' }) }],
+        lines: race ? [race.load.name, ...(game.stranded ? ['No jumps left to cross the gap'] : []), ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : []),
+          ...(dare?.track === race.load.id && race.mine ? [dareOutcome(dare, race.best ?? race.mine, race.rows)] : []), ...[brag(race)].filter(l => l !== null)] : [],
+        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: state.testing ? 'Back to My tracks' : 'Back to the tracks', onPress: () => dispatch({ type: 'continue' }) },
+          ...(race && shareable(race) ? [{ label: copiedFor === race ? '✓ Challenge copied' : 'Copy challenge', sub: copiedFor === race ? 'Paste it in a message' : 'Dare a friend to beat you', onPress: () => copyChallenge(race!) }] : [])],
+        focus: copiedFor === race && race ? 2 : 0,
       };
       case 'matchPick': return null; // the match screen draws itself
       case 'paused': return {

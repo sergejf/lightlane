@@ -114,9 +114,9 @@ body.reduced .tracks-app { transition: none; }
 @media (max-height: 680px) { .tracks .lists small { display: none; } .tracks .lists button { padding: 4px 10px; } }
 
 /* My tracks */
-.mine .who { display: flex; align-items: center; gap: 8px; margin-left: 18px; font-size: 14px; color: #c4bee8; }
-.mine .who b { color: #fff; } .mine .who small { color: #6f6894; font-size: 11px; }
-.mine .who .fi { border-radius: 2px; }
+.mine header .who { display: flex; align-items: center; gap: 8px; margin-left: 18px; font-size: 14px; color: #c4bee8; }
+.mine header .who b { color: #fff; } .mine header .who small { color: #6f6894; font-size: 11px; }
+.mine header .who .fi { border-radius: 2px; }
 .mine .link { font: inherit; color: var(--accent); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 4px; }
 .mine header .add { margin-left: auto; padding: 9px 16px; font-size: 14px; }
 .mine header .add kbd { margin-left: 6px; padding: 1px 6px; font: 700 11px Orbitron, sans-serif; color: #03010a; background: #fff; border-radius: 3px; }
@@ -142,13 +142,13 @@ body.reduced .tracks-app { transition: none; }
 .namebox input[type=file] { font-size: 14px; }
 .namebox .mine-field { display: grid; gap: 4px; font-size: 12px; letter-spacing: 0.16em; color: #c4bee8; }
 .mine .tracks-app header { flex-wrap: nowrap; }
-.mine .who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.mine header .who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
 .mine header .add { margin-left: 0; white-space: nowrap; } .mine header .back { white-space: nowrap; }
 @media (max-width: 1100px) {
   .tracks.mine .row { grid-template-columns: minmax(0, 1fr) 132px; }
   .tracks.mine .row > :nth-child(3) { display: none; }
   .tracks.mine h1 { font-size: 26px; }
-  .tracks.mine .who small, .tracks.mine .who .lead { display: none; }
+  .tracks.mine header .who small, .tracks.mine header .who .lead { display: none; }
 }
 .tracks .youtag { margin-left: 8px; padding: 1px 6px; font-size: 11px; letter-spacing: 0.08em; color: #03010a; background: var(--accent); border-radius: 4px; vertical-align: middle; }
 /* My tracks, first visit: one invitation */
@@ -226,4 +226,4 @@ body.reduced .tracks-app { transition: none; }
 .mine .acts button.copied { color: #3dff8f; border-color: #3dff8f; }
 .mine .panel .you { user-select: text; overflow-wrap: anywhere; }
 .mine .panel { overflow-x: hidden; }
-.mine .board td.who { max-width: 150px; width: auto; } /* this panel scrolls, so the table has no fixed width for the 40% to work from */
+.tracks .dare { flex: none; margin: 0 0 10px; padding: 8px 12px; font-weight: 700; color: #03010a; background: #ffd23f; border-radius: 8px; }

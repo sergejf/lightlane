@@ -1,6 +1,7 @@
 import 'flag-icons/css/flag-icons.min.css';
 import type { Api, Board, BoardRow, Result, TrackList, TrackRow } from '../online/api';
 import { COUNTRIES } from '../online/countries';
+import { dareLine, type Dare } from '../online/challenge';
 import { gap, shown, starsText } from '../online/format';
 import { createBackdrop, type Backdrop } from './backdrop';
 import './tracks.css';
@@ -8,6 +9,8 @@ import './tracks.css';
 export interface TracksScreen {
   /** Shows the screen and loads the tracks; `select` is the id of the track to start on. */
   open(select?: number): void;
+  /** A challenge that came with the link: shown on its track. */
+  dare(d: (Dare & { track: number }) | null): void;
   close(): void;
   /** Does what the key with this code does here (ArrowUp, Enter, KeyG, Escape...), for the gamepad. False if the key means nothing. */
   key(code: string): boolean;
@@ -157,11 +160,13 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
     renderPanel();
   }
 
+  let dared: (Dare & { track: number }) | null = null;
   function renderPanel() {
     const t = current();
     if (!t) { panel.replaceChildren(h('div', 'dim', list === 'new' ? 'No new tracks this month. Yours could be the first: press M.' : 'No tracks here yet.')); return; }
     const board = boards.get(t.id);
-    const head = [h('div', 'cap', !t.record ? 'NO RESULTS YET' : t.record.rows >= t.rows ? 'TOP 10 · FASTEST FINISH' : 'TOP 10 · NOBODY HAS FINISHED YET'), h('h2', '', t.name)];
+    const head = [h('div', 'cap', !t.record ? 'NO RESULTS YET' : t.record.rows >= t.rows ? 'TOP 10 · FASTEST FINISH' : 'TOP 10 · NOBODY HAS FINISHED YET'), h('h2', '', t.name),
+      dared?.track === t.id ? h('div', 'dare', '⚔ ', dareLine(dared, t.rows)) : null];
     const note = t.checkpoints > 0 ? h('div', 'note', `⚑ Long track. The clock is topped up at a checkpoint every 250 rows (${t.checkpoints} checkpoints).`) : null;
     const holder = board && board !== 'failed' ? board.top[0] : undefined;
     const race = button('go', () => start(false), 'RACE  ▶', h('small', '', h('kbd', '', 'Enter'), t.record && t.record.rows >= t.rows ? ' on your own' : ' be the first to finish'));
@@ -242,6 +247,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
   return {
     get isOpen() { return !section.hidden; },
     key,
+    dare(d) { dared = d; if (!section.hidden) renderPanel(); },
     open(select) {
       visit++;
       busy = false; failed = false; boards.clear();

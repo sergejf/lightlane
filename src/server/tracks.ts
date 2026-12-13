@@ -39,6 +39,10 @@ export const rankOf = async (db: Db, track: number, player: number): Promise<num
   (await db.query<{ n: number }>(`select count(*)::int + 1 as n ${VISIBLE.replace('where', 'join result m on m.track = r.track and m.player = $2 where')}
     and (r.rows > m.rows or (r.rows = m.rows and (r.ticks < m.ticks or (r.ticks = m.ticks and (r.at, r.player) < (m.at, m.player)))))`, [track, player]))[0].n;
 
+/** How many visible players have a result on a track, and how many of them reached its finish. */
+export const countsOf = async (db: Db, track: number, rows: number): Promise<{ players: number; finished: number }> =>
+  (await db.query<{ players: number; finished: number }>(`select count(*)::int as players, (count(*) filter (where r.rows >= $2))::int as finished ${VISIBLE}`, [track, rows]))[0];
+
 const ID = '(\\d{1,9})';
 const PAGE = 50;
 const NEW = "t.builtin is null and t.published > now() - interval '30 days'";
@@ -101,6 +105,13 @@ export const trackRoutes = (d: Deps): Route[] => [
     const me = key && KEY.test(key) ? await findPlayer(d, hashOf(key)) : null;
     const [mine] = me ? await d.db.query<Line>(`select ${line} ${VISIBLE} and r.player = $2`, [t.id, me.id]) : [];
     return { status: 200, body: { top: top.map(iso), you: mine ? { ...iso(mine), rank: await rankOf(d.db, t.id, me!.id) } : null } };
+  }],
+  // a challenge link names its sender by player number: their result on the track, and how many have raced and finished it
+  ['GET', new RegExp(`^/api/tracks/${ID}/by/${ID}$`), async (req, [id, player]) => {
+    const t = await needTrack(d.db, id, await viewerOf(d, req));
+    const [by] = await d.db.query<{ name: string | null; country: string | null; rows: number; ticks: number }>(`select p.name, p.country, r.rows, r.ticks ${VISIBLE} and r.player = $2`, [t.id, Number(player)]);
+    if (!by) throw new Refuse(404, 'notfound');
+    return { status: 200, body: { ...by, ...await countsOf(d.db, t.id, t.rows) } };
   }],
   ['GET', new RegExp(`^/api/tracks/${ID}/ghost$`), async (req, [id]) => {
     const t = await needTrack(d.db, id, await viewerOf(d, req));

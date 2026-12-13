@@ -11,7 +11,7 @@ test('a real run is stored with the result the server computed', async () => {
   const t = await testApp();
   const want = local(0, drive(0));
   expect(want).toEqual({ rows: 494, ticks: BUILTINS[0].expertTicks, finished: true });
-  expect(await post(t, 1, drive(0))).toEqual({ status: 200, body: { ...want, improved: true, rank: 1, record: true, top10: true, named: false, canVote: true, vote: null } });
+  expect(await post(t, 1, drive(0))).toEqual({ status: 200, body: { ...want, improved: true, rank: 1, record: true, top10: true, named: false, canVote: true, vote: null, player: expect.any(Number), players: 1, finishers: 1 } });
   expect(await stored(t)).toEqual([{ track: 1, rows: want.rows, ticks: want.ticks, sim: 1, flagged: true }]);
 });
 test('a run that stops early gets the rows it really reached, and is not flagged', async () => {
@@ -71,7 +71,7 @@ test.each([['garbage', new Uint8Array([1, 2, 3])], ['empty', new Uint8Array(0)],
 });
 test('a run that never leaves the start zone is answered but not stored', async () => {
   const t = await testApp();
-  expect(await post(t, 1, new Uint8Array([1, 5, 0, 8, 8]))).toEqual({ status: 200, body: { rows: 0, ticks: 0, finished: false, improved: false, rank: 0, record: false, top10: false, named: false, canVote: false, vote: null } });
+  expect(await post(t, 1, new Uint8Array([1, 5, 0, 8, 8]))).toEqual({ status: 200, body: { rows: 0, ticks: 0, finished: false, improved: false, rank: 0, record: false, top10: false, named: false, canVote: false, vote: null, player: expect.any(Number), players: 0, finishers: 0 } });
   expect(await stored(t)).toEqual([]);
 });
 test('named tells whether the player has a nickname', async () => {
@@ -145,4 +145,23 @@ test('the hourly replay allowance still counts once the player exists', async ()
   const t = await testApp();
   for (let n = 0; n < 30; n++) expect((await post(t, 1, drive(0, 5))).status).toBe(200);
   expect((await post(t, 1, drive(0, 5))).status).toBe(429);
+});
+
+test('a challenge link names its sender by player number: the server gives that player\'s result on the track, with how many raced and finished it', async () => {
+  const { seedPlayer, seedResult } = await import('./testkit');
+  const t = await testApp();
+  const [{ rows }] = await t.db.query<{ rows: number }>("select rows from track where id = 1");
+  const a = await seedPlayer(t.db, 'Ann', 'fr'), b = await seedPlayer(t.db, 'Bob'), hid = await seedPlayer(t.db, 'Hid', null, true);
+  await seedResult(t.db, a, 1, rows, 4000); await seedResult(t.db, b, 1, 30, 4000); await seedResult(t.db, hid, 1, rows, 100);
+  expect(await t.call('GET', `/api/tracks/1/by/${a}`)).toMatchObject({ status: 200, body: { name: 'Ann', country: 'fr', rows, ticks: 4000, players: 2, finished: 1 } });
+  expect((await t.call('GET', `/api/tracks/1/by/${hid}`)).status).toBe(404); // a hidden player challenges nobody
+  expect((await t.call('GET', '/api/tracks/1/by/999999')).status).toBe(404);
+});
+test('the answer to a posted run says who the player is and how many have raced and finished the track, themselves included', async () => {
+  const { seedPlayer, seedResult } = await import('./testkit');
+  const t = await testApp();
+  await seedResult(t.db, await seedPlayer(t.db), 1, 30, 4000);
+  const res = (await post(t, 1, drive(0))).body;
+  expect(res).toMatchObject({ finished: true, players: 2, finishers: 1 });
+  expect(res.player).toBe((await t.db.query<{ id: number }>('select id from player order by id desc limit 1'))[0].id);
 });

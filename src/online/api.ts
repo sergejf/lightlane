@@ -16,7 +16,7 @@ export type Checked = { ok: true; track: Mine } | { ok: false; stage: 0 | 1 | 2 
 export interface TrackLoad { id: number; name: string; band: 0 | 1 | 2; tune: 0 | 1 | 2; def: TrackDef; private?: boolean }
 export interface BoardRow extends Result { name: string | null; country: string | null; at: string }
 export interface Board { top: BoardRow[]; you: (BoardRow & { rank: number }) | null }
-export interface Posted extends Result { finished: boolean; improved: boolean; rank: number; record: boolean; top10: boolean; named: boolean; canVote: boolean; vote: Vote | null }
+export interface Posted extends Result { finished: boolean; improved: boolean; rank: number; record: boolean; top10: boolean; named: boolean; canVote: boolean; vote: Vote | null; player: number; players: number; finishers: number }
 export interface Me { name: string | null; country: string | null }
 /** Why a call failed: the server or network is down, the caller is rate-limited, storage is full, the queue is busy, the request was refused, or one of the track-making refusals. */
 export type Fail = 'down' | 'slow' | 'full' | 'busy' | 'bad' | 'taken' | 'nameless' | 'untested' | 'unfinished' | 'unraced' | 'notfound';
@@ -73,6 +73,8 @@ export function createApi(fetchFn: typeof fetch, key: () => string) {
     async vote(id: number, stars: number, hard: number): Promise<void> { await object(`/api/tracks/${id}/vote`, json('PUT', { stars, hard })); },
     track: (id: number) => object(`/api/tracks/${id}`) as Promise<TrackLoad>,
     board: (id: number) => object(`/api/tracks/${id}/board`) as Promise<Board>,
+    /** The result a challenge link names: that player's, on that track; with how many have raced and finished it. */
+    challenger: (id: number, player: number) => object(`/api/tracks/${id}/by/${player}`) as Promise<Result & { name: string | null; country: string | null; players: number; finished: number }>,
     async ghost(id: number): Promise<Uint8Array | null> {
       const res = await call(`/api/tracks/${id}/ghost`);
       if (res.status === 404) return null;
