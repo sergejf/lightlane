@@ -11,7 +11,7 @@ test('a real run is stored with the result the server computed', async () => {
   const t = await testApp();
   const want = local(0, drive(0));
   expect(want).toEqual({ rows: 494, ticks: BUILTINS[0].expertTicks, finished: true });
-  expect(await post(t, 1, drive(0))).toEqual({ status: 200, body: { ...want, improved: true, rank: 1, record: true, top10: true, named: false } });
+  expect(await post(t, 1, drive(0))).toEqual({ status: 200, body: { ...want, improved: true, rank: 1, record: true, top10: true, named: false, canVote: true, vote: null } });
   expect(await stored(t)).toEqual([{ track: 1, rows: want.rows, ticks: want.ticks, sim: 1, flagged: true }]);
 });
 test('a run that stops early gets the rows it really reached, and is not flagged', async () => {
@@ -71,7 +71,7 @@ test.each([['garbage', new Uint8Array([1, 2, 3])], ['empty', new Uint8Array(0)],
 });
 test('a run that never leaves the start zone is answered but not stored', async () => {
   const t = await testApp();
-  expect(await post(t, 1, new Uint8Array([1, 5, 0, 8, 8]))).toEqual({ status: 200, body: { rows: 0, ticks: 0, finished: false, improved: false, rank: 0, record: false, top10: false, named: false } });
+  expect(await post(t, 1, new Uint8Array([1, 5, 0, 8, 8]))).toEqual({ status: 200, body: { rows: 0, ticks: 0, finished: false, improved: false, rank: 0, record: false, top10: false, named: false, canVote: false, vote: null } });
   expect(await stored(t)).toEqual([]);
 });
 test('named tells whether the player has a nickname', async () => {

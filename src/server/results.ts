@@ -19,7 +19,7 @@ export const resultRoutes = (d: Deps): Route[] => {
         const p = await needPlayer(d, req);
         if (!d.limiter.take(`replay:${p.id}`, d.limits.replaysPlayerHour, HOUR)) throw new Refuse(429, 'slow'); // counted per real player: a made-up key costs the limiter nothing
         const run = await d.jobs.run({ def, replay: req.body }); // the result is the server's own; nothing the client claims is read
-        const answer = { ...run, improved: false, rank: 0, record: false, top10: false, named: p.name !== null };
+        const answer = { ...run, improved: false, rank: 0, record: false, top10: false, named: p.name !== null, canVote: false, vote: null as { stars: number; hard: number } | null };
         if (run.rows < 1) return { status: 200, body: answer };
 
         // one statement: a new row only within the caps, an existing row only when beaten
@@ -41,6 +41,8 @@ export const resultRoutes = (d: Deps): Route[] => {
         }
         if (t.private) await d.db.query('update track set touched = now() where id = $1', [t.id]); // a test is use: it is kept another six months
         answer.rank = await rankOf(d.db, t.id, p.id);
+        answer.canVote = !t.private && t.author !== p.id && best.rows * 4 >= t.rows; // the same rule the vote route applies
+        if (answer.canVote) answer.vote = (await d.db.query<{ stars: number; hard: number }>('select stars, hard from vote where player = $1 and track = $2', [p.id, t.id]))[0] ?? null;
         if (!kept) return { status: 200, body: answer };
         answer.improved = true;
         answer.record = answer.rank === 1;

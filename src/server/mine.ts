@@ -5,6 +5,7 @@ import { jsonBody, Refuse, type Deps, type Req, type Route } from './app';
 import type { Db } from './db';
 import { DAY } from './limits';
 import { findPlayer, keyOf, needPlayer, type Player } from './players';
+import { placesOfTracks } from './tracks';
 
 /** One of a maker's tracks, as My tracks shows it. */
 export interface Mine {
@@ -27,10 +28,11 @@ export async function mineOf(d: Deps, player: number, id?: number): Promise<Mine
                  when not t.private and t.below_since is not null then t.below_since + $3 * interval '1 month' end as removal
      from track t left join result r on r.track = t.id and r.player = t.author
      where t.author = $1 and ($2::int is null or t.id = $2) order by t.private desc, t.id desc`, [player, id ?? null, d.limits.keepMonths]);
+  const places = await placesOfTracks(d.db, rows.filter(t => !t.private).map(t => t.id));
   return rows.map(({ expert_ticks, test_rows, test_ticks, removal, ...t }) => ({
     ...t, checkpoints: checkpointCount(t.rows), predicted: Math.round(expert_ticks / 120 * 1.2),
     test: test_rows === null ? null : { rows: test_rows, ticks: test_ticks! }, canPublish: t.private && test_rows !== null && test_rows * 4 >= t.rows,
-    rank: null, removal: removal ? new Date(removal).toISOString() : null,
+    rank: places.get(t.id) ?? null, removal: removal ? new Date(removal).toISOString() : null,
   }));
 }
 

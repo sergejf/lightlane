@@ -5,9 +5,11 @@ import { FLAT, KEY_A, KEY_B, seedKey, seedPlayer, seedResult, seedTrack, testApp
 
 test('the list has the 13 built-ins in order with band, length and no record yet', async () => {
   const t = await testApp();
-  const { tracks } = (await t.call('GET', '/api/tracks')).body;
+  const lists = await Promise.all([0, 1, 2].map(async band => (await t.call('GET', `/api/tracks/in/${band}/top/0`)).body));
+  const tracks = lists.flatMap(l => l.tracks);
+  expect(lists.map(l => [l.more, l.counts])).toEqual([[false, { top: 4, new: 0 }], [false, { top: 4, new: 0 }], [false, { top: 5, new: 0 }]]);
   expect(tracks).toHaveLength(13);
-  expect(tracks[0]).toEqual({ id: 1, name: 'First Light', author: 'Lightlane', country: null, band: 0, rows: tracks[0].rows, checkpoints: 0, record: null });
+  expect(tracks[0]).toEqual({ id: 1, name: 'First Light', author: 'Lightlane', country: null, band: 0, rows: tracks[0].rows, checkpoints: 0, record: null, stars: null, votes: 0, isNew: false });
   expect(tracks[12]).toMatchObject({ id: 13, name: 'Endurance', band: 2, rows: 5994, checkpoints: 23, record: null });
   expect(tracks.map((x: { band: number }) => x.band)).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 2]);
 });
@@ -15,7 +17,7 @@ test('a record is the best result: most rows, then fewest ticks', async () => {
   const t = await testApp();
   const [a, b, c] = [await seedPlayer(t.db), await seedPlayer(t.db), await seedPlayer(t.db)];
   await seedResult(t.db, a, 1, 400, 3000); await seedResult(t.db, b, 1, 500, 9000); await seedResult(t.db, c, 1, 500, 8000);
-  expect((await t.call('GET', '/api/tracks')).body.tracks[0].record).toEqual({ rows: 500, ticks: 8000 });
+  expect((await t.call('GET', '/api/tracks/in/0/top/0')).body.tracks[0].record).toEqual({ rows: 500, ticks: 8000 });
 });
 test('the board orders by rows, then ticks, then date, and stops at 10', async () => {
   const t = await testApp();
@@ -32,7 +34,7 @@ test('a hidden result and a hidden player are not on the board, in the record, o
   const cheat = await seedPlayer(t.db, 'Cheat', 'fr', true), flagged = await seedPlayer(t.db, 'Flagged', 'fr'), fair = await seedPlayer(t.db, 'Fair', 'fr');
   await seedResult(t.db, cheat, 3, 900, 10); await seedResult(t.db, flagged, 3, 800, 10, 0, true); await seedResult(t.db, fair, 3, 100, 5000);
   await t.db.query('insert into ghost (track, player, sim, replay) values (3, $1, 1, $2)', [cheat, Buffer.from([1, 1, 0, 8, 8])]);
-  expect((await t.call('GET', '/api/tracks')).body.tracks[2].record).toEqual({ rows: 100, ticks: 5000 });
+  expect((await t.call('GET', '/api/tracks/in/0/top/0')).body.tracks.find((x: { id: number }) => x.id === 3).record).toEqual({ rows: 100, ticks: 5000 });
   expect((await t.call('GET', '/api/tracks/3/board')).body.top.map((r: { name: string }) => r.name)).toEqual(['Fair']);
   expect((await t.call('GET', '/api/tracks/3/ghost')).status).toBe(404);
 });
@@ -69,7 +71,7 @@ test.each(['/api/tracks/999', '/api/tracks/abc', '/api/tracks/0', '/api/tracks/1
 test('a hidden track is not listed and cannot be fetched', async () => {
   const t = await testApp();
   await t.db.query('update track set hidden = true where id = 5');
-  expect((await t.call('GET', '/api/tracks')).body.tracks).toHaveLength(12);
+  expect((await t.call('GET', '/api/tracks/in/1/top/0')).body.tracks).toHaveLength(3);
   expect((await t.call('GET', '/api/tracks/5')).status).toBe(404);
   await t.db.query('update track set hidden = false where id = 5');
 });
@@ -81,7 +83,7 @@ test('a private track is seen by its author only: not listed, and 404 to anyone 
   const id = await seedTrack(t.db, a, 'Secret Road', { private: true });
   await seedResult(t.db, a, id, 20, 900);
   await t.db.query('insert into ghost (track, player, sim, replay) values ($1, $2, 1, $3)', [id, a, Buffer.from([1, 5, 0, 16, 8])]);
-  expect((await t.call('GET', '/api/tracks')).body.tracks.map((x: { name: string }) => x.name)).not.toContain('Secret Road');
+  expect((await t.call('GET', '/api/tracks/in/0/top/0')).body.tracks.map((x: { name: string }) => x.name)).not.toContain('Secret Road');
   for (const path of ['', '/board', '/ghost']) {
     expect([path, (await t.call('GET', `/api/tracks/${id}${path}`)).status]).toEqual([path, 404]);
     expect([path, (await t.call('GET', `/api/tracks/${id}${path}`, { key: KEY_B })).status]).toEqual([path, 404]);
@@ -95,8 +97,9 @@ test('a public player track is listed with its author and served to anyone', asy
   const t = await testApp();
   const a = await seedKey(t.db, KEY_A, 'Zoë', 'jp');
   const id = await seedTrack(t.db, a, 'Open Road', { band: 1 });
-  const row = (await t.call('GET', '/api/tracks')).body.tracks.find((x: { id: number }) => x.id === id);
-  expect(row).toMatchObject({ name: 'Open Road', author: 'Zoë', country: 'jp', band: 1, rows: 50, checkpoints: 0 });
+  const row = (await t.call('GET', '/api/tracks/in/1/top/0')).body.tracks.find((x: { id: number }) => x.id === id);
+  expect(row).toMatchObject({ name: 'Open Road', author: 'Zoë', country: 'jp', band: 1, rows: 50, checkpoints: 0, isNew: true });
+  expect((await t.call('GET', `/api/tracks/${id}/summary`)).body).toEqual(row);
   const res = await t.call('GET', `/api/tracks/${id}`);
   expect([res.status, res.headers]).toEqual([200, { 'Cache-Control': 'public, max-age=86400' }]);
 });

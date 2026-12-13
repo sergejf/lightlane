@@ -177,7 +177,7 @@ test('publishing needs a test run that reached a quarter of the track', async ()
   await race(t, id, KEY_A);
   const res = await publish(t, id);
   expect([res.status, res.body.track]).toMatchObject([200, { name: 'Draft', private: false, test: { rows: 50 } }]);
-  expect((await t.call('GET', '/api/tracks')).body.tracks.map((x: { name: string }) => x.name)).toContain('Draft');
+  expect((await t.call('GET', '/api/tracks/in/0/top/0')).body.tracks.map((x: { name: string }) => x.name)).toContain('Draft');
   expect((await t.call('GET', `/api/tracks/${id}`)).status).toBe(200);
   expect((await t.call('GET', `/api/tracks/${id}/board`)).body.top).toMatchObject([{ name: 'Maker', rows: 50 }]);
   expect((await publish(t, id)).status).toBe(404); // already public

@@ -3,6 +3,7 @@ import { mineRoutes } from './mine';
 import { playerRoutes } from './players';
 import { resultRoutes } from './results';
 import { trackRoutes } from './tracks';
+import { voteRoutes } from './votes';
 
 /** Every route of the API. */
-export const routes = (d: Deps): Route[] => [...playerRoutes(d), ...trackRoutes(d), ...resultRoutes(d), ...mineRoutes(d)];
+export const routes = (d: Deps): Route[] => [...playerRoutes(d), ...trackRoutes(d), ...resultRoutes(d), ...mineRoutes(d), ...voteRoutes(d)];

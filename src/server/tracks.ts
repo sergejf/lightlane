@@ -40,25 +40,52 @@ export const rankOf = async (db: Db, track: number, player: number): Promise<num
     and (r.rows > m.rows or (r.rows = m.rows and (r.ticks < m.ticks or (r.ticks = m.ticks and (r.at, r.player) < (m.at, m.player)))))`, [track, player]))[0].n;
 
 const ID = '(\\d{1,9})';
+const PAGE = 50;
+const NEW = "t.builtin is null and t.published > now() - interval '30 days'";
+
+// The figures a track is judged by: its votes (not those of hidden players) and how many different players have a result on it, its maker aside.
+const FIGURES = `
+  left join (select v.track, count(*)::int as votes, sum(v.stars)::float8 as stars from vote v join player p on p.id = v.player where not p.hidden group by v.track) vt on vt.track = t.id
+  left join (select o.track, count(*)::int as players from result o join player p on p.id = o.player join track ot on ot.id = o.track
+             where not o.hidden and not p.hidden and o.player is distinct from ot.author group by o.track) pl on pl.track = t.id`;
+/** Highest rated and most played, as one number: the stars as if every track began with five votes of 3.5, plus up to one point for its first 50 players. */
+export const SCORE = '((17.5 + coalesce(vt.stars, 0)) / (5 + coalesce(vt.votes, 0)) + least(coalesce(pl.players, 0), 50) / 50.0)';
+/** The order of Top rated, and of who stays among a difficulty's best. */
+export const BEST = `${SCORE} desc, coalesce(vt.votes, 0) desc, t.id`;
+
+/** Each public player track's place among those of its shown difficulty. Hidden tracks are placed like any other: hiding is the owner's business, not the ranking's. */
+export const PLACES = `select t.id, t.shown, (row_number() over (partition by t.shown order by ${BEST}))::int as place from track t ${FIGURES} where not t.private and t.builtin is null`;
+export const placesOfTracks = async (db: Db, ids: number[]): Promise<Map<number, number>> =>
+  new Map((await db.query<{ id: number; place: number }>(`select id, place from (${PLACES}) x where id = any($1::int[])`, [ids])).map(r => [r.id, r.place]));
+
+/** Tracks as the lists show them. */
+async function listed(db: Db, where: string, params: unknown[], order: string, page: string) {
+  const rows = await db.query<{ id: number; builtin: number | null; name: string; shown: number; rows: number; author: string | null; country: string | null; best_rows: number | null; best_ticks: number | null; votes: number; stars: number | null; is_new: boolean }>(
+    `select t.id, t.builtin, t.name, t.shown, t.rows, a.name as author, a.country, best.rows as best_rows, best.ticks as best_ticks,
+            coalesce(vt.votes, 0) as votes, round((vt.stars / vt.votes)::numeric, 1)::float8 as stars, (${NEW}) as is_new
+     from track t left join player a on a.id = t.author ${FIGURES}
+     left join lateral (select r.rows, r.ticks from result r join player p on p.id = r.player
+                        where r.track = t.id and not r.hidden and not p.hidden order by ${ORDER} limit 1) best on true
+     where ${where} order by ${order} ${page}`, params);
+  return rows.map(t => ({
+    id: t.id, name: t.name, author: t.builtin === null ? t.author : 'Lightlane', country: t.builtin === null ? t.country : null, band: t.shown, rows: t.rows,
+    checkpoints: t.builtin === null ? checkpointCount(t.rows) : BUILTINS[t.builtin].def.checkpoints?.length ?? 0,
+    record: t.best_rows === null ? null : { rows: t.best_rows, ticks: t.best_ticks },
+    stars: t.stars, votes: t.votes, isNew: t.is_new,
+  }));
+}
 
 export const trackRoutes = (d: Deps): Route[] => [
-  ['GET', /^\/api\/tracks$/, async () => {
-    const rows = await d.db.query<{ id: number; builtin: number | null; name: string; band: number; rows: number; author: string | null; country: string | null; best_rows: number | null; best_ticks: number | null }>(
-      `select t.id, t.builtin, t.name, t.band, t.rows, a.name as author, a.country, best.rows as best_rows, best.ticks as best_ticks
-       from track t left join player a on a.id = t.author
-       left join lateral (select r.rows, r.ticks from result r join player p on p.id = r.player
-                          where r.track = t.id and not r.hidden and not p.hidden order by ${ORDER} limit 1) best on true
-       where not t.hidden and not t.private order by t.builtin nulls last, t.id`);
-    return {
-      status: 200,
-      body: {
-        tracks: rows.map(t => ({
-          id: t.id, name: t.name, author: t.builtin === null ? t.author : 'Lightlane', country: t.builtin === null ? t.country : null, band: t.band, rows: t.rows,
-          checkpoints: t.builtin === null ? checkpointCount(t.rows) : BUILTINS[t.builtin].def.checkpoints?.length ?? 0,
-          record: t.best_rows === null ? null : { rows: t.best_rows, ticks: t.best_ticks },
-        })),
-      },
-    };
+  ['GET', /^\/api\/tracks\/in\/([012])\/(top|new)\/(\d{1,5})$/, async (_req, [band, list, offset]) => {
+    const fresh = list === 'new' ? `and ${NEW}` : '';
+    const rows = await listed(d.db, `not t.hidden and not t.private and t.shown = $1 ${fresh}`, [Number(band)], list === 'new' ? 't.published desc, t.id desc' : BEST, `limit ${PAGE + 1} offset ${Number(offset)}`);
+    const [counts] = await d.db.query<{ top: number; new: number }>(
+      `select count(*)::int as top, (count(*) filter (where ${NEW}))::int as new from track t where not t.hidden and not t.private and t.shown = $1`, [Number(band)]);
+    return { status: 200, body: { tracks: rows.slice(0, PAGE), more: rows.length > PAGE, counts } };
+  }],
+  ['GET', new RegExp(`^/api/tracks/${ID}/summary$`), async (req, [id]) => {
+    const t = await needTrack(d.db, id, await viewerOf(d, req));
+    return { status: 200, headers: { 'Cache-Control': 'no-store' }, body: (await listed(d.db, 't.id = $1', [t.id], 't.id', ''))[0] };
   }],
   ['GET', new RegExp(`^/api/tracks/${ID}$`), async (req, [id]) => {
     const t = await needTrack(d.db, id, await viewerOf(d, req));
