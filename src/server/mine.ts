@@ -34,10 +34,33 @@ export async function mineOf(d: Deps, player: number, id?: number): Promise<Mine
   }));
 }
 
+/** What makes a public track a success that earns its maker one more public place. */
+const EARN = { players: 25, votes: 10, stars: 3.5, days: 3 };
+
+/** How many public places a maker has: the base, plus one per successful track, up to the most. Players newer than 3 days do not count: they are too cheap to make. */
+export const placesOf = async (d: Deps, player: number): Promise<number> =>
+  (await d.db.query<{ n: number }>(
+    `select least($3, $2 + count(*))::int as n from track t
+     where t.author = $1 and not t.private and not t.hidden
+       and (select count(*) from result o join player p on p.id = o.player
+            where o.track = t.id and o.player <> t.author and not o.hidden and not p.hidden and p.created < now() - $4 * interval '1 day') >= $5
+       and (select count(*) from vote v join player p on p.id = v.player where v.track = t.id and not p.hidden) >= $6
+       and (select avg(v.stars) from vote v join player p on p.id = v.player where v.track = t.id and not p.hidden) >= $7`,
+    [player, d.limits.publicTracks, d.limits.publicTracksMost, EARN.days, EARN.players, EARN.votes, EARN.stars]))[0].n;
+
 const taken = async (db: Db, name: string, except = 0): Promise<boolean> =>
   (await db.query('select 1 from track where lower(name) = lower($1) and id <> $2', [name, except])).length > 0;
 
 export const mineRoutes = (d: Deps): Route[] => {
+  // A maker's uploads and publishes go one after another, so two arriving together cannot both pass a count that only one fits.
+  // (One server process is all there ever is: design section 9. The totals for everyone may overshoot by the few that arrive in the same instant.)
+  const turns = new Map<number, Promise<unknown>>();
+  const inTurn = <R>(player: number, work: () => Promise<R>): Promise<R> => {
+    const mine = (turns.get(player) ?? Promise.resolve()).then(work, work);
+    const settled = mine.catch(() => {}).then(() => { if (turns.get(player) === settled) turns.delete(player); });
+    turns.set(player, settled);
+    return mine;
+  };
   /** The name and tune of a request, or a refusal. */
   const labelOf = (body: Record<string, unknown>) => {
     const name = cleanName(body.name, 32), tune = body.tune;
@@ -65,7 +88,7 @@ export const mineRoutes = (d: Deps): Route[] => {
   return [
     ['GET', /^\/api\/mine$/, async req => {
       const p = await findPlayer(d, keyOf(req));
-      return { status: 200, body: p ? { player: p.id, places: d.limits.publicTracks, tracks: await mineOf(d, p.id) } : { player: 0, places: d.limits.publicTracks, tracks: [] } };
+      return { status: 200, body: p ? { player: p.id, places: await placesOf(d, p.id), tracks: await mineOf(d, p.id) } : { player: 0, places: d.limits.publicTracks, tracks: [] } };
     }],
     ['POST', /^\/api\/mine$/, async req => {
       keyOf(req);
@@ -75,6 +98,7 @@ export const mineRoutes = (d: Deps): Route[] => {
       if ('errors' in file) return rejected(file.stage, file.errors);
       if (await d.size() >= 1) throw new Refuse(503, 'full');
       const p = await maker(req);
+      return inTurn(p.id, async () => {
       if (await taken(d.db, name)) throw new Refuse(409, 'taken');
       const [{ full, unlimited }] = await d.db.query<{ full: boolean; unlimited: boolean }>(
         'select (select count(*) from track where author = $1 and private) >= $2 as full, unlimited from player where id = $1', [p.id, d.limits.privateTracks]);
@@ -93,6 +117,32 @@ export const mineRoutes = (d: Deps): Route[] => {
       if (await taken(d.db, name)) throw new Refuse(409, 'taken');
       const [{ n }] = await d.db.query<{ n: number }>('select count(*)::int as n from track where private');
       throw n >= d.limits.tracksPrivate ? new Refuse(503, 'full') : new Refuse(429, 'slow', 'shelf');
+      });
+    }],
+    ['POST', /^\/api\/mine\/(\d{1,9})\/publish$/, async (req, [id]) => {
+      const p = await findPlayer(d, keyOf(req));
+      if (!p) throw new Refuse(404, 'notfound');
+      return inTurn(p.id, async () => {
+        const [t] = await d.db.query<{ tested: boolean; unlimited: boolean; pub: number; today: number }>(
+          `select exists (select 1 from result r where r.track = t.id and r.player = t.author and r.rows * 4 >= t.rows) as tested, a.unlimited,
+                  (select count(*)::int from track where author = t.author and not private) as pub,
+                  (select count(*)::int from track where author = t.author and not private and published > now() - interval '1 day') as today
+           from track t join player a on a.id = t.author where t.id = $1 and t.author = $2 and t.private and not t.hidden`, [Number(id), p.id]);
+        if (!t) throw new Refuse(404, 'notfound');
+        if (!t.tested) throw new Refuse(409, 'untested');
+        if (await d.size() >= 1) throw new Refuse(503, 'full');
+        if (!t.unlimited && t.pub >= await placesOf(d, p.id)) throw new Refuse(429, 'slow', 'places');
+        if (t.today >= d.limits.publishesPlayerDay) throw new Refuse(429, 'slow', 'day');
+        // the day's count for everyone and the total, taken with the change itself
+        const [done] = await d.db.query(
+          `with day as (insert into daily (day, what, n)
+                        select current_date, 'publishes', 1 where (select count(*) from track where not private and builtin is null) < $4
+                        on conflict (day, what) do update set n = daily.n + 1 where daily.n < $3 returning n)
+           update track set private = false, published = now(), touched = now() where id = $1 and author = $2 and private and exists (select 1 from day) returning id`,
+          [Number(id), p.id, d.limits.publishesDay, d.limits.tracksPublic]);
+        if (!done) throw new Refuse(503, 'full');
+        return answer(p, Number(id));
+      });
     }],
     ['PUT', /^\/api\/mine\/(\d{1,9})$/, async (req, [id]) => {
       keyOf(req);

@@ -1,5 +1,7 @@
 import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
+import { createRecorder, encodeReplay } from '../sim/replay';
 import { Refuse } from './app';
+import { placesOf } from './mine';
 import { FLAT, KEY_A, KEY_B, seedKey, seedPlayer, seedResult, seedTrack, testApp, type TestApp } from './testkit';
 
 const GOOD = { ok: true as const, band: 1 as const, seconds: 22, checkpoints: 0, expertTicks: 1200, predicted: 12 };
@@ -14,7 +16,7 @@ async function keep(t: TestApp, limits: Partial<TestApp['deps']['limits']>, jobs
   const { createApp } = await import('./app'), { routes } = await import('./routes');
   const deps = { ...t.deps, jobs, limits: { ...t.deps.limits, ...limits } };
   const run = createApp(deps, routes);
-  return { deps, call: (method, path, c = {}) => run({ method, path, ip: c.ip ?? '203.0.113.7', headers: c.key ? { 'x-lightlane-key': c.key } : {}, body: c.json !== undefined ? new TextEncoder().encode(JSON.stringify(c.json)) : new Uint8Array(0) }) as any };
+  return { deps, call: (method, path, c = {}) => run({ method, path, ip: c.ip ?? '203.0.113.7', headers: c.key ? { 'x-lightlane-key': c.key } : {}, body: c.bytes ?? (c.json !== undefined ? new TextEncoder().encode(JSON.stringify(c.json)) : new Uint8Array(0)) }) as any };
 }
 const FILE = trackFileOf(FLAT);
 const up = (t: Pick<TestApp, 'call'>, name: string, o: { key?: string; file?: unknown; tune?: unknown; ip?: string } = {}) =>
@@ -141,4 +143,88 @@ test('a private track unused for over five months shows its removal date; a fres
   expect(tracks.find(x => x.name === 'New')!.removal).toBeNull();
   const days = (new Date(old).getTime() - Date.now()) / 86_400_000;
   expect(days).toBeGreaterThan(15); expect(days).toBeLessThan(30);
+});
+
+// ---- testing a private track, and publishing ----
+/** Full throttle straight ahead for this many ticks: on the open 50-row track, 1500 ticks finish it and 100 do not get a quarter of the way. */
+function straight(ticks: number): Uint8Array {
+  const rec = createRecorder();
+  for (let n = 0; n < ticks; n++) rec.push({ throttle: 1, steer: 0, jump: false });
+  return encodeReplay(rec.spans());
+}
+const race = (t: Pick<TestApp, 'call'>, id: number, key: string, ticks = 1500) => t.call('POST', `/api/tracks/${id}/results`, { key, bytes: straight(ticks) });
+const publish = (t: Pick<TestApp, 'call'>, id: number, key = KEY_A) => t.call('POST', `/api/mine/${id}/publish`, { key });
+
+test('only the author can test a private track; the run is a verified result like any other', async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A);
+  const id = await seedTrack(t.db, me, 'Draft', { private: true, days: 100 });
+  expect((await race(t, id, KEY_B)).status).toBe(404);
+  expect(await t.db.query('select 1 from player')).toHaveLength(1); // the stranger's try made no player
+  const res = await race(t, id, KEY_A);
+  expect(res.body).toMatchObject({ finished: true, rows: 50, improved: true, rank: 1 });
+  expect((await t.call('GET', `/api/tracks/${id}/ghost`, { key: KEY_A })).status).toBe(200);
+  const [{ fresh }] = await t.db.query<{ fresh: boolean }>("select touched > now() - interval '1 minute' as fresh from track where id = $1", [id]);
+  expect(fresh).toBe(true); // a test is use: the six months start again
+});
+test('publishing needs a test run that reached a quarter of the track', async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A);
+  const id = await seedTrack(t.db, me, 'Draft', { private: true });
+  expect(await publish(t, id)).toMatchObject({ status: 409, body: { error: 'untested' } });
+  expect((await race(t, id, KEY_A, 100)).body.rows * 4).toBeLessThan(50);
+  expect((await publish(t, id)).status).toBe(409);
+  await race(t, id, KEY_A);
+  const res = await publish(t, id);
+  expect([res.status, res.body.track]).toMatchObject([200, { name: 'Draft', private: false, test: { rows: 50 } }]);
+  expect((await t.call('GET', '/api/tracks')).body.tracks.map((x: { name: string }) => x.name)).toContain('Draft');
+  expect((await t.call('GET', `/api/tracks/${id}`)).status).toBe(200);
+  expect((await t.call('GET', `/api/tracks/${id}/board`)).body.top).toMatchObject([{ name: 'Maker', rows: 50 }]);
+  expect((await publish(t, id)).status).toBe(404); // already public
+  expect((await publish(t, await seedTrack(t.db, await seedPlayer(t.db), 'Theirs', { private: true }))).status).toBe(404);
+});
+test('public places hold their cap, also when publishes arrive together', async () => {
+  const t = await app({ publicTracks: 3, publishesPlayerDay: 9 });
+  const me = await seedKey(t.db, KEY_A);
+  await seedTrack(t.db, me, 'Pub 1'); await seedTrack(t.db, me, 'Pub 2');
+  const ids = [await seedTrack(t.db, me, 'D1', { private: true }), await seedTrack(t.db, me, 'D2', { private: true })];
+  for (const id of ids) await seedResult(t.db, me, id, 50, 900);
+  const both = await Promise.all(ids.map(id => publish(t, id)));
+  expect(both.map(r => r.status).sort()).toEqual([200, 429]);
+  expect(both.find(r => r.status === 429)!.body).toEqual({ error: 'slow', why: 'places' });
+  expect(await t.db.query('select 1 from track where author = $1 and not private', [me])).toHaveLength(3);
+});
+test('three publishes a day per player, even an unlimited one; twenty a day for everyone; none when the size stop is on', async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A);
+  await t.db.query('update player set unlimited = true where id = $1', [me]);
+  const draft = async (n: number) => { const id = await seedTrack(t.db, me, `D${n}`, { private: true }); await seedResult(t.db, me, id, 50, 900); return id; };
+  for (let n = 0; n < 3; n++) expect((await publish(t, await draft(n))).status).toBe(200);
+  expect(await publish(t, await draft(3))).toMatchObject({ status: 429, body: { error: 'slow', why: 'day' } });
+  const all = await keep(t, { publishesDay: 3, publishesPlayerDay: 9 });
+  expect(await publish(all, await draft(4))).toMatchObject({ status: 503, body: { error: 'full' } });
+  const stop = await testApp({ size: async () => 1 });
+  const you = await seedKey(stop.db, KEY_A), id = await seedTrack(stop.db, you, 'D', { private: true });
+  await seedResult(stop.db, you, id, 50, 900);
+  expect(await publish(stop, id)).toMatchObject({ status: 503, body: { error: 'full' } });
+});
+test('a successful track earns one more public place: 25 players older than 3 days and 3.5 stars from 10 votes', async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A), id = await seedTrack(t.db, me, 'Hit');
+  const fans: number[] = [];
+  for (let n = 0; n < 25; n++) { const p = await seedPlayer(t.db, `F${n}`, 'fr'); fans.push(p); await seedResult(t.db, p, id, 40, 900); }
+  for (const [n, p] of fans.slice(0, 10).entries()) await t.db.query('insert into vote (player, track, stars, hard) values ($1, $2, $3, 0)', [p, id, n < 5 ? 4 : 3]);
+  expect(await placesOf(t.deps, me)).toBe(20); // the fans arrived today
+  await t.db.query("update player set created = now() - interval '4 days'");
+  expect(await placesOf(t.deps, me)).toBe(21);
+  expect((await t.call('GET', '/api/mine', { key: KEY_A })).body.places).toBe(21);
+  await t.db.query('update vote set stars = 3 where player = $1', [fans[0]]); // 3.4 now
+  expect(await placesOf(t.deps, me)).toBe(20);
+  await t.db.query('update vote set stars = 5');
+  for (let k = 0; k < 8; k++) {
+    const more = await seedTrack(t.db, me, `Hit ${k}`);
+    await t.db.query('insert into result (player, track, rows, ticks, sim) select player, $1, rows, ticks, 1 from result where track = $2', [more, id]);
+    await t.db.query('insert into vote (player, track, stars, hard) select player, $1, 5, 0 from vote where track = $2', [more, id]);
+  }
+  expect(await placesOf(t.deps, me)).toBe(26);
 });

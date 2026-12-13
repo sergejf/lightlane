@@ -2,14 +2,14 @@ import { decodeReplay, maxTicks, SIM_VERSION } from '../sim/replay';
 import { Refuse, type Deps, type Route } from './app';
 import { HOUR } from './limits';
 import { keyOf, needPlayer } from './players';
-import { needTrack, rankOf, trackDef } from './tracks';
+import { needTrack, rankOf, trackDef, viewerOf } from './tracks';
 
 export const resultRoutes = (d: Deps): Route[] => {
   const verifying = new Set<string>(); // players with a replay in the queue: one at a time each
   return [
     ['POST', /^\/api\/tracks\/(\d{1,9})\/results$/, async (req, [id]) => {
       const who = keyOf(req).toString('hex');
-      const t = await needTrack(d.db, id);
+      const t = await needTrack(d.db, id, await viewerOf(d, req)); // a private track takes test runs from its author and does not exist for anyone else
       if (verifying.has(who)) throw new Refuse(429, 'slow');
       verifying.add(who);
       try {
@@ -39,6 +39,7 @@ export const resultRoutes = (d: Deps): Route[] => {
           const [{ n }] = await d.db.query<{ n: number }>('select count(*)::int as n from result');
           throw n >= d.limits.results ? new Refuse(503, 'full') : new Refuse(429, 'slow');
         }
+        if (t.private) await d.db.query('update track set touched = now() where id = $1', [t.id]); // a test is use: it is kept another six months
         answer.rank = await rankOf(d.db, t.id, p.id);
         if (!kept) return { status: 200, body: answer };
         answer.improved = true;
