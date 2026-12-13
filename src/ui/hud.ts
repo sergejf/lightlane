@@ -54,7 +54,7 @@ export function createHud(root: HTMLElement): Hud {
         gate.classList.toggle('low', g.clock * T.cruiseMax < rows);
       }
       track.textContent = trackLabel;
-      score.textContent = g.mode === 'arcade' ? String(Math.round(g.score)).padStart(6, '0') : g.mode === 'race' ? `${g.score} m` : '';
+      score.textContent = g.mode === 'arcade' ? String(Math.round(g.score)).padStart(6, '0') : g.mode === 'race' ? `${g.score} rows` : '';
       jumps.hidden = !g.rules.limitedJumps;
       jumpsValue.textContent = String(b.jumpsLeft);
       speedFill.style.width = `${Math.max(0, Math.min(1, b.speed / T.warpCap)) * 100}%`;
