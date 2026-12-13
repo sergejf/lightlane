@@ -1,4 +1,5 @@
 import { cleanName, isReserved } from '../online/names';
+import { BUILTINS } from '../tracks/builtin';
 import { parseTrackFile } from '../online/trackFile';
 import { checkpointCount, type Verdict } from '../tracks/judge';
 import { jsonBody, Refuse, type Deps, type Req, type Route } from './app';
@@ -8,6 +9,9 @@ import { findPlayer, keyOf, needPlayer, type Player } from './players';
 import { placesOfTracks } from './tracks';
 
 /** One of a maker's tracks, as My tracks shows it. */
+// the built-in tracks as an uploaded file would hold them (no start or finish zone), by name
+const BUILT = new Map(BUILTINS.map(b => [b.def.rows.filter(r => r !== 'SSSSS' && r !== 'FFFFF').join('\n'), b.def.name]));
+
 export interface Mine {
   id: number; name: string; tune: number; band: number; rows: number; checkpoints: number; seconds: number; predicted: number;
   private: boolean; hidden: boolean;
@@ -91,6 +95,18 @@ export const mineRoutes = (d: Deps): Route[] => {
     if (!day) throw new Refuse(503, 'full', 'UP3');
     return d.jobs.check(rows, force);
   };
+  /**
+   * Why this file is not a new track, if it is exactly one the game already has (its own track `except` aside): found by checksum, then
+   * confirmed against the one match. A built-in track is compared in memory. A change of a single tile makes it another track.
+   */
+  const copyOf = async (rows: string[], player: number, except = 0): Promise<string | null> => {
+    const body = rows.join('\n');
+    const [same] = await d.db.query<{ name: string; author: number | null; open: boolean }>(
+      'select name, author, not private and not hidden as open from track where md5(body) = md5($1) and body = $1 and id <> $2 limit 1', [body, except]);
+    if (same) return same.author === player ? `You already have this exact track: “${same.name}”.` : `This exact track is already in the game${same.open ? `: “${same.name}”` : ''}.`;
+    const built = BUILT.get(body);
+    return built ? `This exact track is already in the game: “${built}”.` : null;
+  };
   const answer = async (p: Player, id: number) => ({ status: 200, body: { ok: true, track: (await mineOf(d, p.id, id))[0] } });
   const rejected = (stage: number, reasons: string[]) => ({ status: 200, body: { ok: false, stage, reasons } }); // a file that fails its checks is an answer, not an error
 
@@ -112,6 +128,8 @@ export const mineRoutes = (d: Deps): Route[] => {
       const [{ full, unlimited }] = await d.db.query<{ full: boolean; unlimited: boolean }>(
         'select (select count(*) from track where author = $1 and private) >= $2 as full, unlimited from player where id = $1', [p.id, d.limits.privateTracks]);
       if (full && !unlimited) throw new Refuse(429, 'slow', 'SH1', 'shelf'); // said before the drivers are spent on it; the insert below is what holds the cap
+      const copy = await copyOf(file.rows, p.id); // before the drivers are spent on it
+      if (copy) return rejected(1, [copy]);
       const v = await judge(req, p, file.rows, body.force === true);
       if (!v.ok) return rejected(v.stage, v.reasons);
       // one statement holds both caps and the name
@@ -175,6 +193,8 @@ export const mineRoutes = (d: Deps): Route[] => {
         await d.db.query('update track set name = $3, tune = $4 where id = $1 and author = $2 and private', [Number(id), p.id, name, tune]);
         return answer(p, Number(id));
       }
+      const copy = await copyOf(file.rows, p.id, Number(id));
+      if (copy) return rejected(1, [copy]);
       const v = await judge(req, p, file.rows, body.force === true);
       if (!v.ok) return rejected(v.stage, v.reasons);
       // one statement: the new file and the end of the old file's test run and ghost go together

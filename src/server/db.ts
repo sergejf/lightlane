@@ -40,6 +40,7 @@ const SCHEMA = [
   'alter table track add column if not exists below_since timestamptz', // when it dropped out of its difficulty's best; empty while inside
   'alter table track alter column published drop not null', // empty while private
   'create index if not exists track_author on track (author)',
+  'create index if not exists track_body on track (md5(body))', // finds an identical file by its checksum, without reading every track
   `create table if not exists vote (player int not null references player(id), track int not null references track(id),
      stars smallint not null check (stars between 1 and 5), hard smallint not null check (hard between 0 and 2),
      at timestamptz not null default now(), primary key (player, track))`,

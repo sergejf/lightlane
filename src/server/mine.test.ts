@@ -21,13 +21,16 @@ async function keep(t: TestApp, limits: Partial<TestApp['deps']['limits']>, jobs
   return { deps, call: (method, path, c = {}) => run({ method, path, ip: c.ip ?? '203.0.113.7', headers: c.key ? { 'x-lightlane-key': c.key } : {}, body: c.bytes ?? (c.json !== undefined ? new TextEncoder().encode(JSON.stringify(c.json)) : new Uint8Array(0)) }) as any };
 }
 const FILE = trackFileOf(FLAT);
+let files = 0;
+/** A valid file unlike any before it: an identical one would be turned down as a copy. */
+const fresh = () => { const n = ++files; return trackFileOf([...FLAT, ...[n >> 5, n & 31].map(v => [...v.toString(2).padStart(5, '0')].map(b => (b === '1' ? 'G' : '.')).join(''))]); };
 const up = (t: Pick<TestApp, 'call'>, name: string, o: { key?: string; file?: unknown; tune?: unknown; ip?: string } = {}) =>
-  t.call('POST', '/api/mine', { key: o.key ?? KEY_A, ip: o.ip, json: { name, tune: o.tune ?? 1, file: 'file' in o ? o.file : FILE } });
+  t.call('POST', '/api/mine', { key: o.key ?? KEY_A, ip: o.ip, json: { name, tune: o.tune ?? 1, file: 'file' in o ? o.file : fresh() } });
 
 test('an accepted upload is a private track, listed for its author only', async () => {
   const t = await app();
   const me = await seedKey(t.db, KEY_A);
-  const res = await up(t, 'Neon Run');
+  const res = await up(t, 'Neon Run', { file: FILE });
   expect(res.status).toBe(200);
   expect(res.body).toMatchObject({ ok: true, track: { name: 'Neon Run', tune: 1, band: 1, rows: 50, checkpoints: 0, seconds: 22, predicted: 12, private: true, test: null, canPublish: false, players: 0, stars: null, votes: 0, removal: null, rank: null } });
   const mine = (await t.call('GET', '/api/mine', { key: KEY_A })).body;
@@ -325,4 +328,30 @@ test('the maker can set the difficulty of a private track once they have tested 
   expect((await publish(t, id)).status).toBe(200);
   expect((await set(2)).status).toBe(404); // a public track's difficulty belongs to its players' votes
   expect((await t.call('GET', '/api/tracks/in/1/top/0')).body.tracks.map((r: { id: number }) => r.id)).toContain(id); // listed under the difficulty its maker chose
+});
+test('a file that is exactly an existing track is turned down before the drivers are asked: the maker\'s own, anyone\'s, or a built-in one', async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A), other = await seedPlayer(t.db, 'Other');
+  const mine = Array<string>(60).fill('.....').concat('..R..'), theirs = Array<string>(60).fill('.....').concat('..G..'), hid = Array<string>(60).fill('.....').concat('..B..');
+  await seedTrack(t.db, me, 'My Own', { private: true, rows: mine });
+  await seedTrack(t.db, other, 'Their Public', { rows: theirs });
+  await seedTrack(t.db, other, 'Their Secret', { private: true, rows: hid });
+  expect((await up(t, 'Copy A', { file: trackFileOf(mine) })).body).toEqual({ ok: false, stage: 1, reasons: ['You already have this exact track: “My Own”.'] });
+  expect((await up(t, 'Copy B', { file: trackFileOf(theirs) })).body).toEqual({ ok: false, stage: 1, reasons: ['This exact track is already in the game: “Their Public”.'] });
+  expect((await up(t, 'Copy C', { file: trackFileOf(hid) })).body).toEqual({ ok: false, stage: 1, reasons: ['This exact track is already in the game.'] }); // a private track's name is nobody else's business
+  const { BUILTINS } = await import('../tracks/builtin');
+  const built = BUILTINS[0].def.rows.filter(r => r !== 'SSSSS' && r !== 'FFFFF');
+  expect((await up(t, 'Copy D', { file: trackFileOf(built) })).body).toEqual({ ok: false, stage: 1, reasons: [`This exact track is already in the game: “${BUILTINS[0].def.name}”.`] });
+  expect(t.asked.n).toBe(0);
+  expect((await up(t, 'New One', { file: trackFileOf(mine.slice(1)) })).body).toMatchObject({ ok: true }); // one row fewer is another track
+});
+test('editing a track with its own unchanged file is not a copy of itself; with another track\'s file it is', async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A);
+  const a = Array<string>(60).fill('.....').concat('..R..'), b = Array<string>(60).fill('.....').concat('..G..');
+  const id = await seedTrack(t.db, me, 'First', { private: true, rows: a });
+  await seedTrack(t.db, me, 'Second', { private: true, rows: b });
+  const edit = (rows: string[]) => t.call('PUT', `/api/mine/${id}`, { key: KEY_A, json: { name: 'First', tune: 0, file: trackFileOf(rows) } });
+  expect((await edit(a)).body).toMatchObject({ ok: true });
+  expect((await edit(b)).body).toMatchObject({ ok: false, stage: 1, reasons: ['You already have this exact track: “Second”.'] });
 });
