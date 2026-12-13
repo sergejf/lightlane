@@ -1,0 +1,56 @@
+// Judging an uploaded track with the game's own code: is there a way through, can the expert driver finish,
+// how hard is it, and what clock does it get (design section 7). Deterministic; run on the server in the killable worker.
+import { reachable } from '../gen/check';
+import { BEGINNER, createBot, EXPERT, INTERMEDIATE, type Skill } from '../sim/driver';
+import { createGame, raceResult, stepGame } from '../sim/game';
+import { parseTrack } from '../sim/track';
+import { TUNING } from '../sim/tuning';
+import type { TrackDef } from '../sim/types';
+import { CHECK_EVERY, pace } from './endurance';
+import { allowanceFactor } from './proof';
+
+export type Verdict =
+  | { ok: true; band: 0 | 1 | 2; seconds: number; checkpoints: number; expertTicks: number; predicted: number }
+  | { ok: false; stage: 2 | 3; reasons: string[] };
+
+/** The difficulty number of each band, where the game's rules need one: the middle of the band. */
+export const D = [0.17, 0.5, 0.83];
+const ZONE = 3, LONG = 1000, TICK_CAP = 72_000;
+
+/** A player track as the game plays it: zones added, and past 1000 rows a checkpoint every 250. */
+export function uploadDef(name: string, rows: string[], band: 0 | 1 | 2, seconds: number): TrackDef {
+  const checkpoints = [];
+  if (rows.length > LONG) for (let row = ZONE + CHECK_EVERY; row < rows.length + ZONE; row += CHECK_EVERY) checkpoints.push({ row, seconds: Math.round(CHECK_EVERY / pace(D[band])) });
+  return { name, seconds, rows: [...Array<string>(ZONE).fill('SSSSS'), ...rows, ...Array<string>(ZONE).fill('FFFFF')], checkpoints };
+}
+
+/** One test driver under the race rules for jumps, with no clock: the clock is what its result decides. */
+function drive(rows: string[], skill: Skill): { finished: boolean; ticks: number; rows: number; falls: number } {
+  const def = uploadDef('', rows, 0, 30);
+  const g = createGame('race', parseTrack({ ...def, checkpoints: def.checkpoints!.map(c => ({ row: c.row, seconds: 1 })) }), 0, 1), bot = createBot(skill);
+  let falls = 0;
+  for (let n = 0; n < TICK_CAP && (g.phase === 'ready' || g.phase === 'running'); n++) {
+    g.clock = 30; // held still: the sim is not changed, the clock simply never runs down (checkpoints must add time to be valid, and it is wiped here)
+    stepGame(g, [bot(g, 0, TUNING)], TUNING);
+    for (const e of g.events) if (e.type === 'fall') falls++;
+  }
+  return { ...raceResult(g), falls };
+}
+
+export function judgeTrack(rows: string[]): Verdict {
+  if (!reachable(uploadDef('', rows, 0, 30).rows).finish) return { ok: false, stage: 2, reasons: ['There is no way from the start to the finish: a gap is too long to jump.'] };
+  const x = drive(rows, EXPERT);
+  if (!x.finished) return { ok: false, stage: 3, reasons: [`Our expert test driver could not finish: it got no further than row ${Math.max(1, Math.min(rows.length, x.rows))}.`] };
+  const easy = drive(rows, BEGINNER);
+  let band: 0 | 1 | 2 = 0;
+  if (!(easy.finished && easy.falls <= 2)) {
+    const mid = drive(rows, INTERMEDIATE);
+    band = mid.finished && mid.falls <= 3 ? 1 : 2;
+  }
+  const secs = x.ticks / 120, long = rows.length > LONG;
+  return {
+    ok: true, band, expertTicks: x.ticks, predicted: Math.round(secs * 1.2),
+    seconds: long ? Math.round(CHECK_EVERY / pace(D[band])) : Math.ceil(secs * allowanceFactor(D[band])),
+    checkpoints: long ? Math.floor((rows.length - 1) / CHECK_EVERY) : 0,
+  };
+}

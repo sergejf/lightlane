@@ -8,7 +8,7 @@ export const CHECK_EVERY = 250;
 /** Low for the first quarter, rising to the top level at three quarters of the way, then staying there. */
 export const enduranceDifficulty = (t: number): number => Math.min(1, t / 0.75);
 /** Rows per second a player must average to make the deadlines: an easy pace early, close to cruise speed late. */
-const pace = (d: number) => 9 + 3 * d;
+export const pace = (d: number) => 9 + 3 * d;
 
 export function makeEndurance(seed: number): TrackDef {
   const def = generateTrack({ name: 'Endurance', seed, rows: ENDURANCE_ROWS, difficulty: enduranceDifficulty, seconds: Math.round(CHECK_EVERY / pace(0)) });

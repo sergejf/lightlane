@@ -1,0 +1,29 @@
+import { EXAMPLE_FILE, parseTrackFile } from '../online/trackFile';
+import { judgeTrack, uploadDef } from './judge';
+import { allowanceFactor } from './proof';
+
+const flat = (n: number) => Array<string>(n).fill('.....');
+test('an open road is easy, with a clock from the expert and no checkpoints', () => {
+  const v = judgeTrack(flat(200));
+  expect(v).toMatchObject({ ok: true, band: 0, checkpoints: 0 });
+  if (v.ok) { expect(v.seconds).toBe(Math.ceil(v.expertTicks / 120 * allowanceFactor(0.17))); expect(v.predicted).toBe(Math.round(v.expertTicks / 120 * 1.2)); }
+});
+test('a gap nobody can jump: no way to the finish', () => {
+  expect(judgeTrack([...flat(30), ...Array<string>(8).fill('     '), ...flat(30)])).toEqual({ ok: false, stage: 2, reasons: ['There is no way from the start to the finish: a gap is too long to jump.'] });
+});
+test('more gaps than jumps: the expert cannot finish, and the row it reached is named', () => {
+  const v = judgeTrack(Array.from({ length: 10 }, () => [...flat(8), '     ', '     ']).flat().concat(flat(20))); // 10 full gaps, 7 jumps
+  expect(v).toMatchObject({ ok: false, stage: 3 });
+  if (!v.ok) expect(v.reasons[0]).toMatch(/^Our expert test driver could not finish: it got no further than row \d+\.$/);
+});
+test('uploadDef: zones, and checkpoints only past 1000 rows', () => {
+  expect(uploadDef('A', flat(50), 0, 20)).toEqual({ name: 'A', seconds: 20, rows: ['SSSSS', 'SSSSS', 'SSSSS', ...flat(50), 'FFFFF', 'FFFFF', 'FFFFF'], checkpoints: [] });
+  const long = uploadDef('B', flat(1001), 1, 24);
+  expect(long.checkpoints).toEqual([253, 503, 753, 1003].map(row => ({ row, seconds: Math.round(250 / 10.5) })));
+});
+test('the example file is a track the game accepts', () => {
+  expect(judgeTrack((parseTrackFile(EXAMPLE_FILE) as { rows: string[] }).rows)).toMatchObject({ ok: true });
+});
+test('a long track gets checkpoints, and the drivers still finish it', () => {
+  expect(judgeTrack(flat(1001))).toMatchObject({ ok: true, band: 0, checkpoints: 4, seconds: Math.round(250 / (9 + 3 * 0.17)) });
+});
