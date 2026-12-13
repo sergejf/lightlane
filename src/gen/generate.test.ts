@@ -128,3 +128,9 @@ test('a reverse zone never opens with a hole and keeps the level width', () => {
     for (const row of zone) expect(width(row)).toBeGreaterThanOrEqual(levelAt(d).minWidth === 3 ? 3 : 2);
   }
 });
+
+test('a maximum-size road of bounce tiles is searched quickly (the come-back search must not rescan the whole road for every tile)', () => {
+  const t = Date.now();
+  reachable(Array<string>(6000).fill('BBBBB'));
+  expect(Date.now() - t).toBeLessThan(1500);
+});

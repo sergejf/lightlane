@@ -228,3 +228,31 @@ test('a successful track earns one more public place: 25 players older than 3 da
   }
   expect(await placesOf(t.deps, me)).toBe(26);
 });
+
+// ---- security review, phase 2 ----
+test('renaming a private track does not put off its removal: only a test, a new file or a publish counts as use', async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A), id = await seedTrack(t.db, me, 'Old', { private: true, days: 170 });
+  expect((await t.call('PUT', `/api/mine/${id}`, { key: KEY_A, json: { name: 'Old renamed', tune: 1 } })).status).toBe(200);
+  expect((await t.db.query('select 1 from track where id = $1 and touched < now() - interval \'169 days\'', [id]))).toHaveLength(1);
+});
+test('one address publishes only so many tracks a day, whoever the players are', async () => {
+  const t = await app({ publishesAddressDay: 2, publishesPlayerDay: 9 });
+  const me = await seedKey(t.db, KEY_A);
+  const draft = async (n: number) => { const id = await seedTrack(t.db, me, `D${n}`, { private: true }); await seedResult(t.db, me, id, 50, 900); return id; };
+  for (let n = 0; n < 2; n++) expect((await publish(t, await draft(n))).status).toBe(200);
+  expect(await publish(t, await draft(2))).toMatchObject({ status: 429, body: { error: 'slow', why: 'day' } });
+});
+test('a player who only touched the start does not count towards an extra place: a quarter of the track does', async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A), id = await seedTrack(t.db, me, 'Hit');
+  for (let n = 0; n < 25; n++) {
+    const p = await seedPlayer(t.db, `F${n}`, 'fr');
+    await seedResult(t.db, p, id, 1, 900);
+    if (n < 10) await t.db.query('insert into vote (player, track, stars, hard) values ($1, $2, 5, 0)', [p, id]);
+  }
+  await t.db.query("update player set created = now() - interval '4 days'");
+  expect(await placesOf(t.deps, me)).toBe(20);
+  await t.db.query('update result set rows = 40 where track = $1', [id]);
+  expect(await placesOf(t.deps, me)).toBe(21);
+});

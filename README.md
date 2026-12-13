@@ -89,7 +89,7 @@ Open **My tracks** from the title menu, press **A**, and follow the three steps.
 - "Download an example" in step 2 gives a valid file that explains all of this in its comment.
 - The server checks every file with the game's own code: a way to the finish, then three test drivers that decide the
   difficulty and the clock. Test your track; once you reach a quarter of it you can publish it.
-- A player has 20 private and 20 public places. A private track not tested or edited for 6 months is removed. Each difficulty
+- A player has 20 private and 20 public places. A private track not tested or given a new file for 6 months is removed. Each difficulty
   keeps its 100 best public tracks (highest rated and most played); one that stays outside for 6 months is removed.
   My tracks warns you first, and **Download** saves any of your tracks as a file you can upload again.
 

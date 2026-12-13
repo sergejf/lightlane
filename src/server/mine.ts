@@ -39,13 +39,13 @@ export async function mineOf(d: Deps, player: number, id?: number): Promise<Mine
 /** What makes a public track a success that earns its maker one more public place. */
 const EARN = { players: 25, votes: 10, stars: 3.5, days: 3 };
 
-/** How many public places a maker has: the base, plus one per successful track, up to the most. Players newer than 3 days do not count: they are too cheap to make. */
+/** How many public places a maker has: the base, plus one per successful track, up to the most. Players newer than 3 days, or who drove less than a quarter of it, do not count: they are too cheap to make. */
 export const placesOf = async (d: Deps, player: number): Promise<number> =>
   (await d.db.query<{ n: number }>(
     `select least($3, $2 + count(*))::int as n from track t
      where t.author = $1 and not t.private and not t.hidden
        and (select count(*) from result o join player p on p.id = o.player
-            where o.track = t.id and o.player <> t.author and not o.hidden and not p.hidden and p.created < now() - $4 * interval '1 day') >= $5
+            where o.track = t.id and o.player <> t.author and o.rows * 4 >= t.rows and not o.hidden and not p.hidden and p.created < now() - $4 * interval '1 day') >= $5
        and (select count(*) from vote v join player p on p.id = v.player where v.track = t.id and not p.hidden) >= $6
        and (select avg(v.stars) from vote v join player p on p.id = v.player where v.track = t.id and not p.hidden) >= $7`,
     [player, d.limits.publicTracks, d.limits.publicTracksMost, EARN.days, EARN.players, EARN.votes, EARN.stars]))[0].n;
@@ -135,6 +135,8 @@ export const mineRoutes = (d: Deps): Route[] => {
         if (await d.size() >= 1) throw new Refuse(503, 'full');
         if (!t.unlimited && t.pub >= await placesOf(d, p.id)) throw new Refuse(429, 'slow', 'places');
         if (t.today >= d.limits.publishesPlayerDay) throw new Refuse(429, 'slow', 'day');
+        // so a few players at one address cannot take the day's publishes from everyone else
+        if (!d.limiter.take(`publish:${req.ip}`, d.limits.publishesAddressDay, DAY)) throw new Refuse(429, 'slow', 'day');
         // the day's count for everyone and the total, taken with the change itself
         const [done] = await d.db.query(
           `with day as (insert into daily (day, what, n)
@@ -159,7 +161,8 @@ export const mineRoutes = (d: Deps): Route[] => {
       if (await taken(d.db, name, Number(id))) throw new Refuse(409, 'taken');
       if (!file) {
         // shortcut: a name taken by someone else in this same instant fails as "down" rather than "taken"; the page's retry then says taken
-        await d.db.query('update track set name = $3, tune = $4, touched = now() where id = $1 and author = $2 and private', [Number(id), p.id, name, tune]);
+        // a new name is not use: it must not put off the 6-month removal for free
+        await d.db.query('update track set name = $3, tune = $4 where id = $1 and author = $2 and private', [Number(id), p.id, name, tune]);
         return answer(p, Number(id));
       }
       const v = await judge(req, p, file.rows);

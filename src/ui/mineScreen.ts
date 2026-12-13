@@ -23,7 +23,7 @@ export interface MineEvents {
 
 /** What earns a maker one more public place (the server's rule, shown as goals). */
 const EARN = { players: 25, votes: 10, stars: 3.5 };
-const RULES = 'A private track not tested or edited for 6 months is removed. A public track stays while it is among the 100 best of its difficulty (highest rated and most played); '
+const RULES = 'A private track not tested or given a new file for 6 months is removed. A public track stays while it is among the 100 best of its difficulty (highest rated and most played); '
   + 'one that stays outside for 6 months is removed. You are warned here first, and Download keeps a copy you can upload again.';
 
 /** My tracks: the maker's private and public tracks, and everything that can be done with them. */

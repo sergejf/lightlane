@@ -143,13 +143,14 @@ export function reachable(rows: string[]): { finish: boolean; deadEnds: number[]
     for (let l = 0; l < 5; l++) can[r * 5 + l] = +(ok(r, l) && (r >= end || moves(r, l).some(([rr, ll]) => can[rr * 5 + ll])));
   }
   /** Where a ball that last stood on (r, l) comes back: 6 rows behind, nearest lane, never on blue or white. */
+  const lands = (r: number, l: number) => ok(r, l) && rows[r][l] !== 'B' && rows[r][l] !== 'W';
+  // the nearest row at or behind each row with somewhere to land, worked out once: an uploaded road can be 6000 rows of bounce tiles
+  const back = new Int32Array(n);
+  for (let r = 0; r < n; r++) back[r] = [0, 1, 2, 3, 4].some(l => lands(r, l)) ? r : r ? back[r - 1] : -1;
   const respawn = (r: number, l: number): number => {
-    for (let rr = Math.max(0, r - 6); rr >= 0; rr--) {
-      for (const ll of [0, 1, 2, 3, 4].sort((p, q) => Math.abs(p - l) - Math.abs(q - l))) {
-        if (ok(rr, ll) && rows[rr][ll] !== 'B' && rows[rr][ll] !== 'W') return rr * 5 + ll;
-      }
-    }
-    return r * 5 + l;
+    const rr = back[Math.max(0, r - 6)];
+    if (rr < 0) return r * 5 + l;
+    return rr * 5 + [0, 1, 2, 3, 4].sort((p, q) => Math.abs(p - l) - Math.abs(q - l)).find(ll => lands(rr, ll))!;
   };
   const seen = new Uint8Array(n * 5), deadEnds = new Set<number>();
   const todo = [0, 1, 2, 3, 4].filter(l => ok(0, l));
