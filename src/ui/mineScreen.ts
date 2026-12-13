@@ -198,7 +198,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
   }
   function remove(t: Mine) {
     opened(confirmBox(root, `Delete “${t.name}”?`, 'The track and your test result on it are deleted for good. Download it first if you want a copy.', 'DELETE',
-      async () => { await api.remove(t.id); note = ''; load(); }, closed));
+      async () => { await api.remove(t.id); note = `“${t.name}” was deleted.`; load(); }, closed, true));
   }
   /** Name and country: needed before making a track, and changeable at any time. */
   async function rename(): Promise<boolean> {

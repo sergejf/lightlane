@@ -192,3 +192,5 @@ body.reduced .tracks-app { transition: none; }
 .mine-badge { padding: 3px 10px; font-weight: 900; font-size: 13px; letter-spacing: 0.1em; color: #03010a; border-radius: 999px; background: #3dff8f; } .mine-badge.d1 { background: #ffd23f; } .mine-badge.d2 { background: #ff3b4e; color: #fff; }
 .mine-pair { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
 .mine-reasons li { border-left: 3px solid #ff3b4e; border-radius: 0; background: #ff3b4e1f; }
+.mine-pair.even { grid-template-columns: 1fr 1fr; } .namebox .mine-box .namebox-go:focus { outline: 3px solid #fff; outline-offset: 3px; }
+.namebox-box.mine-box:has(.mine-pair.even) { padding-bottom: 22px; } .namebox .mine-box .namebox-error:empty { display: none; }

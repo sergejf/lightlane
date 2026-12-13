@@ -47,11 +47,13 @@ const TUNE_NAMES = [['Chase', 'driving'], ['Skyline', 'bright'], ['Vanguard', 'h
 
 export interface Box { close(): void }
 /** A box over the screen that keeps every key from the game beneath it. Esc calls `esc`. */
-function box(root: HTMLElement, esc: () => void): { veil: HTMLElement; body: HTMLElement; close(): void } {
+function box(root: HTMLElement, esc: () => void, arrows?: () => void): { veil: HTMLElement; body: HTMLElement; close(): void } {
   const body = h('div', 'namebox-box mine-box'), veil = h('div', 'namebox', body);
+  body.style.setProperty('--accent', '#3dff8f');
   const keys = (e: KeyboardEvent) => {
     e.stopImmediatePropagation();
     if (e.type === 'keydown' && e.code === 'Escape') { e.preventDefault(); esc(); }
+    if (e.type === 'keydown' && arrows && /^Arrow/.test(e.code)) { e.preventDefault(); arrows(); }
   };
   window.addEventListener('keydown', keys, true);
   window.addEventListener('keyup', keys, true);
@@ -59,16 +61,18 @@ function box(root: HTMLElement, esc: () => void): { veil: HTMLElement; body: HTM
   return { veil, body, close() { window.removeEventListener('keydown', keys, true); window.removeEventListener('keyup', keys, true); veil.remove(); } };
 }
 
-/** Asks yes or no. `onYes` does the deed and may reject; the box then says why and stays. */
-export function confirmBox(root: HTMLElement, title: string, text: string, yes: string, onYes: () => Promise<void>, closed: () => void): Box {
+/** Asks yes or no. `onYes` does the deed and may reject; the box then says why and stays. `danger` is for what cannot be undone: red, and the safe answer has the focus. */
+export function confirmBox(root: HTMLElement, title: string, text: string, yes: string, onYes: () => Promise<void>, closed: () => void, danger = false): Box {
   const end = () => { b.close(); closed(); };
-  const b = box(root, () => end()), error = h('p', 'namebox-error');
+  const b = box(root, () => end(), () => (document.activeElement === go ? no : go).focus()), error = h('p', 'namebox-error'); // the arrows move between the two answers, as everywhere
+  const no = button('namebox-go ghost', end, danger ? 'KEEP IT' : 'NOT YET');
   const go = button('namebox-go', () => {
     go.disabled = true;
     onYes().then(end, (e: ApiError) => { go.disabled = false; error.textContent = refusalText(e); });
   }, yes);
-  b.body.append(h('h2', '', title), h('p', '', text), error, go, button('namebox-no', end, 'Cancel'));
-  go.focus();
+  if (danger) b.body.style.setProperty('--accent', '#ff3b4e');
+  b.body.append(h('h2', '', title), h('p', '', text), error, h('div', 'mine-pair even', go, no));
+  (danger ? no : go).focus(); // a deletion is never one stray Enter away
   return { close: end };
 }
 
@@ -81,7 +85,6 @@ export function openAddTrack(root: HTMLElement, api: Api, o: { edit?: Mine; prev
   const finish = (test = false) => { o.preview(-1); b.close(); o.done(saved, test); };
   // Esc: a file on its way is waited for (leaving now would make a track arrive that nobody sees); otherwise back a step, or out
   const b = box(root, () => { if (sending) return; if (step === 1 || saved) finish(); else { step--; note = ''; show(); } });
-  b.body.style.setProperty('--accent', '#3dff8f');
   const error = (text: string) => { const p = h('p', 'namebox-error', text); p.setAttribute('role', 'alert'); return p; };
   const link = (cls: string, onPress: () => void, text: string) => button(`mine-link ${cls}`, onPress, text);
   /** One step of the box: the three tabs, a heading, the step's own parts, and the way back and out along the bottom. */
