@@ -299,3 +299,13 @@ test("the maker's first finish of an overruled track becomes its proof: it sets 
   await race(t, id, KEY_A, 1500); // a later finish leaves the clock alone
   expect((await figures()).seconds).toBe(99);
 });
+test("a public track tells its maker how players voted on difficulty and how many finished; hidden players and the maker's own run are left out", async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A);
+  const id = await seedTrack(t.db, me, 'Counted');
+  await seedResult(t.db, me, id, 50, 900); // the maker's own finish does not count
+  const [a, b, c] = [await seedPlayer(t.db), await seedPlayer(t.db), await seedPlayer(t.db)], ghost = await seedPlayer(t.db, null, null, true);
+  await seedResult(t.db, a, id, 50, 1000); await seedResult(t.db, b, id, 50, 1100); await seedResult(t.db, c, id, 30, 1100); await seedResult(t.db, ghost, id, 50, 800);
+  for (const [p, hard] of [[a, 2], [b, 2], [c, 1], [ghost, 0]]) await t.db.query('insert into vote (player, track, stars, hard) values ($1, $2, 4, $3)', [p, id, hard]);
+  expect((await t.call('GET', '/api/mine', { key: KEY_A })).body.tracks[0]).toMatchObject({ players: 3, finished: 2, hard: [0, 1, 2] });
+});

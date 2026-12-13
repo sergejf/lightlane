@@ -1,4 +1,4 @@
-import type { Api, Me, Mine, MyTracks, Result } from '../online/api';
+import type { Api, Board, Me, Mine, MyTracks, Result } from '../online/api';
 import { countryFromLanguage } from '../online/countries';
 import { fileName, shown, starsText } from '../online/format';
 import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
@@ -6,7 +6,7 @@ import { TILE_COLOR } from '../render/world';
 import { button, confirmBox, download, openAddTrack, refusalText, TUNE_NAMES, type Box } from './addTrack';
 import { createBackdrop, type Backdrop } from './backdrop';
 import { askName } from './nameBox';
-import { BANDS, day, fill, flag, h, type Child } from './tracksScreen';
+import { BANDS, boardTable, day, fill, flag, h, type Child } from './tracksScreen';
 import './tracks.css';
 
 export interface MineScreen { open(): void; close(): void; key(code: string): boolean; readonly isOpen: boolean }
@@ -51,6 +51,8 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
 
   let backdrop: Backdrop | null = null;
   let data: MyTracks | null = null, me: Me | null = null, failed = false, busy = false, visit = 0;
+  const boards = new Map<number, Board | 'failed'>(); // a public track's top 10, fetched when it is first looked at
+  let copied = 0; // the track whose link was just copied: its button says so
   let sel = 0, act = 0, note = ''; // the selected track, the selected button of its panel, and a line about the last thing done
   let modal: Box | null = null, asking = false; // a box is up: its own keys rule
 
@@ -58,6 +60,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
 
   function load(select?: number) {
     const at = ++visit;
+    boards.clear();
     Promise.all([api.mine(), api.me()]).then(([mine, player]) => {
       if (at !== visit) return;
       data = mine; me = player; failed = false;
@@ -72,11 +75,24 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     : t.private ? `Not used for over 5 months: will be removed on ${day(t.removal)}. Test or edit it to keep it. Download it to keep a copy.`
       : `Outside the 100 best in ${BANDS[t.band][0]}${BANDS[t.band].slice(1).toLowerCase()} (#${t.rank}): will be removed on ${day(t.removal)} unless it climbs back. Download it to keep a copy.`;
 
+  /** Puts the track's link on the clipboard and says so on the button itself; where the browser will not, the link is shown to be copied by hand. */
+  function copy(t: Mine) {
+    const url = `${location.origin}${location.pathname}?t=${t.id}`;
+    (navigator.clipboard?.writeText(url) ?? Promise.reject(new Error('no clipboard'))).then(
+      () => { copied = t.id; note = 'Link copied. Paste it in a message: it opens the game on this track.'; },
+      () => { note = `Copy this link: ${url}`; }).then(renderPanel);
+  }
+  function loadBoard(t: Mine) {
+    const at = visit;
+    boards.set(t.id, 'failed'); // until it answers: asked once per visit
+    api.board(t.id).then(b => { if (at === visit) { boards.set(t.id, b); if (current()?.id === t.id) renderPanel(); } }, () => { if (at === visit && current()?.id === t.id) renderPanel(); });
+  }
+
   /** What can be done with a track: the steps of its way to the public first, in order; housekeeping (`minor`) after. */
   function actions(t: Mine): { label: string; cls?: string; off?: string; minor?: boolean; run(): void }[] {
     const dl = { label: '⬇ Download', minor: true, run: () => save(t) };
     if (t.hidden) return []; // the owner hid it: there is nothing to do with it here
-    if (!t.private) return [{ label: 'RACE  ▶', cls: 'go', run: () => test(t) }, dl];
+    if (!t.private) return [{ label: 'RACE  ▶', cls: 'go', run: () => test(t) }, { label: copied === t.id ? '✓ LINK COPIED' : '🔗 COPY LINK', cls: copied === t.id ? 'copied' : '', run: () => copy(t) }, dl];
     return [
       { label: 'TEST  ▶', cls: 'go', run: () => test(t) },
       { label: t.canPublish ? 'PUBLISH' : '🔒 PUBLISH', cls: 'pub', off: t.canPublish ? undefined : t.unproven ? 'Finish the track first: the test drivers could not.' : 'Test it first: reach a quarter of the track.', run: () => publish(t) },
@@ -173,12 +189,28 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
           : t.unproven ? 'Next: finish it once. Your first finish sets its clock and unlocks Publish.' : 'Next: test it and reach the marker (a quarter of the track) to unlock Publish.'),
       ];
     }
+    const publicFacts = (t: Mine): Child[] => {
+      if (t.private || t.hidden) return [];
+      if (!boards.has(t.id)) loadBoard(t);
+      const board = boards.get(t.id), hard = t.hard.reduce((a, b) => a + b, 0);
+      const bar = h('div', 'hardbar', ...t.hard.map((n, k) => { const b = h('b', `d${k}`); b.style.flexGrow = String(n); return n ? b : null; }));
+      bar.setAttribute('role', 'img');
+      bar.setAttribute('aria-label', t.hard.map((n, k) => `${BANDS[k].toLowerCase()} ${n}`).join(', '));
+      return [
+        ...(hard ? [h('div', 'cap2', `HOW PLAYERS RATED ITS DIFFICULTY · ${hard} ${hard === 1 ? 'vote' : 'votes'}`), bar,
+          h('div', 'hardkey', ...t.hard.map((n, k) => h('span', `d${k}`, `${BANDS[k][0]}${BANDS[k].slice(1).toLowerCase()} `, h('b', '', String(n)))))] : []),
+        h('div', 'cap2', t.players ? `TOP 10 · ${t.finished} of ${t.players} ${t.players === 1 ? 'player' : 'players'} finished` : 'TOP 10'),
+        board && board !== 'failed' ? boardTable(board, t.rows) : null,
+        t.players ? null : h('div', 'next', 'Nobody else has raced it yet. Copy its link and challenge someone to finish it.'),
+      ];
+    };
     const warn = warning(t), main = acts.filter(a => !a.minor), minor = acts.filter(a => a.minor);
     fill(panel, h('div', 'cap', t.private ? 'PRIVATE · ONLY YOU CAN SEE IT' : 'PUBLIC · EVERYONE CAN RACE IT'), h('h2', '', t.name), stats,
       t.private && !t.unproven ? h('div', 'note', `An expert needs about ${t.predicted} s.`) : null,
       ...way,
       t.private ? null : h('div', 'chips', 'One more public place when it has: ', chip(t.players >= EARN.players, `${Math.min(t.players, EARN.players)} of ${EARN.players} players`),
         chip(t.votes >= EARN.votes, `${Math.min(t.votes, EARN.votes)} of ${EARN.votes} votes`), chip(t.votes > 0 && (t.stars ?? 0) >= EARN.stars, `${EARN.stars}★ or more`)),
+      ...publicFacts(t),
       t.hidden ? h('div', 'you', "Hidden by the game's owner. It still takes its place.") : null, warn ? h('div', 'warnbox', warn) : null,
       note ? h('div', 'you', note) : null,
       main.length ? h('div', 'start acts', ...main.map(btn)) : null,
@@ -188,7 +220,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
   function select(i: number) {
     const n = data?.tracks.length ?? 0;
     if (!n || busy) return;
-    sel = (i + n) % n; act = 0; note = '';
+    sel = (i + n) % n; act = 0; note = ''; copied = 0;
     backdrop?.kick(); on.move();
     render();
   }

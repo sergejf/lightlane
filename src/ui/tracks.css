@@ -216,3 +216,14 @@ body.reduced .tracks-app { transition: none; }
 .mine .minor button { font: 600 13px Orbitron, sans-serif; padding: 6px 12px; color: #c4bee8; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
 .mine .minor button:hover, .mine .minor button.at { color: #fff; border-color: #fff; }
 .mine .minor button.del { margin-left: auto; color: #ff8fa0; }
+.mine .cap2 { flex: none; margin: 16px 0 6px; font-size: 11px; letter-spacing: 0.16em; color: #8f88bb; }
+.mine .hardbar { flex: none; display: flex; gap: 2px; height: 12px; border-radius: 999px; overflow: hidden; }
+.mine .hardbar .d0, .mine .hardkey .d0::before { background: #3dff8f; } .mine .hardbar .d1, .mine .hardkey .d1::before { background: #ffd23f; } .mine .hardbar .d2, .mine .hardkey .d2::before { background: #ff5d7a; }
+.mine .hardkey { flex: none; display: flex; gap: 16px; margin-top: 5px; font-size: 12px; color: #c4bee8; }
+.mine .hardkey span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; }
+.mine .hardkey b { color: #fff; }
+.mine .panel .board { flex: none; }
+.mine .acts button.copied { color: #3dff8f; border-color: #3dff8f; }
+.mine .panel .you { user-select: text; overflow-wrap: anywhere; }
+.mine .panel { overflow-x: hidden; }
+.mine .board td.who { max-width: 150px; width: auto; } /* this panel scrolls, so the table has no fixed width for the 40% to work from */

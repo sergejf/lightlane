@@ -46,6 +46,22 @@ export const day = (iso: string): string => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
+/** A track's top 10 as a table, the viewer's own row marked (and added below when it is outside the ten); null when nobody has raced it. */
+export function boardTable(board: Board, trackRows: number): HTMLElement | null {
+  if (!board.top.length) return null;
+  const line = (r: BoardRow, place: string, who: Child[], cls: string, k: number) => {
+    const tr = h('tr', cls,
+      h('td', '', place), h('td', 'who', ...who), h('td', 'time', shown(r, trackRows)),
+      h('td', 'dim', k === 0 ? 'RECORD' : gap(r, board.top[0])), h('td', 'dim', day(r.at)));
+    tr.style.animationDelay = `${k * 28}ms`;
+    return tr;
+  };
+  const mineInTop = board.you && board.you.rank <= board.top.length ? board.you.rank - 1 : -1;
+  const rows = board.top.map((r, k) => line(r, k ? String(k + 1) : '♛', [flag(r.country, 'un'), r.name ?? (k === mineInTop ? 'You' : 'Anonymous'), k === mineInTop ? h('small', 'youtag', 'YOU') : null], `m${k + 1}${k === mineInTop ? ' me' : ''}`, k));
+  if (board.you && mineInTop < 0) rows.push(line(board.you, String(board.you.rank), ['YOU'], 'me', 10));
+  return h('table', 'board', h('thead', '', h('tr', '', ...['#', 'PLAYER', 'RESULT', 'BEHIND', 'SET ON'].map(c => h('th', '', c)))), h('tbody', '', ...rows));
+}
+
 export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents): TracksScreen {
   const canvas = h('canvas', 'tracks-bg');
   const tabs = h('div', 'tabs'), table = h('div', 'table'), panel = h('div', 'panel'), main = h('main');
@@ -156,21 +172,11 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
 
     if (!board) { fill(panel, ...head, h('div', 'dim', 'Loading the leaderboard…'), note, startRow); return; }
     if (board === 'failed') { fill(panel, ...head, h('div', 'you', 'The leaderboard could not be loaded.'), note, startRow); return; }
-    const line = (r: BoardRow, place: string, who: Child[], cls: string, k: number) => {
-      const tr = h('tr', cls,
-        h('td', '', place), h('td', 'who', ...who), h('td', 'time', shown(r, t.rows)),
-        h('td', 'dim', k === 0 ? 'RECORD' : gap(r, board.top[0])), h('td', 'dim', day(r.at)));
-      tr.style.animationDelay = `${k * 28}ms`;
-      return tr;
-    };
-    const mineInTop = board.you && board.you.rank <= board.top.length ? board.you.rank - 1 : -1;
-    const rows = board.top.map((r, k) => line(r, k ? String(k + 1) : '♛', [flag(r.country, 'un'), r.name ?? (k === mineInTop ? 'You' : 'Anonymous'), k === mineInTop ? h('small', 'youtag', 'YOU') : null], `m${k + 1}${k === mineInTop ? ' me' : ''}`, k));
-    if (board.you && mineInTop < 0) rows.push(line(board.you, String(board.you.rank), ['YOU'], 'me', 10));
     const hint = board.you ? null
       : h('div', 'you', board.top.length === 0 ? 'Nobody has raced this track yet: be the first.'
         : board.top.length < 10 ? `Only ${board.top.length} ${board.top.length === 1 ? 'result' : 'results'} so far: any run puts you on the board.` : 'You have not raced this track yet.');
     fill(panel, ...head,
-      board.top.length ? h('table', 'board', h('thead', '', h('tr', '', ...['#', 'PLAYER', 'RESULT', 'BEHIND', 'SET ON'].map(c => h('th', '', c)))), h('tbody', '', ...rows)) : null,
+      boardTable(board, t.rows),
       hint, note, startRow);
   }
 

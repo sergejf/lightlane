@@ -14,6 +14,7 @@ export interface Mine {
   test: { rows: number; ticks: number } | null; canPublish: boolean; // the maker's own verified run: a quarter of the track opens publishing
   unproven: boolean; // the maker overruled the test drivers: only finishing it opens publishing
   players: number; stars: number | null; votes: number; rank: number | null;
+  finished: number; hard: number[]; // of those players, how many reached the finish; and the votes for easy, medium, hard
   removal: string | null; // when it will be removed if nothing changes: an unused private track, or a public one outside its difficulty's best
 }
 
@@ -25,6 +26,9 @@ export async function mineOf(d: Deps, player: number, id?: number): Promise<Mine
             (select count(*)::int from result o join player p on p.id = o.player where o.track = t.id and o.player <> t.author and not o.hidden and not p.hidden) as players,
             (select round(avg(v.stars), 1)::float8 from vote v join player p on p.id = v.player where v.track = t.id and not p.hidden) as stars,
             (select count(*)::int from vote v join player p on p.id = v.player where v.track = t.id and not p.hidden) as votes,
+            (select count(*)::int from result o join player p on p.id = o.player where o.track = t.id and o.player <> t.author and not o.hidden and not p.hidden and o.rows >= t.rows) as finished,
+            (select array[count(*) filter (where v.hard = 0), count(*) filter (where v.hard = 1), count(*) filter (where v.hard = 2)]::int[]
+             from vote v join player p on p.id = v.player where v.track = t.id and not p.hidden) as hard,
             case when t.hidden then null when t.private and t.touched + $3 * interval '1 month' < now() + interval '30 days' then t.touched + $3 * interval '1 month'
                  when not t.private and t.below_since is not null then t.below_since + $3 * interval '1 month' end as removal
      from track t left join result r on r.track = t.id and r.player = t.author

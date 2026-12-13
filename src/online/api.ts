@@ -7,7 +7,7 @@ export interface Vote { stars: number; hard: number }
 /** One of the player's own tracks (the server's `Mine`). */
 export interface Mine {
   id: number; name: string; tune: 0 | 1 | 2; band: 0 | 1 | 2; rows: number; checkpoints: number; seconds: number; predicted: number;
-  private: boolean; hidden: boolean; test: Result | null; canPublish: boolean; unproven: boolean;
+  private: boolean; hidden: boolean; test: Result | null; canPublish: boolean; unproven: boolean; finished: number; hard: number[];
   players: number; stars: number | null; votes: number; rank: number | null; removal: string | null;
 }
 export interface MyTracks { player: number; places: number; tracks: Mine[] }
