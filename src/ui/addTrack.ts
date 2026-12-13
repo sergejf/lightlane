@@ -146,7 +146,7 @@ export function openAddTrack(root: HTMLElement, api: Api, o: { edit?: Mine; prev
     const a = again();
     checks(overrule === undefined ? 'This file needs fixing' : 'The test drivers could not finish', ticks, h('ul', 'mine-reasons', ...reasons.map(r => h('li', '', r))),
       ...(overrule === undefined ? [a] : [
-        h('p', '', 'They are not always right. If you can finish it, add it anyway: it is taken as hard, and you must finish it yourself before you can publish it.'),
+        h('p', '', 'They are not always right. If you can finish it, add it anyway: it is taken as hard and gets a roomy test clock. Your first finish proves it, sets its real clock, and lets you publish it.'),
         h('div', 'mine-pair even', a, button('namebox-go ghost', () => send(overrule, true), 'ADD IT ANYWAY')),
       ]));
     a.focus();
@@ -169,7 +169,7 @@ export function openAddTrack(root: HTMLElement, api: Api, o: { edit?: Mine; prev
       checks(text === undefined ? 'Saved' : t.unproven ? 'Track added, on your word' : 'Track accepted', ['ok', 'ok', 'ok', t.unproven ? 'bad' : 'ok'], // overruled drivers keep their cross
         h('div', 'mine-verdict', h('span', `mine-badge d${t.band}`, BANDS[t.band]), fact(t.rows.toLocaleString('en'), 'rows'), t.unproven ? null : h('span', '', 'about ', h('b', '', `${t.predicted} s`)),
           t.checkpoints ? fact(t.checkpoints, 'checkpoints') : fact(`${t.seconds} s`, 'on the clock')),
-        h('p', '', t.canPublish ? 'Your test result still stands: it can be published.' : t.unproven ? 'It is in your private tracks. The test drivers could not finish it, so the proof is yours: finish it once and you can publish it.'
+        h('p', '', t.canPublish ? 'Your test result still stands: it can be published.' : t.unproven ? 'It is in your private tracks. The test drivers could not finish it, so the proof is yours: your first finish sets its clock and lets you publish it.'
           : 'It is in your private tracks. Test it: once you reach a quarter of it, you can publish it.'),
         h('div', 'mine-pair', go, button('namebox-go ghost', () => finish(), 'LATER')));
       go.focus();

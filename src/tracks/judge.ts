@@ -42,15 +42,21 @@ function drive(rows: string[], skill: Skill, clock?: { band: 0 | 1 | 2; seconds:
 
 /**
  * `force`: the maker overrules the test drivers (never the map: a road with no way through stays refused). The track is then taken as hard,
- * with no expert's time (expertTicks 0 marks it) and a clock from its length; its maker must finish it before it can be published.
+ * with no expert's time (expertTicks 0 marks it) and a roomy test clock from its length; its maker must finish it before it can be published,
+ * and that finish then stands in for the expert's (see provenSeconds).
  */
 export function judgeTrack(rows: string[], force = false): Verdict {
   const v = judged(rows);
   if (v.ok || v.stage !== 3 || !force) return v;
   return { ok: true, band: 2, expertTicks: 0, predicted: 0, seconds: rows.length > LONG ? Math.round(CHECK_EVERY / pace(D[2])) : Math.ceil(rows.length / FORCED_PACE), checkpoints: checkpointCount(rows.length) };
 }
-/** Rows a second the clock of an overruled track allows: well under what the drivers manage on tracks they finish. */
-const FORCED_PACE = 6;
+/** Rows a second the test clock of an overruled track allows: under a third of what the drivers manage, so its maker has time to learn it. */
+const FORCED_PACE = 3;
+/**
+ * The clock of an overruled track once its maker has finished it: the formula every hard track has, with the maker's first finish
+ * where the expert driver's time would be. (Tracks over 1000 rows keep their checkpoint clock.)
+ */
+export const provenSeconds = (ticks: number): number => Math.ceil(ticks / 120 * allowanceFactor(D[2]));
 
 function judged(rows: string[]): Verdict {
   if (!reachable(uploadDef('', rows, 0, 30).rows).finish) return { ok: false, stage: 2, reasons: ['There is no way from the start to the finish: a gap is too long to jump.'] };

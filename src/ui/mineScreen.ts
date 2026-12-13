@@ -146,7 +146,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     const facts: Child[] = t.private
       ? [h('div', 'note', `${t.unproven ? 'The test drivers could not finish it' : `About ${t.predicted} s for an expert`} · ${t.checkpoints ? `${t.checkpoints} checkpoints` : `${t.seconds} s on the clock`}`),
         h('div', 'note', t.test ? `Your test: ${shown(t.test, t.rows)}${t.canPublish ? ' · ready to publish' : t.unproven ? ' · finish the track to publish' : ' · reach a quarter of the track to publish'}`
-          : t.unproven ? 'Not tested yet. Finish it once: that opens publishing.' : 'Not tested yet. Test it: reaching a quarter of it opens publishing.')]
+          : t.unproven ? 'Not tested yet. Your first finish sets its clock and opens publishing.' : 'Not tested yet. Test it: reaching a quarter of it opens publishing.')]
       : [h('div', 'note', `${starsText(t.stars, t.votes)} · ${t.players} ${t.players === 1 ? 'player' : 'players'}${t.rank ? ` · #${t.rank} in ${BANDS[t.band]}` : ''}`),
         h('div', 'chips', 'One more public place when it has: ', chip(t.players >= EARN.players, `${Math.min(t.players, EARN.players)} of ${EARN.players} players`),
           chip(t.votes >= EARN.votes, `${Math.min(t.votes, EARN.votes)} of ${EARN.votes} votes`), chip(t.votes > 0 && (t.stars ?? 0) >= EARN.stars, `${EARN.stars}★ or more`))];

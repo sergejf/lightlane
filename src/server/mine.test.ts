@@ -3,6 +3,7 @@ import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
 import { createRecorder, encodeReplay } from '../sim/replay';
 import { Refuse } from './app';
 import { placesOf } from './mine';
+import { provenSeconds } from '../tracks/judge';
 import { FLAT, KEY_A, KEY_B, seedKey, seedPlayer, seedResult, seedTrack, testApp, type TestApp } from './testkit';
 
 const GOOD = { ok: true as const, band: 1 as const, seconds: 22, checkpoints: 0, expertTicks: 1200, predicted: 12 };
@@ -280,4 +281,21 @@ test('a file the drivers could not finish is added when its maker overrules them
   await t.db.query('update result set rows = $2 where track = $1', [id, rows.length]);
   expect((await t.call('GET', '/api/mine', { key: KEY_A })).body.tracks[0]).toMatchObject({ canPublish: true });
   expect((await publish(t, id)).status).toBe(200);
+});
+test("the maker's first finish of an overruled track becomes its proof: it sets the clock, once, and opens publishing", async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A);
+  const id = await seedTrack(t.db, me, 'Unproven', { private: true });
+  await t.db.query('update track set expert_ticks = 0, band = 2, shown = 2, seconds = 17 where id = $1', [id]);
+  const figures = async () => (await t.db.query<{ expert_ticks: number; seconds: number }>('select expert_ticks, seconds from track where id = $1', [id]))[0];
+  await race(t, id, KEY_A, 200); // not to the end: proves nothing
+  expect(await figures()).toEqual({ expert_ticks: 0, seconds: 17 });
+  const slow = (await race(t, id, KEY_A, 1500)).body;
+  expect(slow.finished).toBe(true);
+  expect(await figures()).toEqual({ expert_ticks: slow.ticks, seconds: provenSeconds(slow.ticks) });
+  expect((await t.call('GET', '/api/mine', { key: KEY_A })).body.tracks[0]).toMatchObject({ unproven: false, canPublish: true });
+  await t.db.query('update track set seconds = 99 where id = $1', [id]);
+  await t.db.query('delete from result where track = $1', [id]);
+  await race(t, id, KEY_A, 1500); // a later finish leaves the clock alone
+  expect((await figures()).seconds).toBe(99);
 });

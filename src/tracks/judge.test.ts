@@ -1,5 +1,5 @@
 import { EXAMPLE_FILE, parseTrackFile } from '../online/trackFile';
-import { judgeTrack, uploadDef } from './judge';
+import { judgeTrack, provenSeconds, uploadDef } from './judge';
 import { allowanceFactor } from './proof';
 
 const flat = (n: number) => Array<string>(n).fill('.....');
@@ -34,7 +34,11 @@ test('a long track too slow for its own checkpoints is rejected: the expert must
 });
 test("the maker can overrule the test drivers, not the map: the track is taken as hard, with no expert's time and a clock from its length", () => {
   const gaps = Array.from({ length: 10 }, () => [...flat(8), '     ', '     ']).flat().concat(flat(20)); // 10 full gaps, 7 jumps
-  expect(judgeTrack(gaps, true)).toEqual({ ok: true, band: 2, expertTicks: 0, predicted: 0, seconds: Math.ceil(gaps.length / 6), checkpoints: 0 });
+  expect(judgeTrack(gaps, true)).toEqual({ ok: true, band: 2, expertTicks: 0, predicted: 0, seconds: Math.ceil(gaps.length / 3), checkpoints: 0 }); // a second for every three rows: time to learn it
   expect(judgeTrack([...flat(30), ...Array<string>(8).fill('     '), ...flat(30)], true)).toMatchObject({ ok: false, stage: 2 }); // no way at all stays refused
   expect(judgeTrack(flat(60), true)).toEqual(judgeTrack(flat(60))); // a track the drivers finish is judged as ever
+});
+test("an overruled track's clock comes from its maker's first finish, by the formula every hard track has", () => {
+  expect(provenSeconds(3000)).toBe(Math.ceil(3000 / 120 * allowanceFactor(0.83))); // 25 s driven: 36 s on the clock
+  expect(provenSeconds(3000)).toBe(36);
 });

@@ -1,4 +1,5 @@
 import { decodeReplay, maxTicks, SIM_VERSION } from '../sim/replay';
+import { provenSeconds } from '../tracks/judge';
 import { Refuse, type Deps, type Route } from './app';
 import { HOUR } from './limits';
 import { keyOf, needPlayer } from './players';
@@ -40,6 +41,10 @@ export const resultRoutes = (d: Deps): Route[] => {
           throw n >= d.limits.results ? new Refuse(503, 'full', 'RS1') : new Refuse(429, 'slow', 'RS2');
         }
         if (t.private) await d.db.query('update track set touched = now() where id = $1', [t.id]); // a test is use: it is kept another six months
+        // an overruled track's maker has finished it: that first finish is its proof, and sets its clock as the expert's time does for other tracks
+        if (t.private && run.finished && t.expert_ticks === 0) {
+          await d.db.query('update track set expert_ticks = $2, seconds = case when rows > 1000 then seconds else $3 end where id = $1 and private and expert_ticks = 0', [t.id, run.ticks, provenSeconds(run.ticks)]);
+        }
         answer.rank = await rankOf(d.db, t.id, p.id);
         answer.canVote = !t.private && t.author !== p.id && best.rows * 4 >= t.rows; // the same rule the vote route applies
         if (answer.canVote) answer.vote = (await d.db.query<{ stars: number; hard: number }>('select stars, hard from vote where player = $1 and track = $2', [p.id, t.id]))[0] ?? null;
