@@ -4,6 +4,7 @@ import { TUNING } from '../sim/tuning';
 import { createApp, type Deps, type Res } from './app';
 import { createSize, migrate, openLite, type Db } from './db';
 import { createLimiter, LIMITS } from './limits';
+import { routes } from './routes';
 
 export const KEY_A = 'A'.repeat(43), KEY_B = 'B'.repeat(43);
 export interface Call { key?: string; ip?: string; json?: unknown; bytes?: Uint8Array }
@@ -23,7 +24,7 @@ export async function testApp(over: Partial<Deps> = {}): Promise<TestApp> {
     jobs: { run: async job => runReplay(job.def, decodeReplay(job.replay, maxTicks(job.def)), TUNING) },
     ...over,
   };
-  const app = createApp(deps);
+  const app = createApp(deps, routes);
   return {
     db, clock, deps,
     call: (method, path, c = {}) => app({

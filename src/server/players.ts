@@ -1,0 +1,62 @@
+import { createHash } from 'node:crypto';
+import { COUNTRIES } from '../online/countries';
+import { cleanName, isReserved } from '../online/names';
+import { jsonBody, Refuse, type Deps, type Req, type Route } from './app';
+import { DAY } from './limits';
+
+export const KEY = /^[A-Za-z0-9_-]{43}$/; // 32 random bytes in base64url
+export interface Player { id: number; name: string | null; country: string | null; hidden: boolean }
+
+/** The hash of the caller's key, which is all the server ever keeps of it. */
+export function keyOf(req: Req): Buffer {
+  const key = req.headers['x-lightlane-key'];
+  if (!key || !KEY.test(key)) throw new Refuse(401, 'nokey');
+  return createHash('sha256').update(key).digest();
+}
+
+export const findPlayer = async (d: Deps, hash: Buffer): Promise<Player | null> =>
+  (await d.db.query<Player>('select id, name, country, hidden from player where key_hash = $1', [hash]))[0] ?? null;
+
+/** The caller's player, made on first need if the caps allow one more. */
+export async function needPlayer(d: Deps, req: Req): Promise<Player> {
+  const hash = keyOf(req);
+  const known = await findPlayer(d, hash);
+  if (known) return known;
+  if (await d.size() >= 1) throw new Refuse(503, 'full');
+  if (!d.limiter.take(`new:${req.ip}`, d.limits.newPlayersPerAddressDay, DAY)) throw new Refuse(429, 'slow');
+  // one statement, so that players arriving together cannot pass the day's or the total cap between a check and an insert
+  const [made] = await d.db.query<Player>(
+    `with day as (
+       insert into daily (day, what, n) values (current_date, 'players', 1)
+       on conflict (day, what) do update set n = daily.n + 1 where daily.n < $2 returning n)
+     insert into player (key_hash) select $1 from day where (select count(*) from player) < $3
+     on conflict (key_hash) do nothing returning id, name, country, hidden`,
+    [hash, d.limits.newPlayersDay, d.limits.players]);
+  if (made) return made;
+  const raced = await findPlayer(d, hash); // the same key arriving twice at once
+  if (raced) return raced;
+  const [{ n }] = await d.db.query<{ n: number }>('select count(*)::int as n from player');
+  throw n >= d.limits.players ? new Refuse(503, 'full') : new Refuse(429, 'slow');
+}
+
+export const playerRoutes = (d: Deps): Route[] => [
+  ['GET', /^\/api\/me$/, async req => {
+    const p = await findPlayer(d, keyOf(req));
+    return { status: 200, body: { name: p?.name ?? null, country: p?.country ?? null } };
+  }],
+  ['PUT', /^\/api\/me$/, async req => {
+    keyOf(req);
+    const body = jsonBody(req);
+    let name: string | null = null, country: string | null = null;
+    if (body.name !== null) {
+      name = cleanName(body.name, 16);
+      country = typeof body.country === 'string' && COUNTRIES.includes(body.country) ? body.country : null;
+      if (!name || isReserved(name) || !country) throw new Refuse(400, 'bad');
+    }
+    if (await d.size() >= 3) throw new Refuse(503, 'full');
+    const p = await needPlayer(d, req);
+    if (!d.limiter.take(`rename:${p.id}`, d.limits.renamesPlayerDay, DAY)) throw new Refuse(429, 'slow');
+    await d.db.query('update player set name = $2, country = $3 where id = $1', [p.id, name, country]);
+    return { status: 200, body: { name, country } };
+  }],
+];
