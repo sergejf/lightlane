@@ -186,6 +186,20 @@ export const mineRoutes = (d: Deps): Route[] => {
         [Number(id), p.id, name, tune, v.band, file.rows.length, v.expertTicks, file.rows.join('\n'), v.seconds]);
       return answer(p, Number(id));
     }],
+    // the maker has driven it and knows better than the test drivers how hard it is; once public, the players' votes decide
+    ['POST', /^\/api\/mine\/(\d{1,9})\/band$/, async (req, [id]) => {
+      const p = await findPlayer(d, keyOf(req));
+      const { band } = jsonBody(req);
+      if (band !== 0 && band !== 1 && band !== 2) throw new Refuse(400, 'bad');
+      if (!p) throw new Refuse(404, 'notfound');
+      const [t] = await d.db.query<{ tested: boolean }>(
+        `select exists (select 1 from result r where r.track = t.id and r.player = t.author and (r.rows >= t.rows or (t.expert_ticks > 0 and r.rows * 4 >= t.rows))) as tested
+         from track t where t.id = $1 and t.author = $2 and t.private and not t.hidden`, [Number(id), p.id]);
+      if (!t) throw new Refuse(404, 'notfound');
+      if (!t.tested) throw new Refuse(409, 'untested');
+      await d.db.query('update track set band = $3, shown = $3 where id = $1 and author = $2 and private', [Number(id), p.id, band]);
+      return answer(p, Number(id));
+    }],
     ['DELETE', /^\/api\/mine\/(\d{1,9})$/, async (req, [id]) => {
       const p = await findPlayer(d, keyOf(req));
       if (await d.size() >= 3) throw new Refuse(503, 'full', 'ST4');

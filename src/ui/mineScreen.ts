@@ -4,7 +4,7 @@ import { countryFromLanguage } from '../online/countries';
 import { fileName, shown, starsText } from '../online/format';
 import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
 import { TILE_COLOR } from '../render/world';
-import { button, confirmBox, download, openAddTrack, refusalText, TUNE_NAMES, type Box } from './addTrack';
+import { box, button, confirmBox, download, openAddTrack, refusalText, TUNE_NAMES, type Box } from './addTrack';
 import { createBackdrop, type Backdrop } from './backdrop';
 import { askName } from './nameBox';
 import { BANDS, boardTable, day, fill, flag, h, type Child } from './tracksScreen';
@@ -99,6 +99,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
       { label: 'TEST  ▶', cls: 'go', run: () => test(t) },
       { label: t.canPublish ? 'PUBLISH' : '🔒 PUBLISH', cls: 'pub', off: t.canPublish ? undefined : t.unproven ? 'Finish the track first: the test drivers could not.' : 'Test it first: reach a quarter of the track.', run: () => publish(t) },
       { label: '✎ Edit', minor: true, run: () => addTrack(t) },
+      ...(t.canPublish ? [{ label: '◆ Difficulty', minor: true, run: () => rate(t) }] : []), // theirs to say once they have driven it
       dl,
       { label: 'Delete', cls: 'del', minor: true, run: () => remove(t) },
     ];
@@ -252,6 +253,20 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
   function publish(t: Mine) {
     opened(confirmBox(root, `Publish “${t.name}”?`, 'Everyone will be able to race it. A public track cannot be changed or deleted afterwards. Publish only tracks you made yourself.', 'PUBLISH',
       async () => { await api.publish(t.id); note = 'Published. It is now under New this month.'; on.cheer('PUBLISHED'); load(t.id); }, closed));
+  }
+  /** The maker's own word on the difficulty, in place of the test drivers'. */
+  function rate(t: Mine) {
+    const end = () => { b.close(); closed(); };
+    const b = box(root, end, () => picks[(picks.indexOf(document.activeElement as HTMLButtonElement) + 1) % 3].focus()), error = h('p', 'namebox-error');
+    const picks = BANDS.map((name, k) => button(`namebox-go d${k}${k === t.band ? '' : ' ghost'}`, () => {
+      for (const p of picks) p.disabled = true;
+      api.setBand(t.id, k).then(() => { note = `“${t.name}” is now ${name}.`; end(); load(t.id); }, (e: Error) => { for (const p of picks) p.disabled = false; error.textContent = refusalText(e); });
+    }, name));
+    b.body.append(h('h2', '', `How hard is “${t.name}”?`),
+      h('p', '', `It is listed as ${BANDS[t.band]}. You have driven it, so the call is yours. Once it is public, players vote on it too, and enough votes can change it.`),
+      error, h('div', 'mine-pair even three', ...picks));
+    picks[t.band].focus();
+    opened({ close: end });
   }
   function remove(t: Mine) {
     opened(confirmBox(root, `Delete “${t.name}”?`, 'The track and your test result on it are deleted for good. Download it first if you want a copy.', 'DELETE',

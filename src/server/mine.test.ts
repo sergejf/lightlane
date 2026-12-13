@@ -310,3 +310,19 @@ test("a public track tells its maker how players voted on difficulty and how man
   for (const [p, hard] of [[a, 2], [b, 2], [c, 1], [ghost, 0]]) await t.db.query('insert into vote (player, track, stars, hard) values ($1, $2, 4, $3)', [p, id, hard]);
   expect((await t.call('GET', '/api/mine', { key: KEY_A })).body.tracks[0]).toMatchObject({ players: 3, finished: 2, hard: [0, 1, 2] });
 });
+test('the maker can set the difficulty of a private track once they have tested it; nobody else, not before, and not once it is public', async () => {
+  const t = await app();
+  const me = await seedKey(t.db, KEY_A);
+  const id = await seedTrack(t.db, me, 'Rated', { private: true });
+  const set = (band: unknown, key = KEY_A, track = id) => t.call('POST', `/api/mine/${track}/band`, { key, json: { band } });
+  expect(await set(1)).toMatchObject({ status: 409, body: { error: 'untested' } });
+  await seedResult(t.db, me, id, 20, 900); // a quarter of 50 rows is enough, as for publishing
+  expect((await set(3)).status).toBe(400);
+  expect((await set('1')).status).toBe(400);
+  expect((await set(1, KEY_B)).status).toBe(404);
+  expect(await set(1)).toMatchObject({ status: 200, body: { track: { id, band: 1 } } });
+  expect(await t.db.query('select band, shown from track where id = $1', [id])).toEqual([{ band: 1, shown: 1 }]);
+  expect((await publish(t, id)).status).toBe(200);
+  expect((await set(2)).status).toBe(404); // a public track's difficulty belongs to its players' votes
+  expect((await t.call('GET', '/api/tracks/in/1/top/0')).body.tracks.map((r: { id: number }) => r.id)).toContain(id); // listed under the difficulty its maker chose
+});

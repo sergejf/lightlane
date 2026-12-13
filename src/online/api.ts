@@ -69,6 +69,8 @@ export function createApi(fetchFn: typeof fetch, key: () => string) {
     upload: (name: string, tune: number, file: string, force = false) => object('/api/mine', json('POST', { name, tune, file, ...(force ? { force } : {}) })) as Promise<Checked>,
     edit: (id: number, name: string, tune: number, file?: string, force = false) => object(`/api/mine/${id}`, json('PUT', { name, tune, ...(file === undefined ? {} : { file }), ...(force ? { force } : {}) })) as Promise<Checked>,
     async remove(id: number): Promise<void> { await object(`/api/mine/${id}`, { method: 'DELETE' }); },
+    /** The maker's own word on how hard a private track is, once they have tested it. */
+    setBand: async (id: number, band: number) => (await object(`/api/mine/${id}/band`, json('POST', { band }))).track as Mine,
     publish: async (id: number) => (await object(`/api/mine/${id}/publish`, { method: 'POST' })).track as Mine,
     async vote(id: number, stars: number, hard: number): Promise<void> { await object(`/api/tracks/${id}/vote`, json('PUT', { stars, hard })); },
     track: (id: number) => object(`/api/tracks/${id}`) as Promise<TrackLoad>,

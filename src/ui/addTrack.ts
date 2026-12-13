@@ -47,7 +47,7 @@ export const TUNE_NAMES = [['Chase', 'driving'], ['Skyline', 'bright'], ['Vangua
 
 export interface Box { close(): void }
 /** A box over the screen that keeps every key from the game beneath it. Esc calls `esc`. */
-function box(root: HTMLElement, esc: () => void, arrows?: () => void): { veil: HTMLElement; body: HTMLElement; close(): void } {
+export function box(root: HTMLElement, esc: () => void, arrows?: () => void): { veil: HTMLElement; body: HTMLElement; close(): void } {
   const body = h('div', 'namebox-box mine-box'), veil = h('div', 'namebox', body);
   body.style.setProperty('--accent', '#3dff8f');
   const keys = (e: KeyboardEvent) => {

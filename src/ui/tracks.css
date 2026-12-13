@@ -227,3 +227,5 @@ body.reduced .tracks-app { transition: none; }
 .mine .panel .you { user-select: text; overflow-wrap: anywhere; }
 .mine .panel { overflow-x: hidden; }
 .tracks .dare { flex: none; margin: 0 0 10px; padding: 8px 12px; font-weight: 700; color: #03010a; background: #ffd23f; border-radius: 8px; }
+.mine-pair.even.three { grid-template-columns: 1fr 1fr 1fr; }
+.namebox .mine-box .three .d0 { --accent: #3dff8f; } .namebox .mine-box .three .d1 { --accent: #ffd23f; } .namebox .mine-box .three .d2 { --accent: #ff5d7a; }
