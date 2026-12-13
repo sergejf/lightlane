@@ -17,7 +17,6 @@ import { createRecorder, encodeReplay, quantise } from './sim/replay';
 import { parseTrack } from './sim/track';
 import { TUNING } from './sim/tuning';
 import { DT, type Game, type SimEvent, type Track } from './sim/types';
-import { studyTrack } from './tracks/study';
 import { difficultyNow, TRACKS } from './tracks/index';
 import { celebrate } from './ui/celebrate';
 import { createHud } from './ui/hud';
@@ -35,14 +34,13 @@ const storage = (): Storage | null => {
 export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Params): void {
   const T = TUNING;
   const tracks = TRACKS.map(parseTrack);
-  if (params.study) tracks[0] = parseTrack(studyTrack(params.study, params.seed)); // a study session: nothing is saved
   const input = createInput(window);
   const renderer = createRenderer(canvas);
   const audio = createAudio();
   const hud = createHud(ui);
   const screens = createScreens(ui, () => audio.blip('move'));
   const save = loadSave(storage());
-  const persist = () => { if (!params.study) storeSave(storage(), save); };
+  const persist = () => storeSave(storage(), save);
   const key = loadKey(storage(), n => crypto.getRandomValues(new Uint8Array(n)));
   const api = createApi((input, init) => fetch(input, init), () => key);
 
