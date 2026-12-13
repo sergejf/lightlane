@@ -1,4 +1,4 @@
-import { createGame, matchWinner, nextArcade, rulesFor, stepGame } from './game';
+import { createGame, matchWinner, nextArcade, raceResult, rulesFor, stepGame } from './game';
 import { parseTrack } from './track';
 import { go, idle, mk, rep, T } from './testkit';
 import { DT, type Game, type Input, type SimEvent } from './types';
@@ -145,21 +145,32 @@ test('match: a ball that has finished stops in the finish zone instead of rollin
   expect([g.balls[0].speed, g.balls[0].pz]).toEqual([0, g.balls[0].z]);
 });
 
-// ---------- endurance: one fall, deadlines at checkpoints, score is distance ----------
+// ---------- race: a fall costs time, deadlines at checkpoints, the result is distance then time ----------
 const course = (body: string[], checkpoints: { row: number; seconds: number }[], seconds = 10) =>
   parseTrack({ name: 'e', seconds, rows: ['SSSSS', ...body, 'FFFFF'], checkpoints });
-test('endurance: the first fall ends the run', () => {
-  const g = createGame('endurance', course([...rep('.....', 10), ...rep('     ', 8), ...rep('.....', 10)], []), 0, 1);
-  const ev = play(g, [go], x => x.phase !== 'ready' && x.phase !== 'running');
-  expect([g.phase, count(ev, 'fall'), count(ev, 'respawn')]).toEqual(['over', 1, 0]);
+test('race: a fall costs time but does not end the run', () => {
+  const g = createGame('race', course([...rep('.....', 10), ...rep('     ', 8), ...rep('.....', 10)], []), 0, 1);
+  const ev = play(g, [go], x => x.events.some(e => e.type === 'respawn'));
+  expect([g.phase, count(ev, 'fall'), count(ev, 'respawn')]).toEqual(['running', 1, 1]);
 });
-test('endurance: the score is the distance in rows from the start', () => {
-  const g = createGame('endurance', course(rep('.....', 60), []), 0, 1);
+test('race: the result is the farthest row and the tick it was first reached', () => {
+  const g = createGame('race', course(rep('.....', 60), []), 0, 1);
+  play(g, [go], x => x.phase !== 'ready' && x.phase !== 'running');
+  expect(raceResult(g)).toEqual({ rows: 60, ticks: Math.round(g.balls[0].finishTime! * 120), finished: true });
+});
+test('race: a run that times out keeps the rows it reached and when', () => {
+  const g = createGame('race', course(rep('.....', 300), [], 2), 0, 1);
+  play(g, [go], x => x.phase !== 'ready' && x.phase !== 'running');
+  const r = raceResult(g);
+  expect([r.finished, r.rows > 5, r.ticks > 0 && r.ticks <= 240]).toEqual([false, true, true]);
+});
+test('race: the score is the distance in rows from the start', () => {
+  const g = createGame('race', course(rep('.....', 60), []), 0, 1);
   play(g, [go], x => x.balls[0].z >= 31);
   expect(g.score).toBe(30);
 });
-test('endurance: a checkpoint adds its seconds and two jumps, and says so', () => {
-  const g = createGame('endurance', course(rep('.....', 80), [{ row: 21, seconds: 6 }]), 0, 1);
+test('race: a checkpoint adds its seconds and two jumps, and says so', () => {
+  const g = createGame('race', course(rep('.....', 80), [{ row: 21, seconds: 6 }]), 0, 1);
   expect([g.clock, g.balls[0].jumpsLeft]).toEqual([10, 7]);
   play(g, [go], x => x.balls[0].z >= 20.9);
   const before = g.clock;
@@ -168,20 +179,20 @@ test('endurance: a checkpoint adds its seconds and two jumps, and says so', () =
   expect(g.clock).toBeGreaterThan(before + 5.5);
   expect(g.balls[0].jumpsLeft).toBe(9);
 });
-test('endurance: the clock never holds more than 40 seconds and jumps never more than 9', () => {
-  const g = createGame('endurance', course(rep('.....', 80), [{ row: 11, seconds: 30 }, { row: 21, seconds: 30 }]), 0, 1);
+test('race: the clock never holds more than 40 seconds and jumps never more than 9', () => {
+  const g = createGame('race', course(rep('.....', 80), [{ row: 11, seconds: 30 }, { row: 21, seconds: 30 }]), 0, 1);
   play(g, [go], x => x.balls[0].z >= 22);
   expect(g.clock).toBeLessThanOrEqual(40);
   expect(g.clock).toBeGreaterThan(38);
   expect(g.balls[0].jumpsLeft).toBe(9);
 });
-test('endurance: missing a deadline ends the run', () => {
-  const g = createGame('endurance', course(rep('.....', 300), [], 2), 0, 1);
+test('race: missing a deadline ends the run', () => {
+  const g = createGame('race', course(rep('.....', 300), [], 2), 0, 1);
   const ev = play(g, [idle], x => x.phase !== 'ready' && x.phase !== 'running');
   expect([g.phase, count(ev, 'timeout')]).toEqual(['over', 1]);
 });
-test('endurance: reaching the end finishes the run', () => {
-  const g = createGame('endurance', course(rep('.....', 30), []), 0, 1);
+test('race: reaching the end finishes the run', () => {
+  const g = createGame('race', course(rep('.....', 30), []), 0, 1);
   play(g, [go], x => x.phase !== 'ready' && x.phase !== 'running');
   expect([g.phase, g.score]).toEqual(['finished', 30]);
 });

@@ -18,7 +18,7 @@ test('an unknown mode is ignored', () => {
 test('flags are off unless set to 1', () => {
   expect(parseParams('?autopilot=0&fps=no', 12)).toMatchObject({ autopilot: false, fps: false });
 });
-test('endurance can be started from the URL', () => { expect(parseParams('?mode=endurance', 12).mode).toBe('endurance'); });
+test('endurance can be started from the URL', () => { expect(parseParams('?mode=race', 12).mode).toBe('race'); });
 test('study: a stretch factor from 1 to 8 and a seed; anything else is off', () => {
   expect(parseParams('?study=4&seed=7', 12)).toMatchObject({ study: 4, seed: 7 });
   expect(parseParams('?study=1', 12)).toMatchObject({ study: 1, seed: 1 });

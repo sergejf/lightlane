@@ -11,7 +11,7 @@ export interface Params {
   seed: number; // which study track
 }
 
-const MODES: Mode[] = ['arcade', 'practice', 'match', 'endurance'];
+const MODES: Mode[] = ['arcade', 'practice', 'match', 'race'];
 
 export function parseParams(search: string, trackCount: number): Params {
   const q = new URLSearchParams(search);

@@ -1,8 +1,8 @@
 import { generateTrack } from '../gen/generate';
 import type { TrackDef } from '../sim/types';
 
-// Endurance: one long fixed track that goes from low to high difficulty. One fall ends the run,
-// and each checkpoint is a deadline, so nobody can crawl to the end.
+// Endurance: one long fixed track that goes from low to high difficulty. Each checkpoint
+// is a deadline, so nobody can crawl to the end.
 export const ENDURANCE_ROWS = 6000;
 export const CHECK_EVERY = 250;
 /** Low for the first quarter, rising to the top level at three quarters of the way, then staying there. */

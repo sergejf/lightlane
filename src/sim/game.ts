@@ -6,12 +6,12 @@ import { DT, type Game, type Input, type Mode, type Rules, type Track } from './
 const IDLE: Input = { throttle: 0, steer: 0, jump: false };
 
 export function rulesFor(mode: Mode): Rules {
-  return mode === 'arcade' || mode === 'endurance'
+  return mode === 'arcade' || mode === 'race'
     ? { limitedJumps: true, warp: true, countdown: true, limit: 0 }
     : { limitedJumps: false, warp: true, countdown: false, limit: 99 };
 }
 
-/** Endurance: the most time the clock can hold, so a fast start cannot buy a slow finish. */
+/** The most time the clock can hold, so a fast start cannot buy a slow finish. */
 const MAX_CLOCK = 40;
 
 export interface Carry { clock: number; jumps: number; score: number }
@@ -27,7 +27,7 @@ export function createGame(mode: Mode, track: Track, trackIndex: number, ballCou
     score: carry?.score ?? 0,
     maxRow: track.startZ - 1,
     nextCheck: 0,
-    elapsed: 0,
+    elapsed: 0, ticks: 0, reachedAt: 0,
     phase: 'ready',
     events: [],
   };
@@ -48,22 +48,24 @@ export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
 
   if (g.balls.length > 1) collideBalls(g.balls, T, g.events);
 
-  if (g.mode === 'endurance') {
-    // one life, and the distance from the start is the score
+  if (g.mode === 'race') {
     const b = g.balls[0];
-    g.score = Math.max(g.score, Math.min(Math.floor(b.z), track.finishZ) - track.startZ);
     for (let c = track.checkpoints[g.nextCheck]; c && b.z >= c.row; c = track.checkpoints[++g.nextCheck]) {
       g.clock = Math.min(MAX_CLOCK, g.clock + c.seconds);
       b.jumpsLeft = Math.min(9, b.jumpsLeft + 2);
       g.events.push({ type: 'checkpoint', ball: 0 });
     }
-    if (g.events.some(e => e.type === 'fall' && e.ball === 0)) { g.phase = 'over'; return; }
   }
 
   if (g.phase === 'ready' && g.balls.some(b => b.z >= track.startZ)) g.phase = 'running';
   if (g.phase !== 'running') return;
 
   g.elapsed += DT;
+  g.ticks++;
+  if (g.mode === 'race') { // the score is the distance in rows from the start
+    const rows = Math.min(Math.floor(g.balls[0].z), track.finishZ) - track.startZ;
+    if (rows > g.score) { g.score = rows; g.reachedAt = g.ticks; }
+  }
   if (rules.countdown) {
     const before = Math.ceil(g.clock);
     g.clock -= DT;
@@ -101,6 +103,10 @@ export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
     for (const b of g.balls) b.finishTime ??= rules.limit;
   }
 }
+
+/** A race's result: rows from the start, and the tick that row was first reached. More rows wins, then fewer ticks. */
+export const raceResult = (g: Game): { rows: number; ticks: number; finished: boolean } =>
+  ({ rows: g.score, ticks: g.reachedAt, finished: g.phase === 'finished' });
 
 /** The next arcade track, carrying leftover time, unused jumps and the score. Null after the last. */
 export function nextArcade(g: Game, tracks: Track[]): Game | null {

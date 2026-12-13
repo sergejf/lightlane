@@ -1,6 +1,6 @@
 export const DT = 1 / 120;
 export type Tile = 'normal' | 'fast' | 'slow' | 'jump' | 'reverse' | 'throw' | 'warp' | 'hole' | 'start' | 'finish';
-/** A deadline gate: reaching `row` adds `seconds` to the clock (endurance). */
+/** A deadline gate: reaching `row` adds `seconds` to the clock. */
 export interface Checkpoint { row: number; seconds: number }
 export interface TrackDef { name: string; seconds: number; rows: string[]; hints?: { row: number; text: string }[]; checkpoints?: Checkpoint[] }
 export interface Track {
@@ -12,7 +12,7 @@ export interface Track {
   tileAt(x: number, z: number): Tile; // x outside 0..5 -> 'hole'; z < 0 -> 'start'; z >= length -> 'finish'
 }
 export interface Input { throttle: number; steer: number; jump: boolean } // -1..1, -1..1, held
-export type Mode = 'arcade' | 'practice' | 'match' | 'endurance';
+export type Mode = 'arcade' | 'practice' | 'match' | 'race';
 export interface Rules { limitedJumps: boolean; warp: boolean; countdown: boolean; limit: number }
 export interface Ball {
   x: number; y: number; z: number; px: number; py: number; pz: number; // p* = previous tick, for interpolation
@@ -32,6 +32,8 @@ export interface Game {
   clock: number; score: number; maxRow: number;
   nextCheck: number; // index of the next checkpoint to reach
   elapsed: number; // seconds since the clock started
+  ticks: number; // whole ticks since the clock started
+  reachedAt: number; // race: the value of `ticks` when `score` last rose
   phase: 'ready' | 'running' | 'finished' | 'over';
   events: SimEvent[]; // events of the last tick only
 }

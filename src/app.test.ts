@@ -72,9 +72,9 @@ test('a phase report while paused is ignored', () => {
   const paused = run(initialApp(), { type: 'arcade' }, { type: 'pause' });
   expect(transition(paused, done())).toEqual(paused);
 });
-test('endurance: title, play, and either ending leads back to the title', () => {
-  const s = run(initialApp(), { type: 'endurance' });
-  expect([s.screen, s.mode]).toEqual(['playing', 'endurance']);
+test('race: title, play, and either ending leads back to the title', () => {
+  const s = run(initialApp(), { type: 'race' });
+  expect([s.screen, s.mode]).toEqual(['playing', 'race']);
   expect(run(s, over).screen).toBe('runOver');
   expect(run(s, done()).screen).toBe('win');
   expect(run(s, over, go).screen).toBe('title');

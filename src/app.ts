@@ -2,7 +2,7 @@ import type { Game, Mode } from './sim/types';
 
 export type Screen = 'title' | 'select' | 'matchPick' | 'playing' | 'paused' | 'trackDone' | 'runOver' | 'win' | 'matchResult';
 export type Action =
-  | { type: 'arcade' } | { type: 'practice' } | { type: 'match' } | { type: 'endurance' }
+  | { type: 'arcade' } | { type: 'practice' } | { type: 'match' } | { type: 'race' }
   | { type: 'pick'; track: number }
   | { type: 'pause' } | { type: 'resume' } | { type: 'quit' }
   | { type: 'phase'; phase: Game['phase']; last: boolean } // the sim reports the track ended; last = it was the final arcade track
@@ -23,7 +23,7 @@ export function transition(s: AppState, a: Action): AppState {
   switch (s.screen) {
     case 'title':
       if (a.type === 'arcade') return { ...initialApp(), screen: 'playing' };
-      if (a.type === 'endurance') return { ...initialApp(), screen: 'playing', mode: 'endurance' };
+      if (a.type === 'race') return { ...initialApp(), screen: 'playing', mode: 'race' };
       if (a.type === 'practice') return { ...initialApp(), screen: 'select', mode: 'practice' };
       if (a.type === 'match') return { ...initialApp(), screen: 'matchPick', mode: 'match' };
       return s;
@@ -39,8 +39,8 @@ export function transition(s: AppState, a: Action): AppState {
     case 'playing':
       if (a.type === 'pause') return { ...s, screen: 'paused' };
       if (a.type !== 'phase') return s;
-      const run = s.mode === 'arcade' || s.mode === 'endurance'; // a run ends for good; a practice or match track just ends
-      if (a.phase === 'finished') return { ...s, screen: s.mode === 'endurance' || (s.mode === 'arcade' && a.last) ? 'win' : 'trackDone' };
+      const run = s.mode === 'arcade' || s.mode === 'race'; // a run ends for good; a practice or match track just ends
+      if (a.phase === 'finished') return { ...s, screen: s.mode === 'race' || (s.mode === 'arcade' && a.last) ? 'win' : 'trackDone' };
       if (a.phase === 'over') return { ...s, screen: run ? 'runOver' : 'trackDone' };
       return s;
     case 'paused':
