@@ -15,7 +15,7 @@ export interface GameAudio {
   setMusic(on: boolean): void;
   setMuted(on: boolean): void;
   setVolume(v: number): void;
-  blip(kind: 'move' | 'confirm' | 'record'): void;
+  blip(kind: 'move' | 'confirm' | 'best' | 'top10' | 'record'): void;
 }
 
 export function createAudio(): GameAudio {
@@ -135,6 +135,8 @@ export function createAudio(): GameAudio {
       if (!live) return;
       if (kind === 'move') live.sfx.tone({ f0: 660, dur: 0.04, vol: 0.15 });
       else if (kind === 'confirm') live.sfx.tone({ type: 'triangle', f0: 660, f1: 990, dur: 0.09, vol: 0.2 });
+      else if (kind === 'best') fanfare(live.sfx, [72, 76, 79]);
+      else if (kind === 'top10') fanfare(live.sfx, [72, 76, 79, 84, 88]);
       else fanfare(live.sfx, [72, 76, 79, 84, 79, 84, 88, 91]);
     },
   };

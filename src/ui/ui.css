@@ -49,3 +49,31 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #03010a; col
 
 body.reduced .screen.in, body.reduced .hud-hint { transition: none; }
 @media (prefers-reduced-motion: reduce) { .screen.in, .hud-hint { transition: none; } }
+
+/* after a posted result: banners and fireworks */
+.celebrate { position: absolute; inset: 0; display: grid; place-items: start center; padding-top: 9vh; pointer-events: none !important; z-index: 5; }
+.celebrate canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.celebrate b { position: relative; font: 900 clamp(34px, 7vw, 96px) Orbitron, system-ui, sans-serif; letter-spacing: 0.1em; background: linear-gradient(#fff 15%, #ffd23f 45%, #ff2d95 80%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 18px #ff2d95) drop-shadow(0 0 4px #fff); animation: celebrate-in 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) backwards, celebrate-beat 0.5s 0.45s ease-in-out infinite alternate; }
+.celebrate.top10 b { background-image: linear-gradient(#fff 15%, #2ff3ff 50%, #5b46c9 90%); filter: drop-shadow(0 0 16px #2ff3ff); font-size: clamp(30px, 6vw, 80px); }
+.celebrate.best b { background-image: linear-gradient(#fff 20%, #3dff8f 70%); filter: drop-shadow(0 0 12px #3dff8f); font-size: clamp(22px, 4vw, 48px); animation: celebrate-in 0.3s backwards; }
+.celebrate.record::before { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; animation: celebrate-flash 0.5s; }
+.celebrate.still b, .celebrate.still::before { animation: none; }
+@keyframes celebrate-in { from { transform: scale(3); opacity: 0; } }
+@keyframes celebrate-beat { to { transform: scale(1.06); } }
+@keyframes celebrate-flash { from { opacity: 0.55; } }
+
+/* the nickname box */
+.namebox { position: absolute; inset: 0; display: grid; place-items: center; background: #03010acc; z-index: 6; font-family: Orbitron, system-ui, sans-serif; letter-spacing: 0.04em; }
+.namebox-box { width: min(520px, 92vw); display: flex; flex-direction: column; gap: 12px; padding: 22px 26px; background: #0b0620f2; border: 2px solid #2ff3ff; border-radius: 14px; box-shadow: 0 0 50px #2ff3ff66; }
+.namebox h2 { margin: 0; font-size: 26px; color: #fff; text-shadow: 0 0 14px #2ff3ff; }
+.namebox p { margin: 0; color: #d6d6ee; font-size: 15px; }
+.namebox label { display: grid; gap: 4px; font-size: 12px; letter-spacing: 0.16em; color: #c4bee8; }
+.namebox-row { display: flex; align-items: center; gap: 10px; }
+.namebox-row .fi { font-size: 26px; border-radius: 3px; box-shadow: 0 0 0 1px #ffffff33; flex: none; }
+.namebox input, .namebox select { flex: 1; min-width: 0; font: 600 18px Orbitron, system-ui, sans-serif; padding: 10px 12px; color: #fff; background: #150b33; border: 2px solid #5b46c9; border-radius: 8px; }
+.namebox input:focus, .namebox select:focus { outline: none; border-color: #2ff3ff; box-shadow: 0 0 16px #2ff3ff99; }
+.namebox-error { min-height: 1.4em; color: #ff8fa0 !important; }
+.namebox-go { font: 900 17px Orbitron, system-ui, sans-serif; letter-spacing: 0.1em; padding: 12px; color: #03010a; background: #2ff3ff; border: 2px solid #2ff3ff; border-radius: 8px; cursor: pointer; box-shadow: 0 0 24px #2ff3ff; }
+.namebox-go:disabled { opacity: 0.5; }
+.namebox-no { font: 600 14px Orbitron, system-ui, sans-serif; padding: 8px; color: #c4bee8; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.namebox button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

@@ -8,3 +8,13 @@ export const COUNTRIES: readonly string[] = [
   'sj sk sl sm sn so sr ss st sv sx sy sz tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug um us uy uz va vc ve vg vi',
   'vn vu wf ws ye yt za zm zw',
 ].join(' ').split(' ');
+
+/** The country a browser's language setting suggests ('fr-CA' is Canada, plain 'pt' is Portugal's likeliest: Brazil), or null. Only a starting point for the list. */
+export function countryFromLanguage(language: string): string | null {
+  try {
+    const region = new Intl.Locale(language).maximize().region?.toLowerCase();
+    return region && COUNTRIES.includes(region) ? region : null;
+  } catch {
+    return null;
+  }
+}

@@ -10,11 +10,11 @@ import { routes } from './routes';
 const url = process.env.DATABASE_URL;
 if (!url) mkdirSync('.data', { recursive: true });
 const raw = url ? openPg(url) : await openLite('.data/pg'); // no DATABASE_URL: the laptop, with Postgres inside this process
-let migrated = false;
+let setup: Promise<void> | null = null; // one shared attempt: two first requests at once must not both set the tables up
 // the database may be down when the server starts: keep serving, and set the tables up on the first request that gets through
 const db: Db = {
   async query(sql, params) {
-    if (!migrated) { await migrate(raw); migrated = true; }
+    await (setup ??= migrate(raw).catch(e => { setup = null; throw e; }));
     return raw.query(sql, params);
   },
 };

@@ -6,6 +6,7 @@ import { createRenderer } from './render/renderer';
 import type { Params } from './params';
 import { createApi, type Posted, type Result, type TrackLoad } from './online/api';
 import { better, shown } from './online/format';
+import { countryFromLanguage } from './online/countries';
 import { createGhost, type Ghost } from './online/ghost';
 import { loadKey } from './online/identity';
 import { loadSave, nextOpponent, storeSave } from './save';
@@ -17,7 +18,9 @@ import { TUNING } from './sim/tuning';
 import { DT, type Game, type SimEvent, type Track } from './sim/types';
 import { studyTrack } from './tracks/study';
 import { difficultyNow, TRACKS } from './tracks/index';
+import { celebrate } from './ui/celebrate';
 import { createHud } from './ui/hud';
+import { askName } from './ui/nameBox';
 import { createScreens, type ScreenView } from './ui/screens';
 import { createTracksScreen } from './ui/tracksScreen';
 import { mountTuningPanel } from './ui/tuningPanel';
@@ -160,6 +163,12 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       r.posted = posted;
       if (posted.improved) r.best = { rows: posted.rows, ticks: posted.ticks };
       r.status = posted.rank ? (posted.improved ? `Rank ${posted.rank}` : `Your best stays at rank ${posted.rank}`) : '';
+      const kind = posted.record ? 'record' : posted.top10 ? 'top10' : posted.improved ? 'best' : null;
+      if (kind && race === r) { celebrate(ui, kind, reducedNow()); audio.blip(kind); }
+      // a top 10 deserves a name on it: ask, unless they already have one; declining leaves them Anonymous until the next top 10
+      if (posted.top10 && !posted.named) setTimeout(() => { // after the banner has had its moment; not if they already raced on
+        if (race === r && r.posted === posted && state.screen === 'raceDone') void askName(ui, countryFromLanguage(navigator.language), (name, country) => api.setMe(name, country));
+      }, 2400);
     }, (e: Error) => {
       r.status = e.message === 'busy' || e.message === 'slow' ? 'The server is busy: your result was not posted.'
         : e.message === 'full' ? 'The leaderboards are full for now: your result was not posted.'

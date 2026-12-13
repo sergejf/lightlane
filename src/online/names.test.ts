@@ -14,3 +14,8 @@ test('every country code has a flag file', () => {
   expect(COUNTRIES.filter(c => !existsSync(`node_modules/flag-icons/flags/4x3/${c}.svg`))).toEqual([]);
   expect(existsSync('node_modules/flag-icons/flags/4x3/un.svg')).toBe(true); // shown for players without a country
 });
+
+import { countryFromLanguage } from './countries';
+test.each([['fr-CA', 'ca'], ['en', 'us'], ['pt-BR', 'br'], ['ja', 'jp'], ['xx-ZZ', null], ['', null], ['not a language tag!', null]])('a browser set to %j suggests country %j', (language, want) => {
+  expect(countryFromLanguage(language)).toBe(want);
+});
