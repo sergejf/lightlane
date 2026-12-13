@@ -318,7 +318,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       case 'matchPick': return null; // the match screen draws itself
       case 'paused': return {
         title: 'PAUSED',
-        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode !== 'race' ? 'Quit to title' : state.testing ? 'Back to My tracks' : 'Back to the tracks', onPress: () => dispatch({ type: 'quit' }) }],
+        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode !== 'race' ? 'Back to the title' : state.testing ? 'Back to My tracks' : 'Back to the tracks', onPress: () => dispatch({ type: 'quit' }) }],
       };
       case 'trackDone': {
         if (game.mode === 'arcade') return {
