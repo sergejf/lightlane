@@ -61,3 +61,15 @@ players of three skill levels drive every track to prove it is playable at its l
 
 On WSL2 with the project on a Windows drive, the dev server polls for file
 changes (see `vite.config.ts`).
+
+## Online play on the laptop
+
+Race needs the server. In two terminals:
+
+```bash
+npm run server   # builds and starts the API on port 8787, with a Postgres inside the process (data in .data/pg)
+npm run dev      # the game on port 5173; it passes /api to the server
+```
+
+`npm run build && npm run server` serves the built game itself on http://localhost:8787.
+Set `DATABASE_URL` to use a real Postgres instead. Delete `.data` to start with an empty database.
