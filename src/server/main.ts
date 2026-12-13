@@ -5,6 +5,7 @@ import { createSize, migrate, openLite, openPg, type Db } from './db';
 import { serve } from './http';
 import { createJobs } from './jobs';
 import { createLimiter, LIMITS } from './limits';
+import { cleanup } from './cleanup';
 import { routes } from './routes';
 
 const url = process.env.DATABASE_URL;
@@ -21,6 +22,9 @@ const db: Db = {
 const now = () => Date.now();
 const limiter = createLimiter(now);
 const deps: Deps = { db, now, limiter, limits: LIMITS, size: createSize(db, now), jobs: createJobs(() => new Worker(new URL('./worker.js', import.meta.url), { resourceLimits: { maxOldGenerationSizeMb: 64 } })) };
+const tidy = () => { cleanup(db).catch(() => {}); }; // a database that is down today is tidied tomorrow
+tidy();
+setInterval(tidy, 24 * 60 * 60 * 1000).unref();
 const port = Number(process.env.PORT) || 8787;
 serve(createApp(deps, routes), 'dist', limiter, LIMITS, !!process.env.FLY_APP_NAME).listen(port, () => console.log(`Lightlane server on port ${port}, database: ${url ? 'Postgres' : 'embedded (.data/pg)'}`));
 db.query('select 1').catch(e => console.error('database not ready:', (e as Error).message));

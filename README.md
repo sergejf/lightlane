@@ -18,7 +18,7 @@ Tile colours change what the ball does. Solo, or against a computer opponent.
 | Steer | Left / Right or A / D | Left stick |
 | Jump (hold for higher) | Space | A |
 | Pause | Esc | Start |
-| Restart the track (practice) | R | |
+| Restart the track (race) | R | |
 | Mute / music on-off | M / N | |
 
 ## Tiles
@@ -30,10 +30,11 @@ hit purple. A gap is a hole: you fall, and come back a few rows behind it.
 
 ## Modes and tracks
 
-- **Arcade**: the twelve tracks in order against the clock; leftover time and jumps carry over.
-- **Endurance**: one very long track that goes from easy to hard. One fall ends the run, and each
-  checkpoint is a deadline. Your score is how far you got.
-- **Practice** and **Match** (against the computer) on tracks you have reached in arcade.
+- **Race**: the online tracks, in three difficulties, each with its top 10. A fall costs time, not
+  the run; long tracks top the clock up at checkpoints. Your result is the time to the finish, or
+  how far you got. You can race the record holder's ghost. Needs the server (see below).
+- **Match against the computer**: three tracks of your choice, side by side.
+- **Tutorial**: the twelve tracks in order against the clock, offline.
 
 Every track is generated from a seed by the rules in `src/gen/` (4 low, 4 medium, 4 high, plus
 Endurance). `npm test` checks each track against the rules; `npm run test:tracks` has computer
@@ -43,7 +44,8 @@ players of three skill levels drive every track to prove it is playable at its l
 
 - `?tune=1` live sliders for the ball's feel; "Copy values" gives the numbers
   for `src/sim/tuning.ts`.
-- `?mode=arcade|practice|match&track=N` start straight on track N; `?mode=endurance`.
+- `?mode=arcade|match&track=N` start straight on track N; `?mode=race&t=ID` races online track ID,
+  and `?t=ID` opens the online tracks on it.
 - `?autopilot=1` the computer steers your ball.
 - `?fps=1` frame times.
 
