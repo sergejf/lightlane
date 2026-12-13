@@ -136,3 +136,14 @@ body.reduced .screen-beat.on i { animation: none; }
   .screen-buttons button, .screen.big .screen-buttons button:first-child { padding: 6px 18px; font-size: 16px; }
   .screen-chips button { padding: 5px 10px; min-width: 130px; }
 }
+
+/* the two questions after a race */
+.votebox { position: absolute; left: 50%; bottom: 4vh; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; padding: 10px 16px; font: 600 14px Orbitron, system-ui, sans-serif; color: #c4bee8; background: #07030fe6; border: 1px solid #ffd23f88; border-radius: 12px; z-index: 4; pointer-events: auto; }
+.votebox b { color: #fff; letter-spacing: 0.08em; }
+.votebox-row { display: flex; gap: 4px; }
+.votebox button { font: 700 13px Orbitron, system-ui, sans-serif; padding: 6px 10px; color: #c4bee8; background: #150b33; border: 1px solid #5b46c9; border-radius: 6px; cursor: pointer; }
+.votebox-row:nth-of-type(2) button { font-size: 20px; padding: 2px 5px; color: #ffd23f; background: none; border-color: transparent; }
+.votebox button.on { color: #03010a; background: #ffd23f; border-color: #ffd23f; }
+.votebox-row:nth-of-type(2) button.on { color: #ffd23f; background: none; border-color: transparent; text-shadow: 0 0 10px #ffd23f; }
+.votebox button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.votebox-status { min-width: 9em; color: #3dff8f; }

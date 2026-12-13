@@ -24,6 +24,7 @@ import { askName } from './ui/nameBox';
 import { createScreens, type ScreenView } from './ui/screens';
 import { createMatchScreen } from './ui/matchScreen';
 import { createMineScreen } from './ui/mineScreen';
+import { voteBox } from './ui/voteBox';
 import { createTracksScreen } from './ui/tracksScreen';
 import { mountTuningPanel } from './ui/tuningPanel';
 
@@ -54,6 +55,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     mine: Result | null; posted: Posted | null; status: string; // after the run: its result, the server's answer, and the line that says how posting went
   }
   let race: Race | null = null;
+  let voting: { close(): void } | null = null; // the two questions under a race result
   const reducedNow = () => save.reducedMotion ?? motion.matches;
   const tracksScreen = createTracksScreen(ui, api, {
     prepare: (t, ghost, best) => prepareRace(t.id, ghost, best),
@@ -156,6 +158,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     hud.show(playing || state.screen === 'paused');
     screens.show(viewFor());
     if (state.screen === 'matchPick') matchScreen.open(); else matchScreen.close();
+    if (state.screen !== 'raceDone') { voting?.close(); voting = null; }
     if (state.screen === 'mine') mineScreen.open(); else mineScreen.close();
     if (state.screen === 'online') tracksScreen.open(race?.load.id ?? (params.t || undefined)); else tracksScreen.close();
   }
@@ -199,9 +202,13 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       const kind = posted.record ? 'record' : posted.top10 ? 'top10' : posted.improved ? 'best' : null;
       if (kind && race === r) { celebrate(ui, kind, reducedNow()); audio.blip(kind); }
       // a top 10 deserves a name on it: ask, unless they already have one; declining leaves them Anonymous until the next top 10
-      if (posted.top10 && !posted.named) setTimeout(() => { // after the banner has had its moment; not if they already raced on
-        if (race === r && r.posted === posted && state.screen === 'raceDone') void askName(ui, countryFromLanguage(navigator.language), (name, country) => api.setMe(name, country));
+      // then, if they drove enough of it to judge: how hard, how good. After the banner and the name box have had their moment; not if they already raced on.
+      const still = () => race === r && r.posted === posted && state.screen === 'raceDone';
+      const ask = () => { if (posted.canVote && still()) { voting?.close(); voting = voteBox(ui, posted.vote, (stars, hard) => api.vote(r.load.id, stars, hard)); } };
+      if (posted.top10 && !posted.named) setTimeout(() => {
+        if (still()) void askName(ui, countryFromLanguage(navigator.language), (name, country) => api.setMe(name, country)).then(ask);
       }, 2400);
+      else setTimeout(ask, kind ? 2400 : 0);
     }, (e: Error) => {
       r.status = e.message === 'busy' || e.message === 'slow' ? 'The server is busy: your result was not posted.'
         : e.message === 'full' ? 'The leaderboards are full for now: your result was not posted.'
