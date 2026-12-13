@@ -105,3 +105,34 @@ body.reduced .hud-jumps, body.reduced .hud-jumps.none .hud-label { animation: no
 .hud-pip.on { background: currentColor; opacity: 1; box-shadow: 0 0 8px currentColor; }
 @media (max-width: 860px), (max-height: 520px) { .hud-dash { transform: scale(0.7); } .hud-hint { bottom: 30%; } }
 @media (max-width: 560px) { .hud-dash { transform: scale(0.48); } }
+
+/* the title menu: a tagline that reads, key caps, buttons that say where they lead, settings as chips */
+.screen.big p { font-size: clamp(16px, 2vw, 24px); font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #fff; text-shadow: 0 0 10px #2ff3ff, 0 0 2px #03010a; }
+.screen-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 6px; padding: 8px 18px; font-size: 15px; color: #e8e8f0; background: #07030fcc; border: 1px solid #2ff3ff55; border-radius: 999px; }
+.screen-keys span { display: inline-flex; align-items: center; gap: 5px; }
+.screen-keys kbd { min-width: 22px; padding: 3px 7px; font: 700 14px Orbitron, system-ui, sans-serif; text-align: center; color: #03010a; background: #2ff3ff; border-radius: 5px; box-shadow: 0 2px 0 #1a8f99, 0 0 10px #2ff3ff88; }
+.screen button small { display: block; margin-top: 3px; font-size: 12px; font-weight: 500; letter-spacing: 0.04em; color: #c4bee8; }
+.screen.big .screen-buttons button:first-child { font-size: 22px; color: #03010a; background: #2ff3ff; border-color: #2ff3ff; box-shadow: 0 0 24px #2ff3ffaa; }
+.screen.big .screen-buttons button:first-child small { color: #0b3a40; font-weight: 700; }
+.screen.big .screen-buttons button:first-child:focus-visible { color: #03010a; box-shadow: 0 0 0 4px #fff, 0 0 30px #2ff3ff; }
+.screen-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; max-width: 760px; }
+.screen-chips:empty, .screen-buttons:empty { display: none; }
+.screen-chips button { min-width: 150px; padding: 8px 14px; font-size: 14px; background: #07030fcc; }
+.screen-beat, .screen-meter { display: inline-flex; align-items: flex-end; gap: 3px; height: 14px; margin-left: 9px; vertical-align: -1px; }
+.screen-beat i, .screen-meter i { width: 4px; background: #2ff3ff; border-radius: 1px; }
+.screen-beat i { height: 3px; opacity: 0.45; }
+.screen-beat.on i { opacity: 1; height: 14px; transform-origin: bottom; animation: screen-beat 0.6s ease-in-out infinite alternate; box-shadow: 0 0 6px #2ff3ff; }
+.screen-beat.on i:nth-child(2) { animation-delay: -0.35s; } .screen-beat.on i:nth-child(3) { animation-delay: -0.15s; } .screen-beat.on i:nth-child(4) { animation-delay: -0.5s; }
+@keyframes screen-beat { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+.screen-meter i { opacity: 0.25; } .screen-meter i.on { opacity: 1; box-shadow: 0 0 6px #2ff3ff; }
+.screen-meter i:nth-child(1) { height: 5px; } .screen-meter i:nth-child(2) { height: 7px; } .screen-meter i:nth-child(3) { height: 9px; } .screen-meter i:nth-child(4) { height: 12px; } .screen-meter i:nth-child(5) { height: 14px; }
+body.reduced .screen-beat.on i { animation: none; }
+@media (prefers-reduced-motion: reduce) { .screen-beat.on i { animation: none; } }
+@media (max-height: 640px) {
+  .screen { gap: 6px; padding: 12px; }
+  .screen.big h1 { font-size: clamp(40px, 7vw, 64px); margin: 0; }
+  .screen-keys { padding: 4px 14px; font-size: 13px; }
+  .screen-buttons { margin-top: 6px; gap: 6px; max-height: none; overflow: visible; }
+  .screen-buttons button, .screen.big .screen-buttons button:first-child { padding: 6px 18px; font-size: 16px; }
+  .screen-chips button { padding: 5px 10px; min-width: 130px; }
+}

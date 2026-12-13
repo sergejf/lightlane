@@ -226,28 +226,45 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       if (view) screens.show({ ...view, focus });
     };
     return [
-      { label: `Music: ${save.music ? 'on' : 'off'}`, onPress: again(first, () => { save.music = !save.music; }) },
-      { label: `Volume: ${Math.round(save.volume * 100)}%`, onPress: again(first + 1, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
-      { label: `Reduced motion: ${save.reducedMotion === null ? 'system' : save.reducedMotion ? 'on' : 'off'}`, onPress: again(first + 2, () => { save.reducedMotion = cycle([null, true, false], save.reducedMotion); }) },
+      { chip: true, label: 'Music', beat: save.music, sub: save.music ? 'on' : 'off', onPress: again(first, () => { save.music = !save.music; }) },
+      { chip: true, label: 'Volume', meter: save.volume, sub: save.volume ? `${Math.round(save.volume * 100)}%` : 'silent', onPress: again(first + 1, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
+      { // reduced motion, in plain words: for players whom shake and flashes make queasy; auto follows the device's own setting
+        chip: true, label: `Effects: ${save.reducedMotion === null ? 'auto' : save.reducedMotion ? 'calm' : 'full'}`,
+        sub: save.reducedMotion === false ? 'shake, flashes and streaks' : save.reducedMotion ? 'no shake or flashes' : `follows your device: ${motion.matches ? 'calm' : 'full'}`,
+        onPress: again(first + 2, () => { save.reducedMotion = cycle([null, true, false], save.reducedMotion); }),
+      },
     ];
   }
+
+  let credits = false; // the title screen is showing its credits
+  function showCredits(on: boolean) { credits = on; audio.blip('confirm'); const view = viewFor(); if (view) screens.show(on ? view : { ...view, focus: 6 }); }
 
   function viewFor(): ScreenView | null {
     const go = { label: 'Continue', onPress: () => dispatch({ type: 'continue' }) };
     const b = game.balls[0];
     switch (state.screen) {
       case 'playing': return null;
-      case 'title': return {
-        title: 'LIGHTLANE', big: true,
+      case 'title': return credits ? {
+        title: 'CREDITS',
         lines: [
-          'Race the clock down a track of light',
-          '↑ ↓ speed   ← → steer   Space jump   Esc pause',
+          'Lightlane is an original game, inspired by Trailblazer (1986).',
+          'Built with three.js. Typeface: Orbitron. Flags: flag-icons.',
         ],
         buttons: [
-          { label: 'Race', onPress: () => dispatch({ type: 'race' }) },
-          { label: 'Match against the computer', onPress: () => dispatch({ type: 'match' }) },
-          { label: 'Tutorial', onPress: () => dispatch({ type: 'arcade' }) },
+          { label: 'Trailblazer on MobyGames  ↗', sub: 'opens in a new tab', onPress: () => window.open('https://www.mobygames.com/game/14296/trailblazer/', '_blank', 'noopener,noreferrer') },
+          { label: 'Back', onPress: () => showCredits(false) },
+        ],
+        focus: 1,
+      } : {
+        title: 'LIGHTLANE', big: true,
+        lines: ['Race the clock down a track of light'],
+        keys: [['↑ ↓', 'speed'], ['← →', 'steer'], ['Space', 'jump'], ['Esc', 'pause']],
+        buttons: [
+          { label: 'Race', sub: 'Online tracks, top 10s and ghosts', onPress: () => dispatch({ type: 'race' }) },
+          { label: 'Match', sub: 'Best of three against a rival', onPress: () => dispatch({ type: 'match' }) },
+          { label: 'Tutorial', sub: 'Twelve tracks to learn the tiles', onPress: () => dispatch({ type: 'arcade' }) },
           ...settings(3),
+          { chip: true, label: 'Credits', sub: 'and inspiration', onPress: () => showCredits(true) },
         ],
       };
       case 'online': return null; // the tracks screen draws itself

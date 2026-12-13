@@ -2,7 +2,15 @@
 export interface ScreenView {
   title: string;
   lines?: string[];
-  buttons: { label: string; onPress: () => void }[];
+  /** The controls, as key caps with what each does. */
+  keys?: [string, string][];
+  buttons: {
+    label: string; onPress: () => void;
+    sub?: string; // a second, smaller line: what the button leads to
+    chip?: boolean; // a small setting, shown in a row under the main buttons
+    meter?: number; // 0..1, drawn as five bars (the volume)
+    beat?: boolean; // bars that dance while true and rest while false (the music)
+  }[];
   /** Index of the button to focus first (default 0). */
   focus?: number;
   big?: boolean; // the title screen uses the large logo style
@@ -52,17 +60,28 @@ export function createScreens(root: HTMLElement, onMove: () => void): Screens {
         p.textContent = line;
         panel.append(p);
       }
-      const list = document.createElement('div');
-      list.className = 'screen-buttons';
+      const add = (cls: string, parent: HTMLElement, text = '', tag = 'span') => {
+        const e = document.createElement(tag);
+        e.className = cls; e.textContent = text;
+        parent.append(e);
+        return e;
+      };
+      if (view.keys) {
+        const keys = add('screen-keys', panel, '', 'div');
+        for (const [cap, does] of view.keys) { const k = add('', keys); for (const c of cap.split(' ')) add('', k, c, 'kbd'); k.append(does); }
+      }
+      const list = add('screen-buttons', panel, '', 'div'), chips = add('screen-chips', panel, '', 'div');
       for (const b of view.buttons) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = b.label;
+        if (b.beat !== undefined) { const bars = add(`screen-beat${b.beat ? ' on' : ''}`, button); for (let k = 0; k < 4; k++) add('', bars, '', 'i'); }
+        if (b.meter !== undefined) { const bars = add('screen-meter', button); for (let k = 0; k < 5; k++) add(k < Math.round(b.meter * 5) ? 'on' : '', bars, '', 'i'); }
+        if (b.sub) add('', button, b.sub, 'small');
         button.addEventListener('click', b.onPress);
-        list.append(button);
+        (b.chip ? chips : list).append(button);
         buttons.push(button);
       }
-      panel.append(list);
       // restart the fade-in
       panel.classList.remove('in');
       void panel.offsetWidth;
