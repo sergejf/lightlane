@@ -75,3 +75,33 @@ npm run dev      # the game on port 5173; it passes /api to the server
 
 `npm run build && npm run server` serves the built game itself on http://localhost:8787.
 Set `DATABASE_URL` to use a real Postgres instead. Delete `.data` to start with an empty database.
+
+## Making a track
+
+Open **My tracks** from the title menu, press **A**, and follow the three steps. A track is a small text file:
+
+```json
+{ "lightlane": 1, "rows": [".....", "..G..", ".   ."] }
+```
+
+- `rows`: 50 to 6000 texts of exactly 5 characters, the first nearest the start. `.` floor, space hole, `G` fast, `R` slow,
+  `B` bounce, `C` swapped steering, `P` throw back, `W` warp. An optional `"comment"` is ignored. Nothing else is allowed; 64 KB at most.
+- "Download an example" in step 2 gives a valid file that explains all of this in its comment.
+- The server checks every file with the game's own code: a way to the finish, then three test drivers that decide the
+  difficulty and the clock. Test your track; once you reach a quarter of it you can publish it.
+- A player has 20 private and 20 public places. A private track not tested or edited for 6 months is removed. Each difficulty
+  keeps its 100 best public tracks (highest rated and most played); one that stays outside for 6 months is removed.
+  My tracks warns you first, and **Download** saves any of your tracks as a file you can upload again.
+
+## The owner's hand operations
+
+There is no admin screen: these are run directly on the database.
+
+```sql
+update track  set hidden = true where id = 123;        -- hide a track (it keeps its place and its name taken, and is never auto-removed)
+update player set hidden = true where id = 45;         -- hide a player: their results, votes and name disappear from every board
+update player set unlimited = true where id = 45;      -- no per-player track counts (My tracks shows the player number)
+delete from vote where track = 123; delete from ghost where track = 123; delete from result where track = 123; delete from track where id = 123;  -- remove a track for good
+```
+
+The totals for the whole game (2000 private, 2000 public tracks, and the rest) are in `src/server/limits.ts`; change, rebuild, redeploy.
