@@ -1,6 +1,6 @@
 import { createGame, matchWinner, nextArcade, raceResult, rulesFor, stepGame } from './game';
 import { parseTrack } from './track';
-import { go, idle, mk, rep, T } from './testkit';
+import { go, has, idle, mk, rep, T } from './testkit';
 import { DT, type Game, type Input, type SimEvent } from './types';
 
 const long = mk(rep('.....', 300), 30);
@@ -200,4 +200,65 @@ test('checkpoints must lie on the track, in order', () => {
   expect(() => course(rep('.....', 30), [{ row: 20, seconds: 5 }, { row: 10, seconds: 5 }])).toThrow(/checkpoint/);
   expect(() => course(rep('.....', 30), [{ row: 99, seconds: 5 }])).toThrow(/checkpoint/);
   expect(() => course(rep('.....', 30), [{ row: 10, seconds: 0 }])).toThrow(/checkpoint/);
+});
+
+// out of jumps at a gap across the whole track: the run ends there instead of falling until the clock runs out
+const gapAt = (before: string[], gap = '     ') => [...rep('.....', 40), ...before, gap, gap, ...rep('.....', 40)];
+const GAP = 2 + 40; // z of the gap when nothing is put before it
+function noJumps(mode: 'race' | 'arcade' | 'match', body: string[], jumps = 0, checkpoints?: { row: number; seconds: number }[]) {
+  const g = createGame(mode, parseTrack({ name: 't', seconds: 30, rows: ['SSSSS', 'SSSSS', ...body, 'FFFFF', 'FFFFF'], checkpoints }), 0, mode === 'match' ? 2 : 1);
+  g.balls[0].jumpsLeft = jumps;
+  return g;
+}
+const ended = (g: Game) => g.phase !== 'ready' && g.phase !== 'running';
+const firstFall = (g: Game) => g.events.some(e => e.type === 'fall') || ended(g);
+
+test.each(['race', 'arcade'] as const)('%s: no jumps left at a gap across all five lanes ends the run at once, before any fall', mode => {
+  const g = noJumps(mode, gapAt([]));
+  const seen = play(g, [go], firstFall, 20);
+  expect([g.phase, g.stranded, has(seen, 'fall'), has(seen, 'stranded')]).toEqual(['over', true, 0, 1]);
+  expect(Math.floor(g.balls[0].z)).toBeGreaterThanOrEqual(GAP - 3); // it was let roll up to the edge
+});
+test('a race ended that way keeps the rows reached', () => {
+  const g = noJumps('race', gapAt([]));
+  play(g, [go], ended, 20);
+  expect(raceResult(g)).toMatchObject({ rows: expect.any(Number), finished: false });
+  expect(raceResult(g).rows).toBeGreaterThanOrEqual(GAP - 3 - 2);
+});
+test('with one jump left the run goes on', () => {
+  const g = noJumps('race', gapAt([]), 1);
+  play(g, [go], firstFall, 20);
+  expect([g.phase, g.stranded]).toEqual(['running', false]);
+});
+test('landing in the gap after spending the last jump ends the run at the fall', () => {
+  const g = noJumps('race', gapAt([]), 1);
+  play(g, [go], g => g.balls[0].z >= GAP - 6, 20); // far too early: the jump comes down short of the gap
+  const seen = play(g, [{ ...go, jump: true }], ended, 20);
+  expect([g.phase, g.stranded, has(seen, 'fall') <= 1]).toEqual(['over', true, true]);
+});
+test('no jumps, but a blue tile on the run-up: the run goes on', () => {
+  const g = noJumps('race', gapAt(['B....', '.....']));
+  play(g, [go], firstFall, 20); // the blue tile is in another lane: missed, and the ball falls
+  expect([g.phase, g.stranded]).toEqual(['running', false]);
+});
+test('no jumps, but a checkpoint before the gap will give two: the run goes on', () => {
+  const g = noJumps('race', gapAt([]), 0, [{ row: GAP - 2, seconds: 5 }]);
+  play(g, [go], g => g.nextCheck === 1, 20);
+  expect([g.phase, g.stranded, g.balls[0].jumpsLeft]).toEqual(['running', false, 2]);
+});
+test('no jumps at a gap with one lane left to roll through: the run goes on', () => {
+  const g = noJumps('race', gapAt([], '    .'));
+  play(g, [go], firstFall, 20);
+  expect([g.phase, g.stranded]).toEqual(['running', false]);
+});
+test('a match has unlimited jumps and never ends that way', () => {
+  const g = noJumps('match', gapAt([]), Infinity);
+  play(g, [go, go], firstFall, 20);
+  expect([g.phase, g.stranded]).toEqual(['running', false]);
+});
+test('pressing jump with none left says so, once per press', () => {
+  const g = noJumps('race', rep('.....', 200));
+  play(g, [go], g => g.phase === 'running', 5);
+  const seen = play(g, [{ ...go, jump: true }], g => g.elapsed > 1, 5);
+  expect([has(seen, 'nojump'), has(seen, 'jump')]).toEqual([1, 0]);
 });

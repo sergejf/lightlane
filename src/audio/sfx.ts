@@ -110,5 +110,7 @@ export const SOUNDS: Record<SimEventType, (c: SfxContext, e: SimEvent) => void> 
   },
   tick: c => c.tone({ type: 'square', f0: 880 * 2 ** ((5 - Math.ceil(c.clock)) / 12), dur: 0.06, vol: 0.12 }),
   finish: c => fanfare(c, [72, 76, 79, 84]),
+  nojump: c => c.tone({ type: 'square', f0: 110, f1: 80, dur: 0.12, vol: 0.2, cut: 900 }), // a dull refusal
+  stranded: c => [0, 1, 2].forEach(i => c.tone({ type: 'square', f0: 330 / (1 + i * 0.25), dur: 0.25, vol: 0.14, t: c.ac.currentTime + i * 0.22, cut: 1500 })),
   timeout: c => [0, 1, 2].forEach(i => c.tone({ type: 'square', f0: 330 / (1 + i * 0.25), dur: 0.25, vol: 0.14, t: c.ac.currentTime + i * 0.22, cut: 1500 })),
 };

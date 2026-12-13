@@ -77,3 +77,21 @@ body.reduced .screen.in, body.reduced .hud-hint { transition: none; }
 .namebox-go:disabled { opacity: 0.5; }
 .namebox-no { font: 600 14px Orbitron, system-ui, sans-serif; padding: 8px; color: #c4bee8; background: none; border: 0; text-decoration: underline; cursor: pointer; }
 .namebox button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* jumps: pips, and a state that cannot be missed when they run low */
+.hud-pips { display: flex; gap: 5px; justify-content: flex-end; margin-top: 6px; }
+.hud-pip { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; opacity: 0.3; }
+.hud-pip.on { background: currentColor; opacity: 1; box-shadow: 0 0 8px currentColor; }
+.hud-jumps { transform-origin: top right; }
+.hud-jumps.low { color: #ffd23f; text-shadow: 0 0 14px #ffd23f; }
+.hud-jumps.none { color: #ff3b4e; text-shadow: 0 0 14px #ff3b4e; }
+.hud-jumps.none .hud-label { font-size: 22px; opacity: 1; animation: hud-blink 0.9s steps(2, jump-none) infinite; }
+.hud-jumps.spent { animation: hud-spent 0.35s ease-out; }
+.hud-jumps.gain { animation: hud-gain 0.6s ease-out; }
+.hud-jumps.deny { animation: hud-deny 0.3s linear; }
+@keyframes hud-spent { from { transform: scale(1.5); } }
+@keyframes hud-gain { from { transform: scale(1.4); color: #3dff8f; text-shadow: 0 0 18px #3dff8f; } }
+@keyframes hud-deny { 20% { transform: translateX(-10px) scale(1.25); } 40% { transform: translateX(10px) scale(1.25); } 60% { transform: translateX(-7px) scale(1.25); } 80% { transform: translateX(7px) scale(1.25); } }
+@keyframes hud-blink { from { opacity: 1; } to { opacity: 0.35; } }
+body.reduced .hud-jumps, body.reduced .hud-jumps.none .hud-label { animation: none; }
+@media (prefers-reduced-motion: reduce) { .hud-jumps, .hud-jumps.none .hud-label { animation: none; } }

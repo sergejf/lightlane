@@ -25,7 +25,9 @@ export interface Ball {
   finishTime: number | null;
 }
 export type SimEventType = 'jump' | 'land' | 'fast' | 'slow' | 'bounce' | 'reverse' | 'throw' | 'warp' | 'warpEnd'
-  | 'fall' | 'respawn' | 'contact' | 'tick' | 'finish' | 'timeout' | 'checkpoint';
+  | 'fall' | 'respawn' | 'contact' | 'tick' | 'finish' | 'timeout' | 'checkpoint'
+  | 'nojump' // jump pressed with none left
+  | 'stranded'; // the run ended: no jumps left at a gap across the whole track
 export interface SimEvent { type: SimEventType; ball: number; impact?: number; chain?: number }
 export interface Game {
   mode: Mode; rules: Rules; track: Track; trackIndex: number; balls: Ball[];
@@ -35,5 +37,6 @@ export interface Game {
   ticks: number; // whole ticks since the clock started
   reachedAt: number; // race: the value of `ticks` when `score` last rose
   phase: 'ready' | 'running' | 'finished' | 'over';
+  stranded: boolean; // over because the ball had no jumps left at a gap it could only jump
   events: SimEvent[]; // events of the last tick only
 }

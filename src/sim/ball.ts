@@ -28,7 +28,7 @@ function fall(b: Ball, i: number, T: Tuning, events: SimEvent[]) {
 }
 
 /** Solid ground a run-up behind where the ball last stood, in its lane if possible. */
-function respawnSpot(b: Ball, track: Track, T: Tuning): [number, number] {
+export function respawnSpot(b: Ball, track: Track, T: Tuning): [number, number] {
   const lanes = [0, 1, 2, 3, 4].sort((p, q) => Math.abs(p + 0.5 - b.safeX) - Math.abs(q + 0.5 - b.safeX));
   for (let row = Math.max(0, Math.floor(b.safeZ - T.respawnBack)); row >= 0; row--) {
     for (const lane of lanes) {
@@ -112,6 +112,8 @@ export function stepBall(b: Ball, i: number, track: Track, input: Input, rules: 
       if (b.sinceLand <= T.chainWindow) b.chain++;
       launch(b, T.jumpV, T);
       events.push({ type: 'jump', ball: i });
+    } else if (pressed) {
+      events.push({ type: 'nojump', ball: i });
     }
   } else {
     b.reversed = false;

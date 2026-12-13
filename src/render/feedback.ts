@@ -26,6 +26,8 @@ const MAP: Record<SimEventType, (impact: number) => Partial<Feedback>> = {
   finish: () => ({ sparks: 80, flash: 0.3 }),
   tick: () => ({ tint: RED }), // shown by the HUD
   timeout: () => ({ tint: RED }), // shown by the HUD
+  nojump: () => ({}), // shown by the HUD
+  stranded: () => ({ tint: RED }),
   checkpoint: () => ({ ring: 0.6, flash: 0.15 }),
 };
 

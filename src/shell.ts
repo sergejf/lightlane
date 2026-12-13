@@ -234,8 +234,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       };
       case 'online': return null; // the tracks screen draws itself
       case 'raceDone': return {
-        title: game.phase === 'finished' ? 'FINISHED' : 'OUT OF TIME',
-        lines: race ? [race.load.name, ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : [])] : [],
+        title: game.phase === 'finished' ? 'FINISHED' : game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
+        lines: race ? [race.load.name, ...(game.stranded ? ['No jumps left to cross the gap'] : []), ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : [])] : [],
         buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: 'Back to the tracks', onPress: () => dispatch({ type: 'continue' }) }],
       };
       case 'matchPick': return {
@@ -267,8 +267,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         };
       }
       case 'runOver': return {
-        title: 'OUT OF TIME',
-        lines: [`You reached ${trackLabel(game.trackIndex)}`, `Score ${Math.round(game.score)}`, newRecord ? 'New best score!' : `Best ${save.bestScore}`],
+        title: game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
+        lines: [...(game.stranded ? ['No jumps left to cross the gap'] : []), `You reached ${trackLabel(game.trackIndex)}`, `Score ${Math.round(game.score)}`, newRecord ? 'New best score!' : `Best ${save.bestScore}`],
         buttons: [go],
       };
       case 'win': return {
@@ -334,6 +334,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         const events = calm(game.events);
         renderer.handle(events);
         audio.handle(events, game);
+        if (events.some(e => e.type === 'nojump' && e.ball === 0)) hud.noJump();
         if (events.some(e => e.type === 'checkpoint')) hud.hint(`Checkpoint  +${game.track.checkpoints[game.nextCheck - 1].seconds} s  +2 jumps`);
         const hints = game.track.hints;
         while (hintsShown < hints.length && game.balls[0].z >= hints[hintsShown].row) hud.hint(hints[hintsShown++].text);

@@ -135,7 +135,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
         if (!at) continue; // nothing drawn yet
         const f = feedbackFor(e, reduced), state = fxOf(e.ball);
         if (e.type === 'land') balls[e.ball].land(e.impact ?? 0);
-        if (e.type === 'tick' || e.type === 'timeout') continue; // the HUD shows these
+        if (e.type === 'tick' || e.type === 'timeout' || e.type === 'nojump') continue; // the HUD shows these
         effects.spawn(f, at, EVENT_COLOR[e.type] ?? BALL_COLORS[e.ball % BALL_COLORS.length]);
         if (f.pulse) world.pulse(at.x + 2.5, -at.z, e.type === 'fast' ? 0.75 : 1); // green lit up too hard
         if (f.tint && !(e.type === 'reverse' && state.held)) { state.tint.set(f.tint); state.tintA = e.type === 'reverse' ? 0.165 : 0.22; } // one flash on entering a reverse zone, not one per tile

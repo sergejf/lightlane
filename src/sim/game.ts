@@ -1,7 +1,7 @@
-import { newBall, stepBall } from './ball';
+import { newBall, respawnSpot, stepBall } from './ball';
 import { collideBalls } from './collide';
 import type { Tuning } from './tuning';
-import { DT, type Game, type Input, type Mode, type Rules, type Track } from './types';
+import { DT, type Ball, type Game, type Input, type Mode, type Rules, type Track } from './types';
 
 const IDLE: Input = { throttle: 0, steer: 0, jump: false };
 
@@ -28,9 +28,28 @@ export function createGame(mode: Mode, track: Track, trackIndex: number, ballCou
     maxRow: track.startZ - 1,
     nextCheck: 0,
     elapsed: 0, ticks: 0, reachedAt: 0,
-    phase: 'ready',
+    phase: 'ready', stranded: false,
     events: [],
   };
+}
+
+const LANES = [0, 1, 2, 3, 4];
+/**
+ * No jumps left and nothing but jumping would get the ball on: a gap across all five lanes is within two rows ahead
+ * (or the ball just fell into it), and from where a fall would put it back there is no blue tile to launch it and no
+ * checkpoint to hand it jumps. Without this the ball can only fall, come back and fall again until the clock runs out.
+ */
+function isStranded(g: Game, b: Ball, T: Tuning): boolean {
+  if (!g.rules.limitedJumps || b.jumpsLeft > 0 || b.finishTime !== null || !(b.grounded || b.dead > 0)) return false;
+  const { track } = g, row = Math.floor(b.z);
+  const gap = [row, row + 1, row + 2].find(r => LANES.every(lane => track.tileAt(lane + 0.5, r + 0.5) === 'hole'));
+  if (gap === undefined) return false;
+  const check = track.checkpoints[g.nextCheck];
+  if (g.mode === 'race' && check && check.row <= gap) return false;
+  for (let r = Math.floor(respawnSpot(b, track, T)[1]); r < gap; r++) {
+    if (LANES.some(lane => track.tileAt(lane + 0.5, r + 0.5) === 'jump')) return false;
+  }
+  return true;
 }
 
 export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
@@ -98,6 +117,9 @@ export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
   } else if (rules.countdown && g.clock <= 0) {
     g.clock = 0; g.phase = 'over';
     g.events.push({ type: 'timeout', ball: 0 });
+  } else if (isStranded(g, g.balls[0], T)) {
+    g.phase = 'over'; g.stranded = true;
+    g.events.push({ type: 'stranded', ball: 0 });
   } else if (!rules.countdown && g.clock >= rules.limit) {
     g.clock = rules.limit; g.phase = 'over';
     for (const b of g.balls) b.finishTime ??= rules.limit;
