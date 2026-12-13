@@ -201,14 +201,15 @@ test('public places hold their cap, also when publishes arrive together', async 
   expect(both.find(r => r.status === 429)!.body).toEqual({ error: 'slow', why: 'places', ref: 'PL1' });
   expect(await t.db.query('select 1 from track where author = $1 and not private', [me])).toHaveLength(3);
 });
-test('three publishes a day per player, even an unlimited one; twenty a day for everyone; none when the size stop is on', async () => {
+test('three publishes a day per player; an unlimited player (the owner) is held by neither that nor the address limit, only by the day for everyone; none when the size stop is on', async () => {
   const t = await app();
   const me = await seedKey(t.db, KEY_A);
-  await t.db.query('update player set unlimited = true where id = $1', [me]);
   const draft = async (n: number) => { const id = await seedTrack(t.db, me, `D${n}`, { private: true }); await seedResult(t.db, me, id, 50, 900); return id; };
   for (let n = 0; n < 3; n++) expect((await publish(t, await draft(n))).status).toBe(200);
   expect(await publish(t, await draft(3))).toMatchObject({ status: 429, body: { error: 'slow', why: 'day' } });
-  const all = await keep(t, { publishesDay: 3, publishesPlayerDay: 9 });
+  await t.db.query('update player set unlimited = true where id = $1', [me]);
+  for (let n = 10; n < 15; n++) expect((await publish(t, await draft(n))).status).toBe(200); // 8 today from one address: past both 3 and 6
+  const all = await keep(t, { publishesDay: 8 });
   expect(await publish(all, await draft(4))).toMatchObject({ status: 503, body: { error: 'full' } });
   const stop = await testApp({ size: async () => 1 });
   const you = await seedKey(stop.db, KEY_A), id = await seedTrack(stop.db, you, 'D', { private: true });

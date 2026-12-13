@@ -143,9 +143,10 @@ export const mineRoutes = (d: Deps): Route[] => {
         if (!t.finished) throw new Refuse(409, 'unfinished'); // the drivers were overruled: the maker's own finish is the proof it can be done
         if (await d.size() >= 1) throw new Refuse(503, 'full', 'ST2');
         if (!t.unlimited && t.pub >= await placesOf(d, p.id)) throw new Refuse(429, 'slow', 'PL1', 'places');
-        if (t.today >= d.limits.publishesPlayerDay) throw new Refuse(429, 'slow', 'PB1', 'day');
+        // an unlimited player is the owner: held by neither the player's day nor the address's, only by the day for everyone below
+        if (!t.unlimited && t.today >= d.limits.publishesPlayerDay) throw new Refuse(429, 'slow', 'PB1', 'day');
         // so a few players at one address cannot take the day's publishes from everyone else
-        if (!d.limiter.take(`publish:${req.ip}`, d.limits.publishesAddressDay, DAY)) throw new Refuse(429, 'slow', 'PB2', 'day');
+        if (!t.unlimited && !d.limiter.take(`publish:${req.ip}`, d.limits.publishesAddressDay, DAY)) throw new Refuse(429, 'slow', 'PB2', 'day');
         // the day's count for everyone and the total, taken with the change itself
         const [done] = await d.db.query(
           `with day as (insert into daily (day, what, n)
