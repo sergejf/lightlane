@@ -23,7 +23,7 @@ import { celebrate } from './ui/celebrate';
 import { createHud } from './ui/hud';
 import { askName } from './ui/nameBox';
 import { createScreens, type ScreenView } from './ui/screens';
-import { createMatchScreen } from './ui/matchScreen';
+import { createMatchScreen, ONLINE } from './ui/matchScreen';
 import { createMineScreen } from './ui/mineScreen';
 import { voteBox } from './ui/voteBox';
 import { limitText } from './online/refusals';
@@ -114,13 +114,24 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   }
 
   const seconds = (t: number) => `${t.toFixed(2)} s`;
-  const trackLabel = (i: number) => `${i + 1}. ${tracks[i].name}`;
+  // a match may be played on players' tracks: fetched when the match starts, and kept under the number the match screen picked them by
+  const fetched = new Map<number, { track: Track; tune: number }>();
+  const trackAt = (i: number): Track => tracks[i] ?? fetched.get(i)!.track;
+  const trackLabel = (i: number) => (i < tracks.length ? `${i + 1}. ${tracks[i].name}` : trackAt(i).name);
   const wins = (who: 0 | 1) => rounds.filter(r => r === who).length;
   const rivalName = () => RIVALS[matchLevel - 1].name;
   const hudLabel = () => (game.mode === 'race' ? game.track.name
     : state.mode === 'match' && game.mode === 'match' ? `Round ${state.round + 1} of 3 · You ${wins(0)} – ${wins(1)} ${rivalName()}` : trackLabel(game.trackIndex));
   const matchScreen = createMatchScreen(ui, tracks.map(t => ({ name: t.name, rows: t.finishZ - t.startZ })), {
-    start: picks => dispatch({ type: 'picks', tracks: picks }),
+    start: async picks => {
+      for (const p of picks) {
+        if (p < ONLINE || fetched.has(p)) continue;
+        const load = await api.track(p - ONLINE);
+        fetched.set(p, { track: parseTrack(load.def), tune: load.tune });
+      }
+      dispatch({ type: 'picks', tracks: picks });
+    },
+    online: band => api.tracks(band, 'top', 0).then(l => l.tracks),
     back: () => dispatch({ type: 'quit' }),
     move: () => audio.blip('move'),
     reduced: reducedNow,
@@ -145,7 +156,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       } else {
         if (state.mode === 'match' && state.round === 0) { totals = [0, 0]; rounds = []; matchLevel = save.opponent; }
         opponent = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
-        game = createGame(state.mode, tracks[state.track], state.track, state.mode === 'match' ? 2 : 1);
+        game = createGame(state.mode, trackAt(state.track), state.track, state.mode === 'match' ? 2 : 1);
       }
       hintsShown = 0;
       acc = 0;
@@ -424,7 +435,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         while (hintsShown < hints.length && game.balls[0].z >= hints[hintsShown].row) hud.hint(hints[hintsShown++].text);
         if (game.phase === 'finished' || game.phase === 'over') trackEnded();
       }
-      audio.frame(game, T, game.mode === 'race' ? TUNE_LEVEL[race?.load.tune ?? 0] : difficultyNow(game));
+      audio.frame(game, T, game.mode === 'race' ? TUNE_LEVEL[race?.load.tune ?? 0] : fetched.has(game.trackIndex) ? TUNE_LEVEL[fetched.get(game.trackIndex)!.tune] : difficultyNow(game));
     } else if (state.screen !== 'paused' && game.mode === 'practice' && state.screen !== 'trackDone') {
       // backdrop: the computer drives the first track round and round
       stepped = true;
