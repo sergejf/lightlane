@@ -10,8 +10,8 @@ export function collideBalls(balls: Ball[], T: Tuning, events: SimEvent[]): void
       if (a.dead > 0 || b.dead > 0 || a.finishTime !== null || b.finishTime !== null) continue; // a finished ball is out of the race
       const dy = b.y - a.y;
       let dx = b.x - a.x, dz = b.z - a.z;
-      if (Math.hypot(dx, dy, dz) >= min) continue;
-      const flat = Math.hypot(dx, dz);
+      if (Math.sqrt(dx * dx + dy * dy + dz * dz) >= min) continue;
+      const flat = Math.sqrt(dx * dx + dz * dz);
       if (flat < 1e-6) { dx = 1; dz = 0; } // exactly on top of each other: split sideways
       const nx = dx / (flat < 1e-6 ? 1 : flat), nz = dz / (flat < 1e-6 ? 1 : flat);
       const push = (Math.sqrt(Math.max(0, min * min - dy * dy)) - flat) / 2;

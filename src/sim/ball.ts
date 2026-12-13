@@ -42,7 +42,9 @@ function respawnSpot(b: Ball, track: Track, T: Tuning): [number, number] {
 
 /** Leaves the ground. Launching right after a landing builds on the chain. */
 function launch(b: Ball, vy: number, T: Tuning) {
-  b.vy = vy * Math.min(T.chainGain ** b.chain, T.chainMax);
+  let gain = 1;
+  for (let n = 0; n < b.chain && gain < T.chainMax; n++) gain *= T.chainGain; // a loop, not **: replays need exactly defined maths
+  b.vy = vy * Math.min(gain, T.chainMax);
   b.grounded = false;
 }
 
