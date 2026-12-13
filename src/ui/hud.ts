@@ -22,6 +22,9 @@ export function createHud(root: HTMLElement): Hud {
   const time = el('hud-time', hud);
   el('hud-label', time, 'TIME');
   const timeValue = el('hud-value', time);
+  const gate = el('hud-gate', hud); // rows to the next checkpoint; the clock above it is the time left to get there
+  el('hud-label', gate, 'NEXT GATE IN');
+  const gateValue = el('hud-value', gate);
   const mid = el('hud-mid', hud);
   const track = el('hud-label', mid);
   const score = el('hud-score', mid);
@@ -43,6 +46,13 @@ export function createHud(root: HTMLElement): Hud {
       const b = g.balls[0];
       timeValue.textContent = g.clock.toFixed(2);
       time.classList.toggle('low', g.rules.countdown && g.clock < 5);
+      const check = g.track.checkpoints[g.nextCheck];
+      gate.hidden = !check;
+      if (check) {
+        const rows = Math.max(0, Math.ceil(check.row - b.z));
+        gateValue.textContent = `${rows} rows`;
+        gate.classList.toggle('low', g.clock * T.cruiseMax < rows);
+      }
       track.textContent = trackLabel;
       score.textContent = g.mode === 'arcade' ? String(Math.round(g.score)).padStart(6, '0') : g.mode === 'endurance' ? `${g.score} m` : '';
       jumps.hidden = !g.rules.limitedJumps;

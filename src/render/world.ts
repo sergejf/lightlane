@@ -12,7 +12,7 @@ export interface World {
   /** Keeps the sky around the camera and stretches the dust with speed. streak is 0..1. */
   follow(camera: THREE.Camera, streak: number): void;
   /** Brightens the tile at sim position (x, z) for a moment. */
-  pulse(x: number, z: number): void;
+  pulse(x: number, z: number, strength?: number): void;
 }
 
 const tileMaterial = () => new THREE.ShaderMaterial({
@@ -131,10 +131,10 @@ export function createWorld(scene: THREE.Scene): World {
       });
       dustGeo.attributes.position.needsUpdate = true;
     },
-    pulse(x, z) {
+    pulse(x, z, strength = 1) {
       const n = index.get(Math.floor(z) * 5 + Math.floor(x));
       if (n === undefined || !pulses) return;
-      pulses.setX(n, performance.now() / 1000);
+      pulses.setX(n, performance.now() / 1000 - 0.35 * (1 - strength)); // a weaker pulse is one that started a little earlier (0.35 s is its length in the shader)
       pulses.needsUpdate = true;
     },
   };

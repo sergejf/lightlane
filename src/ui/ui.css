@@ -18,6 +18,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #03010a; col
 .hud-value { font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .hud-time { position: absolute; left: 28px; top: 20px; }
 .hud-time.low { color: #ff3b4e; text-shadow: 0 0 14px #ff3b4e; }
+.hud-gate { position: absolute; left: 28px; top: 96px; color: #ffd23f; text-shadow: 0 0 12px #ffd23faa; }
+.hud-gate .hud-value { font-size: 26px; }
+.hud-gate.low { color: #ff3b4e; text-shadow: 0 0 14px #ff3b4e; }
 .hud-jumps { position: absolute; right: 28px; top: 20px; text-align: right; }
 .hud-mid { position: absolute; left: 50%; top: 20px; transform: translateX(-50%); text-align: center; }
 .hud-score { font-size: 24px; font-variant-numeric: tabular-nums; }
