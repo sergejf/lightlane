@@ -75,7 +75,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
 
   function render() {
     backdrop?.setColor('#3dff8f');
-    fill(who, me?.name ? 'Racing as ' : null, me?.name ? flag(me.country, 'un') : null, me?.name ? h('b', '', me.name) : null,
+    fill(who, me?.name ? h('span', 'lead', 'Racing as') : null, me?.name ? flag(me.country, 'un') : null, me?.name ? h('b', '', me.name) : null,
       button('link', () => rename(), me?.name ? '✎ Change' : 'Choose a nickname'),
       data?.player ? h('small', '', `player ${data.player}`) : null);
     if (failed) {
