@@ -1,5 +1,9 @@
 // Test helpers only: the app over an in-memory Postgres, with a clock the test moves.
-import { decodeReplay, maxTicks, runReplay } from '../sim/replay';
+import { createBot, EXPERT } from '../sim/driver';
+import { createGame, stepGame } from '../sim/game';
+import { createRecorder, decodeReplay, encodeReplay, maxTicks, quantise, runReplay, type Span } from '../sim/replay';
+import { parseTrack } from '../sim/track';
+import { BUILTINS } from '../tracks/builtin';
 import { TUNING } from '../sim/tuning';
 import { createApp, type Deps, type Res } from './app';
 import { createSize, migrate, openLite, type Db } from './db';
@@ -46,4 +50,22 @@ export async function seedPlayer(db: Db, name: string | null = null, country: st
 export async function seedResult(db: Db, player: number, track: number, rows: number, ticks: number, minute = 0, hidden = false): Promise<void> {
   await db.query(`insert into result (player, track, rows, ticks, sim, hidden, at) values ($1, $2, $3, $4, 1, $5, timestamptz '2027-01-10 10:00+00' + $6 * interval '1 minute')`,
     [player, track, rows, ticks, hidden, minute]);
+}
+
+const driven = new Map<number, Span[]>();
+/** The expert driver's run on built-in track `index`, as a replay. `ticks` cuts it short: a worse result. */
+export function drive(index: number, ticks = Infinity): Uint8Array {
+  if (!driven.has(index)) {
+    const g = createGame('race', parseTrack(BUILTINS[index].def), 0, 1), bot = createBot(EXPERT), rec = createRecorder();
+    while (g.phase === 'ready' || g.phase === 'running') { const i = quantise(bot(g, 0, TUNING)); rec.push(i); stepGame(g, [i], TUNING); }
+    driven.set(index, rec.spans());
+  }
+  const out: Span[] = [];
+  let left = ticks;
+  for (const s of driven.get(index)!) {
+    if (left <= 0) break;
+    out.push({ ...s, count: Math.min(s.count, left) });
+    left -= s.count;
+  }
+  return encodeReplay(out);
 }

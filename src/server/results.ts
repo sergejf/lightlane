@@ -1,0 +1,62 @@
+import { decodeReplay, maxTicks, SIM_VERSION } from '../sim/replay';
+import { Refuse, type Deps, type Route } from './app';
+import { HOUR } from './limits';
+import { keyOf, needPlayer } from './players';
+import { needTrack, rankOf, trackDef } from './tracks';
+
+export const resultRoutes = (d: Deps): Route[] => {
+  const verifying = new Set<string>(); // players with a replay in the queue: one at a time each
+  return [
+    ['POST', /^\/api\/tracks\/(\d{1,9})\/results$/, async (req, [id]) => {
+      const who = keyOf(req).toString('hex');
+      const t = await needTrack(d.db, id);
+      if (verifying.has(who)) throw new Refuse(429, 'slow');
+      verifying.add(who);
+      try {
+        if (!d.limiter.take(`replay:${who}`, d.limits.replaysPlayerHour, HOUR)) throw new Refuse(429, 'slow');
+        const def = trackDef(t);
+        try { decodeReplay(req.body, maxTicks(def)); } catch { throw new Refuse(400, 'bad'); } // cheap, before a player or any work is made of it
+        if (await d.size() >= 2) throw new Refuse(503, 'full');
+        const p = await needPlayer(d, req);
+        const run = await d.jobs.run({ def, replay: req.body }); // the result is the server's own; nothing the client claims is read
+        const answer = { ...run, improved: false, rank: 0, record: false, top10: false, named: p.name !== null };
+        if (run.rows < 1) return { status: 200, body: answer };
+
+        // one statement: a new row only within the caps, an existing row only when beaten
+        const [kept] = await d.db.query(
+          `insert into result (player, track, rows, ticks, sim, flagged)
+           select $1, $2, $3, $4, $5, $6
+           where exists (select 1 from result where player = $1 and track = $2)
+              or ((select count(*) from result) < $7
+                  and (select count(*) from result where player = $1 and first > now() - interval '1 day') < $8)
+           on conflict (player, track) do update
+             set rows = excluded.rows, ticks = excluded.ticks, sim = excluded.sim, flagged = excluded.flagged, at = now()
+             where excluded.rows > result.rows or (excluded.rows = result.rows and excluded.ticks < result.ticks)
+           returning rows`,
+          [p.id, t.id, run.rows, run.ticks, SIM_VERSION, run.finished && run.ticks <= t.expert_ticks * 1.01, d.limits.results, d.limits.firstResultsPlayerDay]);
+        const [best] = await d.db.query<{ rows: number; ticks: number }>('select rows, ticks from result where player = $1 and track = $2', [p.id, t.id]);
+        if (!best) { // no row was made: a cap said no
+          const [{ n }] = await d.db.query<{ n: number }>('select count(*)::int as n from result');
+          throw n >= d.limits.results ? new Refuse(503, 'full') : new Refuse(429, 'slow');
+        }
+        answer.rank = await rankOf(d.db, t.id, best.rows, best.ticks);
+        if (!kept) return { status: 200, body: answer };
+        answer.improved = true;
+        answer.record = answer.rank === 1;
+        answer.top10 = answer.rank <= 10;
+        if (answer.record && !p.hidden) {
+          // shortcut: two records landing in the same instant could leave the slower one's ghost; the next record corrects it
+          if (req.body.length <= d.limits.ghostBytes) {
+            await d.db.query(
+              `insert into ghost (track, player, sim, replay) values ($1, $2, $3, $4)
+               on conflict (track) do update set player = excluded.player, sim = excluded.sim, replay = excluded.replay`,
+              [t.id, p.id, SIM_VERSION, Buffer.from(req.body)]);
+          } else await d.db.query('delete from ghost where track = $1', [t.id]);
+        }
+        return { status: 200, body: answer };
+      } finally {
+        verifying.delete(who);
+      }
+    }],
+  ];
+};
