@@ -11,13 +11,13 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 test('every call carries the key in its header and never in the address', async () => {
   const { api, sent } = fake(() => json({ tracks: [] }));
-  await api.tracks();
+  await api.tracks(1, 'new', 50);
   expect(new Headers(sent[0].init?.headers).get('X-Lightlane-Key')).toBe(KEY);
-  expect(sent[0].url).toBe('/api/tracks');
+  expect(sent[0].url).toBe('/api/tracks/in/1/new/50');
 });
 test('tracks, board, track and me return what the server sent', async () => {
-  const { api } = fake(({ url }) => json(url === '/api/tracks' ? { tracks: [{ id: 1 }] } : url.endsWith('/board') ? { top: [], you: null } : url === '/api/me' ? { name: 'Ada', country: 'fr' } : { id: 7, def: { rows: [] } }));
-  expect(await api.tracks()).toEqual([{ id: 1 }]);
+  const { api } = fake(({ url }) => json(url === '/api/tracks/in/0/top/0' ? { tracks: [{ id: 1 }], more: false, counts: { top: 1, new: 0 } } : url.endsWith('/board') ? { top: [], you: null } : url === '/api/me' ? { name: 'Ada', country: 'fr' } : { id: 7, def: { rows: [] } }));
+  expect(await api.tracks(0, 'top', 0)).toEqual({ tracks: [{ id: 1 }], more: false, counts: { top: 1, new: 0 } });
   expect(await api.board(7)).toEqual({ top: [], you: null });
   expect(await api.track(7)).toMatchObject({ id: 7 });
   expect(await api.me()).toEqual({ name: 'Ada', country: 'fr' });
@@ -44,8 +44,37 @@ test.each([
   ['the answer is a page with status 200', () => new Response('<html>hello</html>'), 'down'],
   ['an unknown error code', () => json({ error: '<b>' }, 500), 'down'],
 ] as const)('when %s the call fails as "%s"', async (_n, answer, want) => {
-  await expect(fake(answer as () => Response).api.tracks()).rejects.toThrow(new Error(want));
+  await expect(fake(answer as () => Response).api.tracks(0, 'top', 0)).rejects.toThrow(new Error(want));
 });
 test('a list that is not a list is down', async () => {
-  await expect(fake(() => json({ tracks: 'x' })).api.tracks()).rejects.toThrow('down');
+  await expect(fake(() => json({ tracks: 'x' })).api.tracks(0, 'top', 0)).rejects.toThrow('down');
+});
+
+// ---- phase 2: my tracks and votes ----
+const sentJson = (s: Sent) => [s.init?.method ?? 'GET', s.url, s.init?.body ? JSON.parse(s.init.body as string) : null];
+test('upload, edit, remove, publish, summary and vote ask the right things', async () => {
+  const { api, sent } = fake(({ url }) => json(url.endsWith('/publish') ? { ok: true, track: { id: 9 } } : url.endsWith('/summary') ? { id: 9, name: 'R' } : url.endsWith('/vote') ? { stars: 4, hard: 1 } : { ok: true, track: { id: 9 } }));
+  expect(await api.upload('Road', 2, '{}')).toEqual({ ok: true, track: { id: 9 } });
+  await api.edit(9, 'Road 2', 0); await api.edit(9, 'Road 2', 0, '{}'); await api.remove(9);
+  expect(await api.publish(9)).toEqual({ id: 9 });
+  expect(await api.summary(9)).toEqual({ id: 9, name: 'R' });
+  await api.vote(9, 4, 1);
+  expect(sent.map(sentJson)).toEqual([
+    ['POST', '/api/mine', { name: 'Road', tune: 2, file: '{}' }], ['PUT', '/api/mine/9', { name: 'Road 2', tune: 0 }], ['PUT', '/api/mine/9', { name: 'Road 2', tune: 0, file: '{}' }],
+    ['DELETE', '/api/mine/9', null], ['POST', '/api/mine/9/publish', null], ['GET', '/api/tracks/9/summary', null], ['PUT', '/api/tracks/9/vote', { stars: 4, hard: 1 }],
+  ]);
+  expect(sent.every(s => new Headers(s.init?.headers).get('X-Lightlane-Key') === KEY)).toBe(true);
+});
+test('a rejected file is an answer; a refusal is an error that says which limit', async () => {
+  const no = fake(() => json({ ok: false, stage: 1, reasons: ['Row 3: must be exactly 5 tiles wide.'] }));
+  expect(await no.api.upload('Road', 0, '{}')).toEqual({ ok: false, stage: 1, reasons: ['Row 3: must be exactly 5 tiles wide.'] });
+  const shelf = fake(() => json({ error: 'slow', why: 'shelf' }, 429));
+  await expect(shelf.api.upload('Road', 0, '{}')).rejects.toMatchObject({ message: 'slow', why: 'shelf' });
+  for (const code of ['taken', 'nameless', 'untested', 'unraced', 'notfound'])
+    await expect(fake(() => json({ error: code }, 409)).api.publish(1)).rejects.toMatchObject({ message: code });
+  await expect(fake(() => json({ error: '<b>' }, 400)).api.vote(1, 5, 0)).rejects.toMatchObject({ message: 'down' });
+});
+test('my tracks: the list as sent, or down if it is not a list', async () => {
+  expect(await fake(() => json({ player: 3, places: 20, tracks: [{ id: 1 }] })).api.mine()).toEqual({ player: 3, places: 20, tracks: [{ id: 1 }] });
+  await expect(fake(() => json({ player: 3 })).api.mine()).rejects.toThrow('down');
 });

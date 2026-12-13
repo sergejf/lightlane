@@ -10,3 +10,13 @@ export const gap = (r: Result, best: Result): string =>
 
 /** The ranking rule: more rows first, then fewer ticks. */
 export const better = (a: Result, b: Result | null): boolean => !b || a.rows > b.rows || (a.rows === b.rows && a.ticks < b.ticks);
+
+/** A rating as players read it: the mean, whole stars, and how many voted. */
+export const starsText = (mean: number | null, votes: number): string => {
+  if (mean === null || !votes) return 'not rated yet';
+  const n = Math.max(1, Math.min(5, Math.round(mean)));
+  return `${mean.toFixed(1)} ${'★'.repeat(n)}${'☆'.repeat(5 - n)} (${votes})`;
+};
+
+/** A download's file name from a track's name: letters, digits, spaces, - and _ stay. */
+export const fileName = (track: string): string => `${track.replace(/[^\p{L}\p{N} _-]/gu, '_')}.json`;

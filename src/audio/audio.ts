@@ -1,7 +1,7 @@
 import type { Tuning } from '../sim/tuning';
 import type { Game, SimEvent } from '../sim/types';
 import { createMusic, type Music } from './music';
-import { EASY, echoTime, tuneFor, type Tune } from './tunes';
+import { EASY, HARD, MEDIUM, echoTime, tuneFor, type Tune } from './tunes';
 import { createVoices, fanfare, SOUNDS, type SfxContext } from './sfx';
 
 export interface GameAudio {
@@ -16,6 +16,8 @@ export interface GameAudio {
   setMuted(on: boolean): void;
   setVolume(v: number): void;
   blip(kind: 'move' | 'confirm' | 'best' | 'top10' | 'record'): void;
+  /** Plays tune 0, 1 or 2 as it sounds in a race, for a maker choosing one; -1 goes back to the menu's music. */
+  preview(tune: number): void;
 }
 
 export function createAudio(): GameAudio {
@@ -127,6 +129,11 @@ export function createAudio(): GameAudio {
       live.music.duck(false);
       live.thrust.gain.setTargetAtTime(0, live.ac.currentTime, 0.05);
       live.wobble.gain.setTargetAtTime(0, live.ac.currentTime, 0.05);
+    },
+    preview(k) {
+      if (!live) return;
+      setTune([EASY, MEDIUM, HARD][k] ?? EASY);
+      live.music.set(k < 0 ? 0 : 0.7, false, k < 0);
     },
     setMusic(on) { musicOn = on; live?.music.setPlaying(on); },
     setMuted(on) { muted = on; applyVolume(); },

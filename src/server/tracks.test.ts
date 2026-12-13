@@ -92,6 +92,7 @@ test('a private track is seen by its author only: not listed, and 404 to anyone 
   const mine = await t.call('GET', `/api/tracks/${id}`, { key: KEY_A });
   expect(mine.headers).toEqual({ 'Cache-Control': 'no-store' });
   expect(mine.body.def).toEqual(uploadDef('Secret Road', FLAT, 0, 20));
+  expect(mine.body.private).toBe(true);
 });
 test('a public player track is listed with its author and served to anyone', async () => {
   const t = await testApp();

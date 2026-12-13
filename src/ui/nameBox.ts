@@ -8,7 +8,8 @@ const RULE = "Use letters, digits and - _ . ' ! ? : only (16 at most).";
  * Asks a player who made a top 10 for a nickname and a country. `save` posts them and rejects with 'bad' if the server
  * refuses the name. Resolves true once saved, false if the player stays anonymous (they are asked again next time).
  */
-export function askName(root: HTMLElement, guess: string | null, save: (name: string, country: string) => Promise<void>): Promise<boolean> {
+export function askName(root: HTMLElement, guess: string | null, save: (name: string, country: string) => Promise<void>,
+  say: { title: string; text: string; name?: string; no: string } = { title: 'You made the top 10!', text: 'Put a name on it. It is shown next to your results.', no: 'Stay anonymous' }): Promise<boolean> {
   return new Promise(done => {
     const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => {
       const e = document.createElement(tag);
@@ -17,7 +18,8 @@ export function askName(root: HTMLElement, guess: string | null, save: (name: st
     };
     const veil = el('div', 'namebox'), box = el('form', 'namebox-box');
     const name = el('input', ''), country = el('select', ''), flag = el('span', ''), error = el('p', 'namebox-error');
-    const ok = el('button', 'namebox-go', 'SAVE'), no = el('button', 'namebox-no', 'Stay anonymous');
+    const ok = el('button', 'namebox-go', 'SAVE'), no = el('button', 'namebox-no', say.no);
+    name.value = say.name ?? '';
     name.maxLength = 16; name.autocomplete = 'off'; name.spellcheck = false;
     ok.type = 'submit'; no.type = 'button';
     error.setAttribute('role', 'alert');
@@ -33,7 +35,7 @@ export function askName(root: HTMLElement, guess: string | null, save: (name: st
     name.addEventListener('input', () => { error.textContent = ''; });
     showFlag();
     const field = (text: string, ...inside: HTMLElement[]) => { const l = el('label', '', text); const row = el('span', 'namebox-row'); row.append(...inside); l.append(row); return l; };
-    box.append(el('h2', '', "You made the top 10!"), el('p', '', 'Put a name on it. It is shown next to your results.'),
+    box.append(el('h2', '', say.title), el('p', '', say.text),
       field('Nickname (not your real name)', name), field('Country', flag, country), error, ok, no);
     veil.append(box);
     root.append(veil);

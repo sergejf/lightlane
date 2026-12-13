@@ -1,4 +1,4 @@
-import { better, gap, shown } from './format';
+import { better, gap, shown, fileName, starsText } from './format';
 
 test('a finished result is shown as a time, an unfinished one as rows', () => {
   expect(shown({ rows: 494, ticks: 4944 }, 494)).toBe('41.20 s');
@@ -16,4 +16,16 @@ test('the gap to the record: seconds between finishers, rows otherwise, nothing 
 test('better: more rows, or the same rows sooner; anything beats nothing', () => {
   const r = { rows: 100, ticks: 500 };
   expect([better({ rows: 101, ticks: 9999 }, r), better({ rows: 100, ticks: 499 }, r), better(r, r), better({ rows: 99, ticks: 1 }, r), better(r, null)]).toEqual([true, true, false, false, true]);
+});
+
+test('a rating as players read it', () => {
+  expect(starsText(null, 0)).toBe('not rated yet');
+  expect(starsText(4.24, 17)).toBe('4.2 ★★★★☆ (17)');
+  expect(starsText(4.5, 1)).toBe('4.5 ★★★★★ (1)');
+  expect(starsText(1, 3)).toBe('1.0 ★☆☆☆☆ (3)');
+});
+test('a file name made from a track name holds nothing a file system minds', () => {
+  expect(fileName('Neon: Run!')).toBe('Neon_ Run_.json');
+  expect(fileName('Zoë 99')).toBe('Zoë 99.json');
+  expect(fileName('../..')).toBe('_____.json');
 });

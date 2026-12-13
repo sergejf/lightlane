@@ -87,3 +87,16 @@ test('start only works from the tracks screen or a race result', () => {
   const arcade = run(initialApp(), { type: 'arcade' });
   expect(run(arcade, { type: 'start', ghost: false })).toEqual(arcade);
 });
+test('my tracks: from the title or the tracks screen; a test race comes back to it, by result, by pause, and again', () => {
+  const mine = run(initialApp(), { type: 'mine' });
+  expect([mine.screen, mine.mode]).toEqual(['mine', 'race']);
+  expect(run(initialApp(), { type: 'race' }, { type: 'mine' }).screen).toBe('mine');
+  const racing = run(mine, { type: 'start', ghost: false });
+  expect(racing).toMatchObject({ screen: 'playing', mode: 'race', testing: true });
+  expect(run(racing, over, go).screen).toBe('mine');
+  expect(run(racing, over, { type: 'start', ghost: false }, over, go).screen).toBe('mine');
+  expect(run(racing, { type: 'pause' }, { type: 'quit' }).screen).toBe('mine');
+  expect(run(mine, { type: 'quit' })).toEqual(initialApp());
+  expect(run(mine, { type: 'race' }).screen).toBe('online'); // on to the public tracks
+  expect(run(initialApp(), { type: 'race' }, { type: 'start', ghost: false }, over, go).screen).toBe('online'); // an ordinary race still returns to the tracks
+});

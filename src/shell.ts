@@ -23,6 +23,7 @@ import { createHud } from './ui/hud';
 import { askName } from './ui/nameBox';
 import { createScreens, type ScreenView } from './ui/screens';
 import { createMatchScreen } from './ui/matchScreen';
+import { createMineScreen } from './ui/mineScreen';
 import { createTracksScreen } from './ui/tracksScreen';
 import { mountTuningPanel } from './ui/tuningPanel';
 
@@ -59,6 +60,15 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     back: () => dispatch({ type: 'quit' }),
     move: () => audio.blip('move'),
     reduced: reducedNow,
+    mine: () => dispatch({ type: 'mine' }),
+  });
+  const mineScreen = createMineScreen(ui, api, {
+    back: () => dispatch({ type: 'quit' }),
+    test: id => prepareRace(id, false, null),
+    move: () => audio.blip('move'),
+    reduced: reducedNow,
+    preview: tune => audio.preview(tune),
+    cheer: text => { celebrate(ui, 'record', reducedNow(), text); audio.blip('record'); },
   });
   const TUNE_LEVEL = [0.17, 0.5, 0.83]; // a difficulty in the middle of each band, which is how the music picks its tune
 
@@ -146,6 +156,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     hud.show(playing || state.screen === 'paused');
     screens.show(viewFor());
     if (state.screen === 'matchPick') matchScreen.open(); else matchScreen.close();
+    if (state.screen === 'mine') mineScreen.open(); else mineScreen.close();
     if (state.screen === 'online') tracksScreen.open(race?.load.id ?? (params.t || undefined)); else tracksScreen.close();
   }
 
@@ -181,6 +192,10 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       r.posted = posted;
       if (posted.improved) r.best = { rows: posted.rows, ticks: posted.ticks };
       r.status = posted.rank ? (posted.improved ? `Rank ${posted.rank}` : `Your best stays at rank ${posted.rank}`) : '';
+      if (r.load.private) { // a private test: nobody to beat, and what matters is whether it opens publishing
+        r.status = !posted.rank ? '' : (r.best?.rows ?? 0) * 4 >= r.rows ? 'Test run saved: the track can be published.' : 'Test run saved. Reach a quarter of the track to publish it.';
+        return;
+      }
       const kind = posted.record ? 'record' : posted.top10 ? 'top10' : posted.improved ? 'best' : null;
       if (kind && race === r) { celebrate(ui, kind, reducedNow()); audio.blip(kind); }
       // a top 10 deserves a name on it: ask, unless they already have one; declining leaves them Anonymous until the next top 10
@@ -235,7 +250,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   }
 
   let credits = false; // the title screen is showing its credits
-  function showCredits(on: boolean) { credits = on; audio.blip('confirm'); const view = viewFor(); if (view) screens.show(on ? view : { ...view, focus: 6 }); }
+  function showCredits(on: boolean) { credits = on; audio.blip('confirm'); const view = viewFor(); if (view) screens.show(on ? view : { ...view, focus: 7 }); }
 
   function viewFor(): ScreenView | null {
     const go = { label: 'Continue', onPress: () => dispatch({ type: 'continue' }) };
@@ -261,20 +276,21 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           { label: 'Race', sub: 'Online tracks, top 10s and ghosts', onPress: () => dispatch({ type: 'race' }) },
           { label: 'Match', sub: 'Best of three against a rival', onPress: () => dispatch({ type: 'match' }) },
           { label: 'Tutorial', sub: 'Twelve tracks to learn the tiles', onPress: () => dispatch({ type: 'arcade' }) },
-          ...settings(3),
+          { label: 'My tracks', sub: 'Upload, test and publish your own', onPress: () => dispatch({ type: 'mine' }) },
+          ...settings(4),
           { chip: true, label: 'Credits', sub: 'and inspiration', onPress: () => showCredits(true) },
         ],
       };
-      case 'online': return null; // the tracks screen draws itself
+      case 'online': case 'mine': return null; // these screens draw themselves
       case 'raceDone': return {
         title: game.phase === 'finished' ? 'FINISHED' : game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
         lines: race ? [race.load.name, ...(game.stranded ? ['No jumps left to cross the gap'] : []), ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : [])] : [],
-        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: 'Back to the tracks', onPress: () => dispatch({ type: 'continue' }) }],
+        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: state.testing ? 'Back to My tracks' : 'Back to the tracks', onPress: () => dispatch({ type: 'continue' }) }],
       };
       case 'matchPick': return null; // the match screen draws itself
       case 'paused': return {
         title: 'PAUSED',
-        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode === 'race' ? 'Back to the tracks' : 'Quit to title', onPress: () => dispatch({ type: 'quit' }) }],
+        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode !== 'race' ? 'Quit to title' : state.testing ? 'Back to My tracks' : 'Back to the tracks', onPress: () => dispatch({ type: 'quit' }) }],
       };
       case 'trackDone': {
         if (game.mode === 'arcade') return {
@@ -342,7 +358,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     const r = advance(acc, (now - last) / 1000);
     acc = r.acc; last = now;
     let stepped = false; // a scene that is not being stepped is drawn at its last tick, or it jitters
-    const menu = tracksScreen.isOpen ? tracksScreen : matchScreen.isOpen ? matchScreen : null;
+    const menu = tracksScreen.isOpen ? tracksScreen : matchScreen.isOpen ? matchScreen : mineScreen.isOpen ? mineScreen : null;
     if (menu) { // it covers the game and has its own backdrop: nothing to step or draw, only the gamepad to pass on
       for (const [pad, ...codes] of PAD_KEYS) if (input.pressed(pad)) codes.forEach(code => menu.key(code));
       requestAnimationFrame(frame);

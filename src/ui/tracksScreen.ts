@@ -1,7 +1,7 @@
 import 'flag-icons/css/flag-icons.min.css';
-import type { Api, Board, BoardRow, Result, TrackRow } from '../online/api';
+import type { Api, Board, BoardRow, Result, TrackList, TrackRow } from '../online/api';
 import { COUNTRIES } from '../online/countries';
-import { gap, shown } from '../online/format';
+import { gap, shown, starsText } from '../online/format';
 import { createBackdrop, type Backdrop } from './backdrop';
 import './tracks.css';
 
@@ -20,25 +20,28 @@ export interface TracksEvents {
   /** A move of the selection, for the menu sound. */
   move(): void;
   reduced(): boolean;
+  /** Opens My tracks. */
+  mine(): void;
 }
 
-const BANDS = ['EASY', 'MEDIUM', 'HARD'], ACCENT = ['#2ff3ff', '#ffd23f', '#ff2d95'];
+export const BANDS = ['EASY', 'MEDIUM', 'HARD'];
+const ACCENT = ['#2ff3ff', '#ffd23f', '#ff2d95'];
 
-type Child = Node | string | null;
+export type Child = Node | string | null;
 /** An element with a class and children. Text only ever goes in as text nodes: server strings are never parsed as markup. */
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...children: Child[]): HTMLElementTagNameMap[K] {
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...children: Child[]): HTMLElementTagNameMap[K] {
   const el = document.createElement(tag);
   if (cls) el.className = cls;
   el.append(...children.filter((c): c is Node | string => c !== null));
   return el;
 }
-const fill = (el: HTMLElement, ...children: Child[]) => el.replaceChildren(...children.filter((c): c is Node | string => c !== null));
+export const fill = (el: HTMLElement, ...children: Child[]) => el.replaceChildren(...children.filter((c): c is Node | string => c !== null));
 /** A small flag: the country's, or the United Nations' for a player who gave none. */
-const flag = (country: string | null, fallback: string | null = null): HTMLElement | null => {
+export const flag = (country: string | null, fallback: string | null = null): HTMLElement | null => {
   const code = country && COUNTRIES.includes(country) ? country : fallback;
   return code ? h('span', `fi fi-${code}`) : null;
 };
-const day = (iso: string): string => {
+export const day = (iso: string): string => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 };
@@ -50,20 +53,40 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
   const back = h('button', 'back', 'Esc  Back');
   back.type = 'button';
   back.addEventListener('click', () => on.back());
+  const mineBtn = h('button', 'back mine', 'M  My tracks');
+  mineBtn.type = 'button';
+  mineBtn.addEventListener('click', () => { if (!busy) on.mine(); });
+  const lists = h('div', 'lists');
   const section = h('section', 'tracks',
     canvas,
-    h('div', 'tracks-app', h('header', '', h('h1', '', 'ONLINE TRACKS'), tabs, back), main, footer),
+    h('div', 'tracks-app', h('header', '', h('h1', '', 'ONLINE TRACKS'), tabs, mineBtn, back), main, footer),
     h('div', 'tracks-go', goName, goSub));
   section.hidden = true;
   root.append(section);
 
   let backdrop: Backdrop | null = null;
-  let tracks: TrackRow[] | null = null, failed = false, busy = false;
-  let band = 0, index = 0, visit = 0; // visit: which opening of the screen an answer belongs to
+  let failed = false, busy = false;
+  let band = 0, list: 'top' | 'new' = 'top', visit = 0; // visit: which opening of the screen an answer belongs to
   const boards = new Map<number, Board | 'failed'>();
+  // each difficulty has two lists, loaded 50 tracks at a time as the player reaches their end; `at` is the selected row
+  const pages = new Map<string, TrackList & { at: number; loading: boolean }>();
+  const here = () => pages.get(`${band}/${list}`);
+  const inBand = () => here()?.tracks ?? [];
+  const current = (): TrackRow | undefined => inBand()[here()?.at ?? 0];
 
-  const inBand = () => (tracks ?? []).filter(t => t.band === band);
-  const current = (): TrackRow | undefined => inBand()[index];
+  /** Loads the first tracks of the list on screen, or its next 50. `pin` is a track to put first if the page does not hold it (a shared link). */
+  function load(pin?: TrackRow) {
+    const key = `${band}/${list}`, page = pages.get(key), at = visit;
+    if (page && (page.loading || !page.more)) return;
+    if (page) page.loading = true;
+    api.tracks(band, list, page?.tracks.length ?? 0).then(next => {
+      if (at !== visit) return;
+      const seen = new Set(page?.tracks.map(t => t.id)), tracks = [...(page?.tracks ?? []), ...next.tracks.filter(t => !seen.has(t.id))]; // a track published meanwhile can come twice
+      if (pin && !tracks.some(t => t.id === pin.id)) tracks.unshift(pin);
+      pages.set(key, { ...next, tracks, at: pin ? tracks.findIndex(t => t.id === pin.id) : page?.at ?? 0, loading: false });
+      if (key === `${band}/${list}`) { render(); loadBoard(); }
+    }, () => { if (at !== visit) return; if (page) page.loading = false; else { failed = true; render(); } });
+  }
 
   function button(cls: string, onPress: () => void, ...children: Child[]): HTMLButtonElement {
     const b = h('button', cls, ...children);
@@ -80,35 +103,45 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
       b.setAttribute('aria-pressed', String(k === band));
       return b;
     }), h('span', '', '▸'));
-    footer.replaceChildren(...['← →', ' difficulty   ', '↑ ↓', ' track   ', 'Enter', ' race   ', 'G', ' against the record\'s ghost   ', 'Esc', ' back   ', 'Pad', ' d-pad, A race, X ghost, B back'].map((t, k) => (k % 2 ? t : h('b', '', t))));
+    footer.replaceChildren(...['← →', ' difficulty   ', '↑ ↓', ' track   ', 'T', ' top or new   ', 'Enter', ' race   ', 'G', ' ghost   ', 'M', ' my tracks   ', 'Esc', ' back   ', 'Pad', ' d-pad, A race, X ghost, B back'].map((t, k) => (k % 2 ? t : h('b', '', t))));
     if (failed) {
       main.replaceChildren(h('div', 'down', h('b', '', 'Online tracks are unavailable right now.'), 'Match and Tutorial still work.', button('go', () => on.back(), 'BACK')));
       main.style.display = 'flex';
       return;
     }
     main.style.display = '';
-    main.replaceChildren(h('div', 'col', table), h('div', 'col', panel));
-    if (!tracks) { table.replaceChildren(h('div', 'dim', 'Loading the tracks…')); panel.replaceChildren(); return; }
-    const list = inBand();
-    table.replaceChildren(
+    main.replaceChildren(h('div', 'col', lists, table), h('div', 'col', panel));
+    const page = here(), index = page?.at ?? 0;
+    lists.replaceChildren(...(['top', 'new'] as const).map(l => {
+      const b = button(l === list ? 'on' : '', () => setList(l), h('kbd', '', 'T'),
+        h('b', '', l === 'top' ? '★ TOP RATED' : `✦ NEW THIS MONTH${page ? ` (${page.counts.new})` : ''}`),
+        h('small', '', l === 'top' ? "The players' favourites, best first" : 'Published in the last 30 days, newest first'));
+      b.setAttribute('aria-pressed', String(l === list));
+      return b;
+    }));
+    if (!page) { table.replaceChildren(h('div', 'dim', 'Loading the tracks…')); panel.replaceChildren(); return; }
+    const shownRows = page.tracks;
+    const body: (HTMLElement | null)[] = [
       h('div', 'row head', h('span', '', '#'), h('span', '', 'TRACK'), h('span', '', 'RATING'), h('span', '', 'LENGTH'), h('span', '', 'RECORD')),
-      ...list.map((t, i) => {
+      ...shownRows.map((t, i) => {
         const row = button(`row${i === index ? ' sel' : ''}`, () => select(i),
           h('span', 'dim', String(i + 1)),
-          h('span', '', h('div', 'name', t.name), h('div', 'by', 'by ', flag(t.country), t.author)),
-          h('span', 'dim', 'not rated yet'),
+          h('span', '', h('div', 'name', t.name, t.isNew && list === 'top' ? h('i', 'new', 'NEW') : null), h('div', 'by', 'by ', flag(t.country), t.author)),
+          h('span', t.votes ? 'stars' : 'dim', starsText(t.stars, t.votes)),
           h('span', '', `${t.rows.toLocaleString('en')} rows`),
           h('span', 'time', t.record ? shown(t.record, t.rows) : '—'));
         row.setAttribute('aria-pressed', String(i === index));
         return row;
-      }));
+      }),
+      page.more ? h('div', 'dim more', 'Loading more…') : null];
+    table.replaceChildren(...body.filter((n): n is HTMLElement => n !== null));
     table.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
     renderPanel();
   }
 
   function renderPanel() {
     const t = current();
-    if (!t) { panel.replaceChildren(h('div', 'dim', 'No tracks here yet.')); return; }
+    if (!t) { panel.replaceChildren(h('div', 'dim', list === 'new' ? 'No new tracks this month. Yours could be the first: press M.' : 'No tracks here yet.')); return; }
     const board = boards.get(t.id);
     const head = [h('div', 'cap', !t.record ? 'NO RESULTS YET' : t.record.rows >= t.rows ? 'TOP 10 · FASTEST FINISH' : 'TOP 10 · NOBODY HAS FINISHED YET'), h('h2', '', t.name)];
     const note = t.checkpoints > 0 ? h('div', 'note', `⚑ Long track. The clock is topped up at a checkpoint every 250 rows (${t.checkpoints} checkpoints).`) : null;
@@ -149,18 +182,18 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
     });
   }
   function select(i: number) {
-    const n = inBand().length;
-    if (!n || busy) return;
-    index = (i + n) % n;
+    const page = here(), n = page?.tracks.length ?? 0;
+    if (!page || !n || busy) return;
+    if (i >= n && page.more) { load(); return; } // past the last loaded row: fetch the next ones rather than wrap round
+    page.at = (i + n) % n;
+    if (page.at >= n - 5) load();
     backdrop?.kick(); on.move();
     render(); loadBoard();
   }
-  function setBand(k: number) {
-    if (busy) return;
-    band = (k + 3) % 3; index = 0;
-    backdrop?.kick(); on.move();
-    render(); loadBoard();
-  }
+  function show() { backdrop?.kick(); on.move(); render(); if (here()) loadBoard(); else load(); }
+  function setBand(k: number) { if (!busy) { band = (k + 3) % 3; show(); } }
+  function setList(l: 'top' | 'new') { if (!busy) { list = l; show(); } }
+  table.addEventListener('scroll', () => { if (table.scrollTop + table.clientHeight >= table.scrollHeight - 80) load(); });
 
   function start(ghost: boolean) {
     const t = current();
@@ -182,7 +215,8 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
 
   function key(code: string): boolean {
     const act: Record<string, () => void> = {
-      ArrowLeft: () => setBand(band - 1), ArrowRight: () => setBand(band + 1), ArrowUp: () => select(index - 1), ArrowDown: () => select(index + 1),
+      ArrowLeft: () => setBand(band - 1), ArrowRight: () => setBand(band + 1), ArrowUp: () => select((here()?.at ?? 0) - 1), ArrowDown: () => select((here()?.at ?? 0) + 1),
+      KeyT: () => setList(list === 'top' ? 'new' : 'top'), KeyM: () => { if (!busy) on.mine(); },
       Enter: () => (failed ? on.back() : start(false)), KeyG: () => start(true), Escape: () => { if (!busy) on.back(); },
     };
     if (section.hidden || !act[code]) return false;
@@ -207,15 +241,16 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
       section.classList.remove('warp');
       try { backdrop ??= createBackdrop(canvas); } catch { /* no WebGL: the screen works on its plain background */ }
       backdrop?.start(on.reduced());
-      const at = visit, keep = current()?.id;
+      const at = visit, want = select ?? current()?.id;
+      pages.clear();
       render();
-      api.tracks().then(list => {
+      if (want === undefined) { load(); return; }
+      // come back to the track just raced, or open on a shared one: found by its id, then shown in its own difficulty
+      api.summary(want).then(t => {
         if (at !== visit) return;
-        tracks = list;
-        const want = list.find(t => t.id === (select ?? keep));
-        if (want) { band = want.band; index = inBand().indexOf(want); } else index = Math.min(index, Math.max(0, inBand().length - 1));
-        render(); loadBoard();
-      }, () => { if (at === visit) { failed = true; render(); } });
+        band = t.band; if (list === 'new' && !t.isNew) list = 'top';
+        load(t);
+      }, () => { if (at === visit) load(); });
     },
     close() {
       visit++;

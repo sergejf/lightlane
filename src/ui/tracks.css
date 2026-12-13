@@ -99,3 +99,52 @@ body.reduced .tracks-app { transition: none; }
   .match .rival .you { margin-top: 4px; padding: 3px 8px; font-size: 12px; }
   .match .rival .note { margin-top: 4px; font-size: 12px; }
 }
+
+/* phase 2: the two lists, ratings, and the way to My tracks */
+.tracks .back.mine { margin-left: auto; border-color: var(--accent); }
+.tracks .back.mine + .back { margin-left: 0; }
+.tracks .lists { display: flex; gap: 8px; margin-bottom: 8px; }
+.tracks .lists button { flex: 1; display: grid; grid-template-columns: auto 1fr; gap: 0 8px; align-items: center; text-align: left; padding: 7px 12px; font: inherit; letter-spacing: inherit; color: #c4bee8; background: #0b0620b3; border: 2px solid #3a2c80; border-radius: 8px; cursor: pointer; }
+.tracks .lists button.on { color: #fff; border-color: var(--accent); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent); }
+.tracks .lists kbd { grid-row: span 2; padding: 2px 7px; font: 700 12px Orbitron, sans-serif; color: #03010a; background: var(--accent); border-radius: 4px; }
+.tracks .lists b { font-size: 14px; } .tracks .lists small { font-size: 11px; color: #8f88b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tracks .row .stars { color: #ffd23f; font-size: 13px; }
+.tracks .row .new { margin-left: 8px; padding: 1px 6px; font: 700 10px Orbitron, sans-serif; font-style: normal; color: #03010a; background: #3dff8f; border-radius: 3px; vertical-align: 2px; }
+.tracks .more { padding: 8px 14px; }
+@media (max-height: 680px) { .tracks .lists small { display: none; } .tracks .lists button { padding: 4px 10px; } }
+
+/* My tracks */
+.mine .who { display: flex; align-items: center; gap: 8px; margin-left: 18px; font-size: 14px; color: #c4bee8; }
+.mine .who b { color: #fff; } .mine .who small { color: #6f6894; font-size: 11px; }
+.mine .who .fi { border-radius: 2px; }
+.mine .link { font: inherit; color: var(--accent); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 4px; }
+.mine header .add { margin-left: auto; padding: 9px 16px; font-size: 14px; }
+.mine header .add kbd { margin-left: 6px; padding: 1px 6px; font: 700 11px Orbitron, sans-serif; color: #03010a; background: #fff; border-radius: 3px; }
+.mine header .add + .back { margin-left: 0; }
+.mine .row { grid-template-columns: minmax(0, 2fr) 150px 90px; }
+.mine .row.head { margin-top: 8px; }
+.mine .row .warn { margin-left: 8px; padding: 1px 6px; font: 700 10px Orbitron, sans-serif; font-style: normal; color: #03010a; background: #ffb13d; border-radius: 3px; vertical-align: 2px; }
+.mine .warnbox { margin: 10px 0; padding: 10px 12px; color: #ffe3b0; background: #3a2400cc; border: 1px solid #ffb13d; border-radius: 8px; font-size: 13px; line-height: 1.45; }
+.mine .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; font-size: 12px; color: #c4bee8; }
+.mine .chip { padding: 3px 8px; border: 1px solid #3a2c80; border-radius: 999px; color: #c4bee8; }
+.mine .chip.done { color: #03010a; background: #3dff8f; border-color: #3dff8f; }
+.mine .acts { flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.mine .acts button { font: 800 14px Orbitron, sans-serif; letter-spacing: 0.06em; padding: 10px 14px; color: #e8e8f0; background: #0b0620cc; border: 2px solid #3a2c80; border-radius: 8px; cursor: pointer; }
+.mine .acts button.go { color: #03010a; background: var(--accent); border-color: var(--accent); }
+.mine .acts button.at { border-color: #fff; box-shadow: 0 0 0 2px #fff, 0 0 16px var(--accent); }
+.mine .acts button.del { color: #ff8fa0; }
+.mine .acts button:disabled { opacity: 0.45; cursor: default; }
+.mine footer { font-size: 12px; line-height: 1.5; color: #8f88b8; white-space: normal; }
+.mine-box h2 small { font-size: 12px; color: #8f88b8; letter-spacing: 0.1em; }
+.mine-form { display: flex; flex-direction: column; gap: 12px; }
+.namebox .mine-tune { flex: 1; font: 700 14px Orbitron, sans-serif; padding: 10px; color: #c4bee8; background: #0b0620; border: 2px solid #3a2c80; border-radius: 8px; cursor: pointer; }
+.namebox .mine-tune.on { color: #03010a; background: #2ff3ff; border-color: #2ff3ff; }
+.mine-ticks, .mine-reasons { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.mine-ticks li { font: 700 15px Orbitron, sans-serif; color: #6f6894; } .mine-ticks li.ok { color: #3dff8f; } .mine-ticks li.bad { color: #ff5d7a; }
+.mine-reasons li { padding: 8px 10px; color: #ffd0d8; background: #3a0612cc; border-radius: 6px; font-size: 14px; white-space: pre-wrap; }
+.namebox p.mine-ok { font: 900 22px Orbitron, sans-serif; color: #3dff8f; text-shadow: 0 0 14px #3dff8f; }
+.namebox input[type=file] { font-size: 14px; }
+.namebox .mine-field { display: grid; gap: 4px; font-size: 12px; letter-spacing: 0.16em; color: #c4bee8; }
+.mine .tracks-app header { flex-wrap: nowrap; }
+.mine .who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.mine header .add { margin-left: 0; white-space: nowrap; } .mine header .back { white-space: nowrap; }

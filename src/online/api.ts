@@ -1,15 +1,29 @@
 import type { TrackDef } from '../sim/types';
 
 export interface Result { rows: number; ticks: number }
-export interface TrackRow { id: number; name: string; author: string; country: string | null; band: 0 | 1 | 2; rows: number; checkpoints: number; record: Result | null }
-export interface TrackLoad { id: number; name: string; band: 0 | 1 | 2; tune: 0 | 1 | 2; def: TrackDef }
+export interface TrackRow { id: number; name: string; author: string; country: string | null; band: 0 | 1 | 2; rows: number; checkpoints: number; record: Result | null; stars: number | null; votes: number; isNew: boolean }
+export interface TrackList { tracks: TrackRow[]; more: boolean; counts: { top: number; new: number } }
+export interface Vote { stars: number; hard: number }
+/** One of the player's own tracks (the server's `Mine`). */
+export interface Mine {
+  id: number; name: string; tune: 0 | 1 | 2; band: 0 | 1 | 2; rows: number; checkpoints: number; seconds: number; predicted: number;
+  private: boolean; hidden: boolean; test: Result | null; canPublish: boolean;
+  players: number; stars: number | null; votes: number; rank: number | null; removal: string | null;
+}
+export interface MyTracks { player: number; places: number; tracks: Mine[] }
+/** The answer to an upload: the track, or why the file was turned down (stage 0 file, 1 rows, 2 no way through, 3 test drivers). */
+export type Checked = { ok: true; track: Mine } | { ok: false; stage: 0 | 1 | 2 | 3; reasons: string[] };
+export interface TrackLoad { id: number; name: string; band: 0 | 1 | 2; tune: 0 | 1 | 2; def: TrackDef; private?: boolean }
 export interface BoardRow extends Result { name: string | null; country: string | null; at: string }
 export interface Board { top: BoardRow[]; you: (BoardRow & { rank: number }) | null }
-export interface Posted extends Result { finished: boolean; improved: boolean; rank: number; record: boolean; top10: boolean; named: boolean }
+export interface Posted extends Result { finished: boolean; improved: boolean; rank: number; record: boolean; top10: boolean; named: boolean; canVote: boolean; vote: Vote | null }
 export interface Me { name: string | null; country: string | null }
-/** Why a call failed: the server or network is down, the caller is rate-limited, storage is full, the replay queue is busy, or the request was refused. */
-export type Fail = 'down' | 'slow' | 'full' | 'busy' | 'bad';
-const FAILS: readonly string[] = ['down', 'slow', 'full', 'busy', 'bad'];
+/** Why a call failed: the server or network is down, the caller is rate-limited, storage is full, the queue is busy, the request was refused, or one of the track-making refusals. */
+export type Fail = 'down' | 'slow' | 'full' | 'busy' | 'bad' | 'taken' | 'nameless' | 'untested' | 'unraced' | 'notfound';
+const FAILS: readonly string[] = ['down', 'slow', 'full', 'busy', 'bad', 'taken', 'nameless', 'untested', 'unraced', 'notfound'];
+const WHYS: readonly string[] = ['shelf', 'day', 'places'];
+/** A failed call. `why` names the limit when one code covers several. */
+export type ApiError = Error & { why?: string };
 
 export type Api = ReturnType<typeof createApi>;
 
@@ -25,8 +39,9 @@ export function createApi(fetchFn: typeof fetch, key: () => string) {
     return res;
   }
   async function fail(res: Response): Promise<never> {
-    const code: unknown = await res.json().then(b => b?.error, () => null);
-    throw new Error(typeof code === 'string' && FAILS.includes(code) ? code : 'down');
+    const body: any = await res.json().catch(() => null);
+    const code: unknown = body?.error, why: unknown = body?.why;
+    throw Object.assign(new Error(typeof code === 'string' && FAILS.includes(code) ? code : 'down'), typeof why === 'string' && WHYS.includes(why) ? { why } : {});
   }
   /** A JSON object from the server; anything else (a proxy's error page, a wrong shape) counts as down. */
   async function object(path: string, init?: RequestInit): Promise<Record<string, any>> {
@@ -36,12 +51,24 @@ export function createApi(fetchFn: typeof fetch, key: () => string) {
     if (typeof body !== 'object' || body === null || Array.isArray(body)) throw new Error('down');
     return body;
   }
+  const json = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return {
-    async tracks(): Promise<TrackRow[]> {
-      const { tracks } = await object('/api/tracks');
-      if (!Array.isArray(tracks)) throw new Error('down');
-      return tracks;
+    async tracks(band: number, list: 'top' | 'new', offset: number): Promise<TrackList> {
+      const page = await object(`/api/tracks/in/${band}/${list}/${offset}`);
+      if (!Array.isArray(page.tracks)) throw new Error('down');
+      return page as TrackList;
     },
+    summary: (id: number) => object(`/api/tracks/${id}/summary`) as Promise<TrackRow>,
+    async mine(): Promise<MyTracks> {
+      const mine = await object('/api/mine');
+      if (!Array.isArray(mine.tracks)) throw new Error('down');
+      return mine as MyTracks;
+    },
+    upload: (name: string, tune: number, file: string) => object('/api/mine', json('POST', { name, tune, file })) as Promise<Checked>,
+    edit: (id: number, name: string, tune: number, file?: string) => object(`/api/mine/${id}`, json('PUT', { name, tune, ...(file === undefined ? {} : { file }) })) as Promise<Checked>,
+    async remove(id: number): Promise<void> { await object(`/api/mine/${id}`, { method: 'DELETE' }); },
+    publish: async (id: number) => (await object(`/api/mine/${id}/publish`, { method: 'POST' })).track as Mine,
+    async vote(id: number, stars: number, hard: number): Promise<void> { await object(`/api/tracks/${id}/vote`, json('PUT', { stars, hard })); },
     track: (id: number) => object(`/api/tracks/${id}`) as Promise<TrackLoad>,
     board: (id: number) => object(`/api/tracks/${id}/board`) as Promise<Board>,
     async ghost(id: number): Promise<Uint8Array | null> {
@@ -54,7 +81,7 @@ export function createApi(fetchFn: typeof fetch, key: () => string) {
       object(`/api/tracks/${id}/results`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: replay as BodyInit }) as Promise<Posted>,
     me: () => object('/api/me') as Promise<Me>,
     async setMe(name: string | null, country: string | null): Promise<void> {
-      await object('/api/me', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, country }) });
+      await object('/api/me', json('PUT', { name, country }));
     },
   };
 }
