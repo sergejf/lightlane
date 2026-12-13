@@ -18,6 +18,7 @@ import { studyTrack } from './tracks/study';
 import { difficultyNow, TRACKS } from './tracks/index';
 import { createHud } from './ui/hud';
 import { createScreens, type ScreenView } from './ui/screens';
+import { createTracksScreen } from './ui/tracksScreen';
 import { mountTuningPanel } from './ui/tuningPanel';
 
 const storage = (): Storage | null => {
@@ -47,6 +48,13 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     mine: Result | null; posted: Posted | null; status: string; // after the run: its result, the server's answer, and the line that says how posting went
   }
   let race: Race | null = null;
+  const reducedNow = () => save.reducedMotion ?? motion.matches;
+  const tracksScreen = createTracksScreen(ui, api, {
+    prepare: (t, ghost, best) => prepareRace(t.id, ghost, best),
+    back: () => dispatch({ type: 'quit' }),
+    move: () => audio.blip('move'),
+    reduced: reducedNow,
+  });
   const TUNE_LEVEL = [0.17, 0.5, 0.83]; // a difficulty in the middle of each band, which is how the music picks its tune
 
   let state: AppState = initialApp();
@@ -75,7 +83,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   }
 
   function applySettings() {
-    const reduced = save.reducedMotion ?? motion.matches;
+    const reduced = reducedNow();
     renderer.setReducedMotion(reduced);
     document.body.classList.toggle('reduced', reduced);
     audio.setVolume(save.volume);
@@ -115,15 +123,18 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     audio.setMenu(!playing && state.screen !== 'paused');
     hud.show(playing || state.screen === 'paused');
     screens.show(viewFor());
+    if (state.screen === 'online') tracksScreen.open(race?.load.id ?? (params.t || undefined)); else tracksScreen.close();
   }
 
-  /** Loads an online track and starts racing it. `best` is the player's best there, if the tracks screen knows it. */
-  async function startRace(id: number, ghost: boolean, best: Result | null): Promise<void> {
+  /** Loads an online track and resolves to the call that starts racing it. `best` is the player's best there, if the tracks screen knows it. */
+  async function prepareRace(id: number, ghost: boolean, best: Result | null): Promise<() => void> {
     const load = await api.track(id);
     let track: Track;
     try { track = parseTrack(load.def); } catch { throw new Error('down'); } // never trust a payload to be a track
-    race = { load, track, rows: track.finishZ - track.startZ, best, recorder: createRecorder(), mine: null, posted: null, status: '' };
-    dispatch({ type: 'start', ghost });
+    return () => {
+      race = { load, track, rows: track.finishZ - track.startZ, best, recorder: createRecorder(), mine: null, posted: null, status: '' };
+      dispatch({ type: 'start', ghost });
+    };
   }
 
   function restartRace() {
@@ -208,7 +219,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           ...settings(3),
         ],
       };
-      case 'online': return { title: 'RACE', lines: ['Online tracks arrive in the next step.'], buttons: [{ label: 'Back', onPress: () => dispatch({ type: 'quit' }) }] };
+      case 'online': return null; // the tracks screen draws itself
       case 'raceDone': return {
         title: game.phase === 'finished' ? 'FINISHED' : 'OUT OF TIME',
         lines: race ? [race.load.name, ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : [])] : [],
@@ -228,7 +239,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       };
       case 'paused': return {
         title: 'PAUSED',
-        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: 'Quit to title', onPress: () => dispatch({ type: 'quit' }) }],
+        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode === 'race' ? 'Back to the tracks' : 'Quit to title', onPress: () => dispatch({ type: 'quit' }) }],
       };
       case 'trackDone': {
         if (game.mode === 'arcade') return {
@@ -278,6 +289,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     const r = advance(acc, (now - last) / 1000);
     acc = r.acc; last = now;
     let stepped = false; // a scene that is not being stepped is drawn at its last tick, or it jitters
+    if (tracksScreen.isOpen) { requestAnimationFrame(frame); return; } // it covers the game and has its own backdrop: nothing to step or draw
 
     // keys that work outside the sim
     if (input.pressed('Escape') || input.pressed('Pad9')) dispatch({ type: state.screen === 'paused' ? 'resume' : 'pause' });
@@ -349,7 +361,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   screens.show(viewFor());
   if (params.mode === 'race' || params.t) {
     dispatch({ type: 'race' });
-    if (params.mode === 'race' && params.t) startRace(params.t, false, null).catch(() => hud.hint('Online tracks are unavailable right now'));
+    if (params.mode === 'race' && params.t) prepareRace(params.t, false, null).then(begin => begin(), () => {}); // on failure the tracks screen is already there, saying so
   }
   else if (params.mode === 'arcade') {
     dispatch({ type: 'arcade' });
