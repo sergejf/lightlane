@@ -1,7 +1,8 @@
 import type { Api, Me, Mine, MyTracks, Result } from '../online/api';
 import { countryFromLanguage } from '../online/countries';
 import { fileName, shown, starsText } from '../online/format';
-import { trackFileOf } from '../online/trackFile';
+import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
+import { TILE_COLOR } from '../render/world';
 import { button, confirmBox, download, openAddTrack, refusalText, type Box } from './addTrack';
 import { createBackdrop, type Backdrop } from './backdrop';
 import { askName } from './nameBox';
@@ -25,6 +26,17 @@ export interface MineEvents {
 const EARN = { players: 25, votes: 10, stars: 3.5 };
 const RULES = 'A private track not tested or given a new file for 6 months is removed. A public track stays while it is among the 100 best of its difficulty (highest rated and most played); '
   + 'one that stays outside for 6 months is removed. You are warned here first, and Download keeps a copy you can upload again.';
+
+/** The letters of a track file, with the colours the road has in the game. */
+const TILES: [string, number | null, string][] = [
+  ['.', TILE_COLOR.normal, 'floor'], ['␣', null, 'hole (a space)'], ['G', TILE_COLOR.fast, 'fast'], ['R', TILE_COLOR.slow, 'slow'],
+  ['B', TILE_COLOR.jump, 'bounce'], ['C', TILE_COLOR.reverse, 'swapped steering'], ['P', TILE_COLOR.throw, 'throw back'], ['W', TILE_COLOR.warp, 'warp'],
+];
+const STEPS = [
+  ['WRITE', 'A track is a small text file: one line per row of road, five tiles wide. The example explains it all.'],
+  ['TEST', 'Add it here. Our test drivers check it can be finished, then you race it in private.'],
+  ['PUBLISH', 'Once you reach a quarter of it, publish it. Everyone can race it, rate it and chase your record.'],
+];
 
 /** My tracks: the maker's private and public tracks, and everything that can be done with them. */
 export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): MineScreen {
@@ -77,9 +89,28 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     backdrop?.setColor('#3dff8f');
     fill(who, me?.name ? h('span', 'lead', 'Racing as') : null, me?.name ? flag(me.country, 'un') : null, me?.name ? h('b', '', me.name) : null,
       button('link', () => rename(), me?.name ? '✎ Change' : 'Choose a nickname'),
-      data?.player ? h('small', '', `player ${data.player}`) : null);
+      data?.player ? h('small', '', `player no. ${data.player}`) : null);
     if (failed) {
       main.replaceChildren(h('div', 'down', h('b', '', 'My tracks are unavailable right now.'), 'Match and Tutorial still work.', button('go', () => on.back(), 'BACK')));
+      main.style.display = 'flex';
+      return;
+    }
+    const empty = !!data && !data.tracks.length;
+    add.hidden = empty; footer.hidden = empty; // the first visit has one big invitation instead
+    if (empty) {
+      const swatch = ([letter, color, name]: typeof TILES[number]) => {
+        const s = h('kbd', color === null ? 'hole' : '', letter);
+        if (color !== null) s.style.background = `#${color.toString(16).padStart(6, '0')}`;
+        return h('span', 'tile', s, name);
+      };
+      main.replaceChildren(h('div', 'welcome',
+        h('h2', '', 'Make your own track'),
+        h('p', 'lede', 'Build a road, race it yourself, then let everyone try to beat you.'),
+        h('ol', 'steps', ...STEPS.map(([title, text], k) => h('li', '', h('b', '', `${k + 1}`), h('strong', '', title), h('span', '', text)))),
+        h('div', 'legend', ...TILES.map(swatch)),
+        h('div', 'start', button('go', () => addTrack(), '+ ADD A TRACK ', h('kbd', '', 'A')), button('alt', () => download('lightlane-track.json', EXAMPLE_FILE), '⬇ Download an example')),
+        h('p', 'dim', `You have 20 private places and ${data!.places} public ones.`),
+        note ? h('div', 'you', note) : null));
       main.style.display = 'flex';
       return;
     }
@@ -98,10 +129,10 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
       return b;
     };
     fill(table,
-      h('div', 'row head', h('span', '', `PRIVATE · ${priv.length} of 20`), h('span', '', 'TEST'), h('span', '', '')),
-      ...(priv.length ? priv.map(row) : [h('div', 'dim more', 'No private tracks yet. Press A to add one.')]),
-      h('div', 'row head', h('span', '', `PUBLIC · ${pub.length} of ${data.places}`), h('span', '', 'RATING'), h('span', '', 'PLAYERS')),
-      ...(pub.length ? pub.map(row) : [h('div', 'dim more', 'Nothing published yet. Test a private track, then publish it.')]));
+      h('div', 'row head', h('span', '', `PRIVATE · ${priv.length} of 20`), h('span', '', priv.length ? 'YOUR TEST' : ''), h('span', '', '')),
+      ...(priv.length ? priv.map(row) : [h('div', 'dim more', 'None waiting. Press A to add a track.')]),
+      h('div', 'row head', h('span', '', `PUBLIC · ${pub.length} of ${data.places}`), h('span', '', pub.length ? 'RATING' : ''), h('span', '', pub.length ? 'PLAYERS' : '')),
+      ...(pub.length ? pub.map(row) : [h('div', 'dim more', 'Nothing published yet. Test a private track, then press Publish.')]));
     table.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
     renderPanel();
   }
