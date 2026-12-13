@@ -123,7 +123,7 @@ export function checkTrack(rows: string[], difficulty: (t: number) => number): s
  * Moves: roll on; change one lane over two rows; jump up to 3 rows; from blue, fly up to 5 rows
  * (what a ball manages after a respawn). A dead end is a tile whose respawn spot cannot reach the finish.
  */
-export function reachable(rows: string[]): { finish: boolean; deadEnds: number[] } {
+export function reachable(rows: string[]): { finish: boolean; deadEnds: number[]; traps: number[] } {
   const [, end] = body(rows), n = rows.length;
   const ok = (r: number, l: number) => l >= 0 && l < 5 && r < n && rows[r][l] !== ' ' && rows[r][l] !== 'P';
   const moves = (r: number, l: number): [number, number][] => {
@@ -152,7 +152,7 @@ export function reachable(rows: string[]): { finish: boolean; deadEnds: number[]
     if (rr < 0) return r * 5 + l;
     return rr * 5 + [0, 1, 2, 3, 4].sort((p, q) => Math.abs(p - l) - Math.abs(q - l)).find(ll => lands(rr, ll))!;
   };
-  const seen = new Uint8Array(n * 5), deadEnds = new Set<number>();
+  const seen = new Uint8Array(n * 5), deadEnds = new Set<number>(), traps = new Set<number>(); // traps: the come-back spots themselves, as row * 5 + lane
   const todo = [0, 1, 2, 3, 4].filter(l => ok(0, l));
   let finish = false;
   while (todo.length) {
@@ -161,8 +161,8 @@ export function reachable(rows: string[]): { finish: boolean; deadEnds: number[]
     seen[at] = 1;
     const r = Math.floor(at / 5), l = at % 5;
     if (r >= end) { finish = true; continue; }
-    if (!can[respawn(r, l)]) deadEnds.add(r);
+    if (!can[respawn(r, l)]) { deadEnds.add(r); traps.add(respawn(r, l)); }
     for (const [rr, ll] of moves(r, l)) todo.push(rr * 5 + ll);
   }
-  return { finish, deadEnds: [...deadEnds].sort((a, b) => a - b) };
+  return { finish, deadEnds: [...deadEnds].sort((a, b) => a - b), traps: [...traps].sort((a, b) => a - b) };
 }
