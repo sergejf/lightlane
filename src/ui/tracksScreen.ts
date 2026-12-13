@@ -9,6 +9,8 @@ export interface TracksScreen {
   /** Shows the screen and loads the tracks; `select` is the id of the track to start on. */
   open(select?: number): void;
   close(): void;
+  /** Does what the key with this code does here (ArrowUp, Enter, KeyG, Escape...), for the gamepad. False if the key means nothing. */
+  key(code: string): boolean;
   readonly isOpen: boolean;
 }
 export interface TracksEvents {
@@ -78,7 +80,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
       b.setAttribute('aria-pressed', String(k === band));
       return b;
     }), h('span', '', '▸'));
-    footer.replaceChildren(...['← →', ' difficulty   ', '↑ ↓', ' track   ', 'Enter', ' race   ', 'G', ' against the record\'s ghost   ', 'Esc', ' back'].map((t, k) => (k % 2 ? t : h('b', '', t))));
+    footer.replaceChildren(...['← →', ' difficulty   ', '↑ ↓', ' track   ', 'Enter', ' race   ', 'G', ' against the record\'s ghost   ', 'Esc', ' back   ', 'Pad', ' d-pad, A race, X ghost, B back'].map((t, k) => (k % 2 ? t : h('b', '', t))));
     if (failed) {
       main.replaceChildren(h('div', 'down', h('b', '', 'Online tracks are unavailable right now.'), 'Match and Tutorial still work.', button('go', () => on.back(), 'BACK')));
       main.style.display = 'flex';
@@ -178,21 +180,26 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
     });
   }
 
-  function onKey(e: KeyboardEvent) {
-    if (section.hidden || e.repeat && (e.code === 'Enter' || e.code === 'KeyG')) return;
+  function key(code: string): boolean {
     const act: Record<string, () => void> = {
       ArrowLeft: () => setBand(band - 1), ArrowRight: () => setBand(band + 1), ArrowUp: () => select(index - 1), ArrowDown: () => select(index + 1),
       Enter: () => (failed ? on.back() : start(false)), KeyG: () => start(true), Escape: () => { if (!busy) on.back(); },
     };
-    if (!act[e.code]) return;
+    if (section.hidden || !act[code]) return false;
+    act[code]();
+    return true;
+  }
+  function onKey(e: KeyboardEvent) {
+    if (e.repeat && (e.code === 'Enter' || e.code === 'KeyG')) return;
+    if (!key(e.code)) return;
     e.preventDefault();
     e.stopImmediatePropagation(); // the game's own keys (Esc pauses, arrows steer) must not also see it
-    act[e.code]();
   }
   window.addEventListener('keydown', onKey, true);
 
   return {
     get isOpen() { return !section.hidden; },
+    key,
     open(select) {
       visit++;
       busy = false; failed = false; boards.clear();

@@ -19,3 +19,12 @@ import { countryFromLanguage } from './countries';
 test.each([['fr-CA', 'ca'], ['en', 'us'], ['pt-BR', 'br'], ['ja', 'jp'], ['xx-ZZ', null], ['', null], ['not a language tag!', null]])('a browser set to %j suggests country %j', (language, want) => {
   expect(countryFromLanguage(language)).toBe(want);
 });
+
+test.each(['L\u0456ghtlane', '\uFF2Cightlane', 'L\u0130GHTLANE', 'l\u0131ghtlane', 'L\u00EFghtl\u00E0ne', 'An\u03BFnymous'])('the look-alike %j of a reserved name is not accepted', raw => {
+  const clean = cleanName(raw, 16);
+  expect(clean === null || isReserved(clean)).toBe(true);
+});
+test('a name may be in any one script, but not Latin letters mixed with Cyrillic or Greek ones', () => {
+  expect([cleanName('\u041C\u0430\u0448\u0430', 16), cleanName('\u0391\u03BB\u03AD\u03BE\u03B7\u03C2', 16), cleanName('\u592A\u90CE Taro', 16)]).toEqual(['\u041C\u0430\u0448\u0430', '\u0391\u03BB\u03AD\u03BE\u03B7\u03C2', '\u592A\u90CE Taro']);
+  expect([cleanName('P\u0430ul', 16), cleanName('\u0391lex', 16)]).toEqual([null, null]);
+});

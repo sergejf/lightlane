@@ -13,11 +13,11 @@ export const resultRoutes = (d: Deps): Route[] => {
       if (verifying.has(who)) throw new Refuse(429, 'slow');
       verifying.add(who);
       try {
-        if (!d.limiter.take(`replay:${who}`, d.limits.replaysPlayerHour, HOUR)) throw new Refuse(429, 'slow');
         const def = trackDef(t);
         try { decodeReplay(req.body, maxTicks(def)); } catch { throw new Refuse(400, 'bad'); } // cheap, before a player or any work is made of it
         if (await d.size() >= 2) throw new Refuse(503, 'full');
         const p = await needPlayer(d, req);
+        if (!d.limiter.take(`replay:${p.id}`, d.limits.replaysPlayerHour, HOUR)) throw new Refuse(429, 'slow'); // counted per real player: a made-up key costs the limiter nothing
         const run = await d.jobs.run({ def, replay: req.body }); // the result is the server's own; nothing the client claims is read
         const answer = { ...run, improved: false, rank: 0, record: false, top10: false, named: p.name !== null };
         if (run.rows < 1) return { status: 200, body: answer };
@@ -39,7 +39,7 @@ export const resultRoutes = (d: Deps): Route[] => {
           const [{ n }] = await d.db.query<{ n: number }>('select count(*)::int as n from result');
           throw n >= d.limits.results ? new Refuse(503, 'full') : new Refuse(429, 'slow');
         }
-        answer.rank = await rankOf(d.db, t.id, best.rows, best.ticks);
+        answer.rank = await rankOf(d.db, t.id, p.id);
         if (!kept) return { status: 200, body: answer };
         answer.improved = true;
         answer.record = answer.rank === 1;

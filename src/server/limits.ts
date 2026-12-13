@@ -9,7 +9,7 @@ export const MINUTE = 60_000, HOUR = 3_600_000, DAY = 86_400_000;
 
 export interface Limiter { take(key: string, max: number, windowMs: number): boolean }
 
-/** Counts per key in fixed windows. Memory is bounded: past 10,000 keys the expired ones go, and past 50,000 live keys new keys are refused. */
+/** Counts per key in fixed windows. Memory is bounded: past 10,000 keys the expired ones go, and past 50,000 live keys the oldest is forgotten (the totals in the database are the hard stop). */
 export function createLimiter(now: () => number): Limiter {
   const seen = new Map<string, { until: number; n: number }>();
   let sweepAt = 10_000, swept = 0; // sweeping is a walk over every key, so it is done every 10,000 new keys, or once a second when full
@@ -23,7 +23,7 @@ export function createLimiter(now: () => number): Limiter {
           for (const [k, v] of seen) if (v.until <= t) seen.delete(k);
           sweepAt = seen.size + 10_000; swept = t;
         }
-        if (seen.size >= 50_000) return false;
+        if (seen.size >= 50_000) seen.delete(seen.keys().next().value!); // full of live keys: the oldest makes room, or a flood of addresses would lock every newcomer out
         seen.set(key, e = { until: t + windowMs, n: 0 });
       }
       if (e.n >= max) return false;

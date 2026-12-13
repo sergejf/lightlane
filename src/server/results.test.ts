@@ -124,3 +124,25 @@ async function keep(t: TestApp, limits: Partial<TestApp['deps']['limits']>): Pro
   const app = createApp(deps, routes);
   return { deps, call: (method, path, c = {}) => app({ method, path, ip: c.ip ?? '203.0.113.7', headers: c.key ? { 'x-lightlane-key': c.key } : {}, body: c.bytes ?? new Uint8Array(0) }) as any };
 }
+test('a run that only equals the record is second: no record, the first holder keeps the ghost, and each sees their own place', async () => {
+  const t = await testApp();
+  await post(t, 1, drive(0), KEY_A);
+  const [{ player: holder }] = await t.db.query<{ player: number }>('select player from ghost where track = 1');
+  expect((await post(t, 1, drive(0), KEY_B)).body).toMatchObject({ improved: true, rank: 2, record: false, top10: true });
+  expect(await t.db.query('select player from ghost where track = 1')).toEqual([{ player: holder }]);
+  expect((await t.call('GET', '/api/tracks/1/board', { key: KEY_A })).body.you.rank).toBe(1);
+  expect((await t.call('GET', '/api/tracks/1/board', { key: KEY_B })).body.you.rank).toBe(2);
+});
+test('a refused post from a key that is no player leaves nothing behind in the limiter', async () => {
+  const taken: string[] = [];
+  const t = await testApp();
+  const real = t.deps.limiter.take.bind(t.deps.limiter);
+  t.deps.limiter.take = (key, max, ms) => { taken.push(key); return real(key, max, ms); };
+  expect((await post(t, 1, new Uint8Array([1, 2, 3]))).status).toBe(400);
+  expect(taken.filter(k => k.startsWith('replay:'))).toEqual([]);
+});
+test('the hourly replay allowance still counts once the player exists', async () => {
+  const t = await testApp();
+  for (let n = 0; n < 30; n++) expect((await post(t, 1, drive(0, 5))).status).toBe(200);
+  expect((await post(t, 1, drive(0, 5))).status).toBe(429);
+});

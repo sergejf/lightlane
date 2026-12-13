@@ -1,4 +1,4 @@
-import { parseParams } from './params';
+import { parseParams, postable } from './params';
 
 test('defaults', () => {
   expect(parseParams('', 12)).toEqual({ mode: null, track: 0, t: 0, autopilot: false, fps: false, tune: false, study: 0, seed: 1 });
@@ -27,4 +27,9 @@ test('study: a stretch factor from 1 to 8 and a seed; anything else is off', () 
   expect(parseParams('?study=4&seed=7', 12)).toMatchObject({ study: 4, seed: 7 });
   expect(parseParams('?study=1', 12)).toMatchObject({ study: 1, seed: 1 });
   expect([parseParams('?study=0', 12).study, parseParams('?study=x', 12).study, parseParams('?study=99', 12).study, parseParams('?study=1&seed=-2', 12).seed]).toEqual([0, 0, 8, 1]);
+});
+test('a run is posted only if a person drove it with the real physics: never with tune or study, and autopilot only on the laptop', () => {
+  const p = (q: string) => parseParams(q, 12);
+  expect([postable(p(''), false), postable(p('?tune=1'), true), postable(p('?study=2'), true), postable(p('?autopilot=1'), false), postable(p('?autopilot=1'), true)])
+    .toEqual([true, false, false, false, true]);
 });

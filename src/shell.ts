@@ -3,7 +3,7 @@ import { createAudio } from './audio/audio';
 import { createInput } from './input/input';
 import { advance } from './loop';
 import { createRenderer } from './render/renderer';
-import type { Params } from './params';
+import { postable, type Params } from './params';
 import { createApi, type Posted, type Result, type TrackLoad } from './online/api';
 import { better, shown } from './online/format';
 import { countryFromLanguage } from './online/countries';
@@ -157,7 +157,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     const r = race;
     if (!r) return;
     const mine = r.mine = raceResult(game);
-    if (params.study || mine.rows < 1 || !better(mine, r.best)) { r.status = r.best ? `Your best: ${shown(r.best, r.rows)}` : ''; return; }
+    if (!postable(params, import.meta.env.DEV) || mine.rows < 1 || !better(mine, r.best)) { r.status = r.best ? `Your best: ${shown(r.best, r.rows)}` : ''; return; }
     r.status = 'Checking your run…';
     api.submit(r.load.id, encodeReplay(r.recorder.spans())).then(posted => {
       r.posted = posted;
@@ -298,11 +298,16 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     });
   }
 
+  const PAD_KEYS = [['Pad12', 'ArrowUp'], ['Pad13', 'ArrowDown'], ['Pad14', 'ArrowLeft'], ['Pad15', 'ArrowRight'], ['Pad0', 'Enter'], ['Pad2', 'KeyG'], ['Pad1', 'Escape'], ['Pad9', 'Escape']];
   function frame(now: number) {
     const r = advance(acc, (now - last) / 1000);
     acc = r.acc; last = now;
     let stepped = false; // a scene that is not being stepped is drawn at its last tick, or it jitters
-    if (tracksScreen.isOpen) { requestAnimationFrame(frame); return; } // it covers the game and has its own backdrop: nothing to step or draw
+    if (tracksScreen.isOpen) { // it covers the game and has its own backdrop: nothing to step or draw, only the gamepad to pass on
+      for (const [pad, code] of PAD_KEYS) if (input.pressed(pad)) tracksScreen.key(code);
+      requestAnimationFrame(frame);
+      return;
+    }
 
     // keys that work outside the sim
     if (input.pressed('Escape') || input.pressed('Pad9')) dispatch({ type: state.screen === 'paused' ? 'resume' : 'pause' });

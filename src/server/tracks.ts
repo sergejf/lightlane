@@ -24,9 +24,12 @@ export async function needTrack(db: Db, id: string): Promise<TrackRow> {
 // results that count: neither the result nor its player is hidden
 const VISIBLE = 'from result r join player p on p.id = r.player where r.track = $1 and not r.hidden and not p.hidden';
 
-/** The place a result would take on a track: one more than the number of visible results that beat it. */
-export const rankOf = async (db: Db, track: number, rows: number, ticks: number): Promise<number> =>
-  (await db.query<{ n: number }>(`select count(*)::int + 1 as n ${VISIBLE} and (r.rows > $2 or (r.rows = $2 and r.ticks < $3))`, [track, rows, ticks]))[0].n;
+// the order of a board; an equal result ranks behind the one set first
+const ORDER = 'r.rows desc, r.ticks, r.at, r.player';
+/** A player's place on a track, in the board's own order: one more than the number of visible results ahead of theirs. */
+export const rankOf = async (db: Db, track: number, player: number): Promise<number> =>
+  (await db.query<{ n: number }>(`select count(*)::int + 1 as n ${VISIBLE.replace('where', 'join result m on m.track = r.track and m.player = $2 where')}
+    and (r.rows > m.rows or (r.rows = m.rows and (r.ticks < m.ticks or (r.ticks = m.ticks and (r.at, r.player) < (m.at, m.player)))))`, [track, player]))[0].n;
 
 const ID = '(\\d{1,9})';
 
@@ -36,7 +39,7 @@ export const trackRoutes = (d: Deps): Route[] => [
       `select t.id, t.builtin, t.name, t.band, t.rows, a.name as author, a.country, best.rows as best_rows, best.ticks as best_ticks
        from track t left join player a on a.id = t.author
        left join lateral (select r.rows, r.ticks from result r join player p on p.id = r.player
-                          where r.track = t.id and not r.hidden and not p.hidden order by r.rows desc, r.ticks, r.at limit 1) best on true
+                          where r.track = t.id and not r.hidden and not p.hidden order by ${ORDER} limit 1) best on true
        where not t.hidden order by t.builtin nulls last, t.id`);
     return {
       status: 200,
@@ -58,11 +61,11 @@ export const trackRoutes = (d: Deps): Route[] => [
     const line = 'p.name, p.country, r.rows, r.ticks, r.at';
     type Line = { name: string | null; country: string | null; rows: number; ticks: number; at: Date };
     const iso = (r: Line) => ({ ...r, at: new Date(r.at).toISOString() });
-    const top = await d.db.query<Line>(`select ${line} ${VISIBLE} order by r.rows desc, r.ticks, r.at limit 10`, [t.id]);
+    const top = await d.db.query<Line>(`select ${line} ${VISIBLE} order by ${ORDER} limit 10`, [t.id]);
     const key = req.headers['x-lightlane-key'];
     const me = key && KEY.test(key) ? await findPlayer(d, hashOf(key)) : null;
     const [mine] = me ? await d.db.query<Line>(`select ${line} ${VISIBLE} and r.player = $2`, [t.id, me.id]) : [];
-    return { status: 200, body: { top: top.map(iso), you: mine ? { ...iso(mine), rank: await rankOf(d.db, t.id, mine.rows, mine.ticks) } : null } };
+    return { status: 200, body: { top: top.map(iso), you: mine ? { ...iso(mine), rank: await rankOf(d.db, t.id, me!.id) } : null } };
   }],
   ['GET', new RegExp(`^/api/tracks/${ID}/ghost$`), async (_req, [id]) => {
     const t = await needTrack(d.db, id);

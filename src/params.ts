@@ -22,3 +22,6 @@ export function parseParams(search: string, trackCount: number): Params {
   const t = Math.floor(Number(q.get('t')));
   return { mode, track, t: Number.isSafeInteger(t) && t >= 1 && t < 1e9 ? t : 0, autopilot: on('autopilot'), fps: on('fps'), tune: on('tune'), study: whole('study', 8), seed: whole('seed', 9999) || 1 };
 }
+
+/** Whether a race run with these switches may go on the public boards: never with changed physics, and the computer's driving only on the laptop (`dev`). */
+export const postable = (p: Params, dev: boolean): boolean => !p.tune && !p.study && (!p.autopilot || dev);

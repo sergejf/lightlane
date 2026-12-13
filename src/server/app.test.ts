@@ -39,17 +39,19 @@ test('the 121st request in a minute from one address is refused as slow, another
 });
 test.each([[0, 119, 0], [0, 120, 1], [1, 101, 1], [1, 99, 0], [1, 160, 2], [2, 141, 2], [2, 139, 1], [0, 250, 3], [3, 181, 3], [3, 179, 2], [3, 50, 0]])(
   'size level %i at %i MB becomes %i', (prev, mb, want) => { expect(nextLevel(prev as 0, mb)).toBe(want); });
-test('the limiter forgets a window once it has passed, and stays bounded', () => {
+test('the limiter forgets a window once it has passed', () => {
   let ms = 0;
   const l = createLimiter(() => ms);
   expect([l.take('a', 2, 1000), l.take('a', 2, 1000), l.take('a', 2, 1000)]).toEqual([true, true, false]);
   ms = 1000;
   expect(l.take('a', 2, 1000)).toBe(true);
-  for (let n = 0; n < 60_000; n++) l.take(`k${n}`, 1, 1000);
-  expect(l.take('new', 1, 1000)).toBe(false); // too many live keys: refuse rather than grow
-  ms = 5000;
-  expect(l.take('new', 1, 1000)).toBe(true);
 });
 test.each([
   ['203.0.113.7', '203.0.113.7'], ['2001:db8:1:2:3:4:5:6', '2001:db8:1:2'], ['2001:db8::1', '2001:db8:0:0'], ['::1', '0:0:0:0'], ['::ffff:203.0.113.7', '203.0.113.7'],
 ])('address %s counts as %s', (ip, want) => { expect(addressKey(ip)).toBe(want); });
+test('a flood of 60,000 different keys does not lock a new key out: the oldest entries make room', () => {
+  const l = createLimiter(() => 0);
+  for (let k = 0; k < 60_000; k++) l.take(`flood:${k}`, 1, 86_400_000);
+  expect(l.take('visitor', 1, 60_000)).toBe(true);
+  expect(l.take('visitor', 1, 60_000)).toBe(false); // and it is still counted
+});

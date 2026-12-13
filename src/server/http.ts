@@ -1,4 +1,5 @@
 import { createReadStream, existsSync, statSync } from 'node:fs';
+import { pipeline } from 'node:stream';
 import { readFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
@@ -60,7 +61,7 @@ export function serve(app: (req: Req) => Promise<Res>, dir: string, limiter: Lim
       return send(out, 200, { ...headers, 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' }, zipped.get(full)!);
     }
     out.writeHead(200, { ...SECURITY, ...headers });
-    createReadStream(full).pipe(out);
+    pipeline(createReadStream(full), out, () => {}) // pipeline closes the file when the visitor hangs up; pipe would leave it open;
   }
 
   function send(out: ServerResponse, status: number, headers: Record<string, string>, body: string | Uint8Array) {
