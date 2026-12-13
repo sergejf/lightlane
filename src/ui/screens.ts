@@ -71,6 +71,7 @@ export function createScreens(root: HTMLElement, onMove: () => void): Screens {
         for (const [cap, does] of view.keys) { const k = add('', keys); for (const c of cap.split(' ')) add('', k, c, 'kbd'); k.append(does); }
       }
       const list = add('screen-buttons', panel, '', 'div'), chips = add('screen-chips', panel, '', 'div');
+      const asGiven: HTMLButtonElement[] = [];
       for (const b of view.buttons) {
         const button = document.createElement('button');
         button.type = 'button';
@@ -80,13 +81,14 @@ export function createScreens(root: HTMLElement, onMove: () => void): Screens {
         if (b.sub) add('', button, b.sub, 'small');
         button.addEventListener('click', b.onPress);
         (b.chip ? chips : list).append(button);
-        buttons.push(button);
+        asGiven.push(button);
       }
       // restart the fade-in
       panel.classList.remove('in');
       void panel.offsetWidth;
       panel.classList.add('in');
-      buttons[Math.min(view.focus ?? 0, buttons.length - 1)]?.focus();
+      buttons = asGiven.filter(b => b.parentElement === list).concat(asGiven.filter(b => b.parentElement === chips)); // arrows follow what is seen: the main buttons, then the chips
+      asGiven[Math.min(view.focus ?? 0, asGiven.length - 1)]?.focus();
     },
     move,
     press() { (document.activeElement as HTMLElement | null)?.click?.(); },
