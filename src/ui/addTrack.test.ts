@@ -14,7 +14,7 @@ test('every refusal is said in plain words', () => {
   const say = (message: string, why?: string) => refusalText(Object.assign(new Error(message), { why }));
   expect(say('taken')).toBe('That track name is already used.');
   expect(say('slow', 'shelf')).toBe('Your 20 private places are full: publish or delete one.');
-  expect(say('slow', 'day')).toBe('That is enough for today: try again tomorrow.');
+  expect(say('slow', 'day')).toBe('Daily limit reached (5 track files checked, 3 tracks published per day): try again tomorrow.');
   expect(say('slow', 'places')).toBe('All your public places are taken.');
   expect(say('busy')).toBe('The server is busy checking other tracks: try again in a minute.');
   expect(say('full')).toBe('The game is not taking new tracks right now.');

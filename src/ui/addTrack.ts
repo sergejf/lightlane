@@ -19,7 +19,7 @@ export function stepsFor(local: ReturnType<typeof parseTrackFile>, server?: Chec
 export function refusalText(e: ApiError): string {
   const text: Record<string, string> = {
     taken: 'That track name is already used.', 'slow/shelf': 'Your 20 private places are full: publish or delete one.',
-    'slow/day': 'That is enough for today: try again tomorrow.', 'slow/places': 'All your public places are taken.', slow: 'Too many requests: wait a minute and try again.',
+    'slow/day': 'Daily limit reached (5 track files checked, 3 tracks published per day): try again tomorrow.', 'slow/places': 'All your public places are taken.', slow: 'Too many requests: wait a minute and try again.',
     busy: 'The server is busy checking other tracks: try again in a minute.', full: 'The game is not taking new tracks right now.',
     untested: 'Test it first: reach a quarter of the track.', nameless: 'Choose a nickname first.', bad: 'The server did not accept that.', notfound: 'That track is no longer there.',
   };
