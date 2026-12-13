@@ -1,6 +1,7 @@
 import { parseTrack } from '../sim/track';
 import { hashOf } from './players';
-import { KEY_A, seedPlayer, seedResult, testApp } from './testkit';
+import { uploadDef } from '../tracks/judge';
+import { FLAT, KEY_A, KEY_B, seedKey, seedPlayer, seedResult, seedTrack, testApp } from './testkit';
 
 test('the list has the 13 built-ins in order with band, length and no record yet', async () => {
   const t = await testApp();
@@ -71,4 +72,31 @@ test('a hidden track is not listed and cannot be fetched', async () => {
   expect((await t.call('GET', '/api/tracks')).body.tracks).toHaveLength(12);
   expect((await t.call('GET', '/api/tracks/5')).status).toBe(404);
   await t.db.query('update track set hidden = false where id = 5');
+});
+
+test('a private track is seen by its author only: not listed, and 404 to anyone else on every route', async () => {
+  const t = await testApp();
+  const a = await seedKey(t.db, KEY_A);
+  await seedKey(t.db, KEY_B);
+  const id = await seedTrack(t.db, a, 'Secret Road', { private: true });
+  await seedResult(t.db, a, id, 20, 900);
+  await t.db.query('insert into ghost (track, player, sim, replay) values ($1, $2, 1, $3)', [id, a, Buffer.from([1, 5, 0, 16, 8])]);
+  expect((await t.call('GET', '/api/tracks')).body.tracks.map((x: { name: string }) => x.name)).not.toContain('Secret Road');
+  for (const path of ['', '/board', '/ghost']) {
+    expect([path, (await t.call('GET', `/api/tracks/${id}${path}`)).status]).toEqual([path, 404]);
+    expect([path, (await t.call('GET', `/api/tracks/${id}${path}`, { key: KEY_B })).status]).toEqual([path, 404]);
+    expect([path, (await t.call('GET', `/api/tracks/${id}${path}`, { key: KEY_A })).status]).toEqual([path, 200]);
+  }
+  const mine = await t.call('GET', `/api/tracks/${id}`, { key: KEY_A });
+  expect(mine.headers).toEqual({ 'Cache-Control': 'no-store' });
+  expect(mine.body.def).toEqual(uploadDef('Secret Road', FLAT, 0, 20));
+});
+test('a public player track is listed with its author and served to anyone', async () => {
+  const t = await testApp();
+  const a = await seedKey(t.db, KEY_A, 'Zoë', 'jp');
+  const id = await seedTrack(t.db, a, 'Open Road', { band: 1 });
+  const row = (await t.call('GET', '/api/tracks')).body.tracks.find((x: { id: number }) => x.id === id);
+  expect(row).toMatchObject({ name: 'Open Road', author: 'Zoë', country: 'jp', band: 1, rows: 50, checkpoints: 0 });
+  const res = await t.call('GET', `/api/tracks/${id}`);
+  expect([res.status, res.headers]).toEqual([200, { 'Cache-Control': 'public, max-age=86400' }]);
 });

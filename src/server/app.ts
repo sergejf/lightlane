@@ -1,4 +1,5 @@
 import { SIM_VERSION } from '../sim/replay';
+import type { Verdict } from '../tracks/judge';
 import type { TrackDef } from '../sim/types';
 import type { Db, Level } from './db';
 import { MINUTE, type Limiter, type LIMITS } from './limits';
@@ -7,7 +8,11 @@ export interface Req { method: string; path: string; headers: Record<string, str
 /** body: a Uint8Array is sent as bytes, anything else as JSON. */
 export interface Res { status: number; headers?: Record<string, string>; body?: unknown }
 /** Replays a run on a track. Implemented by the worker queue (jobs.ts). */
-export interface Jobs { run(job: { def: TrackDef; replay: Uint8Array }): Promise<{ rows: number; ticks: number; finished: boolean }> }
+export interface Jobs {
+  run(job: { def: TrackDef; replay: Uint8Array }): Promise<{ rows: number; ticks: number; finished: boolean }>;
+  /** Judges an uploaded track's rows: the route check and the three test drivers. */
+  check(rows: string[]): Promise<Verdict>;
+}
 export interface Deps { db: Db; size: () => Promise<Level>; limiter: Limiter; jobs: Jobs; now: () => number; limits: typeof LIMITS }
 
 export type Code = 'bad' | 'nokey' | 'notfound' | 'big' | 'slow' | 'busy' | 'full' | 'down';

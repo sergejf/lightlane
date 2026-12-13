@@ -1,5 +1,5 @@
 import { createApp } from './app';
-import { migrate, nextLevel } from './db';
+import { migrate, nextLevel, openLite } from './db';
 import { createLimiter } from './limits';
 import { addressKey } from './http';
 import { testApp } from './testkit';
@@ -54,4 +54,18 @@ test('a flood of 60,000 different keys does not lock a new key out: the oldest e
   for (let k = 0; k < 60_000; k++) l.take(`flood:${k}`, 1, 86_400_000);
   expect(l.take('visitor', 1, 60_000)).toBe(true);
   expect(l.take('visitor', 1, 60_000)).toBe(false); // and it is still counted
+});
+
+test('a phase 1 database is upgraded in place: the built-in tracks stay and the new columns arrive', async () => {
+  const db = await openLite();
+  await db.query('create table player (id serial primary key, key_hash bytea not null unique, name text, country text, unlimited boolean not null default false, hidden boolean not null default false, created timestamptz not null default now())');
+  await db.query('create table track (id serial primary key, builtin smallint unique, name text not null, author int references player(id), band smallint not null, rows int not null, tune smallint not null, expert_ticks int not null, hidden boolean not null default false, published timestamptz not null default now())');
+  await db.query("insert into track (builtin, name, band, rows, tune, expert_ticks) values (0, 'First Light', 0, 494, 0, 3038)");
+  await migrate(db); await migrate(db);
+  const rows = await db.query<{ id: number; shown: number; band: number; private: boolean; body: string | null }>('select id, shown, band, private, body from track order by id');
+  expect(rows).toHaveLength(13);
+  expect(rows[0]).toEqual({ id: 1, shown: 0, band: 0, private: false, body: null });
+  expect(rows.every(r => r.shown === r.band)).toBe(true);
+  await db.query("insert into track (name, band, shown, rows, tune, expert_ticks, private, published) values ('p', 0, 0, 50, 0, 1, true, null)"); // published may now be empty
+  await db.query('select stars, hard from vote');
 });

@@ -24,6 +24,9 @@ export function uploadDef(name: string, rows: string[], band: 0 | 1 | 2, seconds
   return { name, seconds, rows: [...Array<string>(ZONE).fill('SSSSS'), ...rows, ...Array<string>(ZONE).fill('FFFFF')], checkpoints };
 }
 
+/** How many checkpoints a track of this many rows gets. */
+export const checkpointCount = (rows: number): number => (rows > LONG ? Math.floor((rows - 1) / CHECK_EVERY) : 0);
+
 /** One test driver under the race rules for jumps, with no clock: the clock is what its result decides. */
 function drive(rows: string[], skill: Skill): { finished: boolean; ticks: number; rows: number; falls: number } {
   const def = uploadDef('', rows, 0, 30);
@@ -51,6 +54,6 @@ export function judgeTrack(rows: string[]): Verdict {
   return {
     ok: true, band, expertTicks: x.ticks, predicted: Math.round(secs * 1.2),
     seconds: long ? Math.round(CHECK_EVERY / pace(D[band])) : Math.ceil(secs * allowanceFactor(D[band])),
-    checkpoints: long ? Math.floor((rows.length - 1) / CHECK_EVERY) : 0,
+    checkpoints: checkpointCount(rows.length),
   };
 }

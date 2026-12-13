@@ -10,11 +10,11 @@ export interface WorkerLike { postMessage(m: unknown): void; on(event: 'message'
  */
 export function createJobs(spawn: () => WorkerLike, waiting = LIMITS.waiting, ms = LIMITS.jobMs): Jobs {
   let worker: WorkerLike | null = null, running = false;
-  let settle: ((m: { ok: boolean; result?: { rows: number; ticks: number; finished: boolean }; dead?: boolean }) => void) | null = null;
+  let settle: ((m: { ok: boolean; result?: unknown; dead?: boolean }) => void) | null = null;
   const queue: (() => void)[] = [];
   const drop = () => { worker?.terminate(); worker = null; };
 
-  const exec = (job: Parameters<Jobs['run']>[0]) => new Promise<{ rows: number; ticks: number; finished: boolean }>((done, fail) => {
+  const exec = (job: unknown) => new Promise<any>((done, fail) => {
     if (!worker) {
       worker = spawn();
       worker.on('message', m => settle?.(m));
@@ -30,13 +30,17 @@ export function createJobs(spawn: () => WorkerLike, waiting = LIMITS.waiting, ms
     worker.postMessage(job);
   });
 
+  // replays and track checks wait in the one line
+  const line = (job: unknown) => {
+    if (running && queue.length >= waiting) return Promise.reject(new Refuse(503, 'busy'));
+    return new Promise<any>((done, fail) => {
+      const go = () => { running = true; exec(job).then(done, fail).finally(() => { running = false; queue.shift()?.(); }); };
+      if (running) queue.push(go); else go();
+    });
+  };
+
   return {
-    run(job) {
-      if (running && queue.length >= waiting) return Promise.reject(new Refuse(503, 'busy'));
-      return new Promise((done, fail) => {
-        const go = () => { running = true; exec(job).then(done, fail).finally(() => { running = false; queue.shift()?.(); }); };
-        if (running) queue.push(go); else go();
-      });
-    },
+    run: job => line({ kind: 'replay', ...job }),
+    check: rows => line({ kind: 'check', rows }),
   };
 }

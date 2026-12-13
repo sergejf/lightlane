@@ -4,10 +4,12 @@ import { createGame, stepGame } from '../sim/game';
 import { createRecorder, decodeReplay, encodeReplay, maxTicks, quantise, runReplay, type Span } from '../sim/replay';
 import { parseTrack } from '../sim/track';
 import { BUILTINS } from '../tracks/builtin';
+import { judgeTrack } from '../tracks/judge';
 import { TUNING } from '../sim/tuning';
 import { createApp, type Deps, type Res } from './app';
 import { createSize, migrate, openLite, type Db } from './db';
 import { createLimiter, LIMITS } from './limits';
+import { hashOf } from './players';
 import { routes } from './routes';
 
 export const KEY_A = 'A'.repeat(43), KEY_B = 'B'.repeat(43);
@@ -20,12 +22,15 @@ export async function testApp(over: Partial<Deps> = {}): Promise<TestApp> {
   shared ??= await openLite();
   const db = shared;
   await migrate(db);
-  for (const table of ['ghost', 'result', 'daily', 'player']) await db.query(`delete from ${table}`); // not truncate ... cascade: that would empty track too
+  await db.query('delete from vote');
+  for (const table of ['ghost', 'result', 'daily']) await db.query(`delete from ${table}`); // not truncate ... cascade: that would empty track too
+  await db.query('delete from track where builtin is null');
+  await db.query('delete from player');
   const clock = { ms: Date.UTC(2027, 0, 15, 12) };
   const now = () => clock.ms;
   const deps: Deps = {
     db, now, size: createSize(db, now), limiter: createLimiter(now), limits: LIMITS,
-    jobs: { run: async job => runReplay(job.def, decodeReplay(job.replay, maxTicks(job.def)), TUNING) },
+    jobs: { run: async job => runReplay(job.def, decodeReplay(job.replay, maxTicks(job.def)), TUNING), check: async rows => judgeTrack(rows) },
     ...over,
   };
   const app = createApp(deps, routes);
@@ -68,4 +73,20 @@ export function drive(index: number, ticks = Infinity): Uint8Array {
     left -= s.count;
   }
   return encodeReplay(out);
+}
+
+export const FLAT = Array<string>(50).fill('.....');
+/** A player track put straight into the database: 50 open rows unless told otherwise. */
+export async function seedTrack(db: Db, author: number, name: string, o: { private?: boolean; band?: number; rows?: string[]; days?: number } = {}): Promise<number> {
+  const rows = o.rows ?? FLAT, priv = o.private ?? false;
+  const [{ id }] = await db.query<{ id: number }>(
+    `insert into track (name, author, band, shown, rows, tune, expert_ticks, body, seconds, private, published, touched)
+     values ($1, $2, $3, $3, $4, 0, 600, $5, 20, $6, case when $6 then null else now() - $7 * interval '1 day' end, now() - $7 * interval '1 day') returning id`,
+    [name, author, o.band ?? 0, rows.length, rows.join('\n'), priv, o.days ?? 0]);
+  return id;
+}
+/** The player behind a key, made if need be. */
+export async function seedKey(db: Db, key: string, name: string | null = 'Maker', country: string | null = 'fr'): Promise<number> {
+  const [{ id }] = await db.query<{ id: number }>('insert into player (key_hash, name, country) values ($1, $2, $3) returning id', [hashOf(key), name, country]);
+  return id;
 }

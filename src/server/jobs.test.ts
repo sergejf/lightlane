@@ -63,3 +63,28 @@ test('a worker that crashes fails its job and is replaced', async () => {
   f.made[1].answer({ ok: true, result });
   expect(await b).toEqual(result);
 });
+
+test('a track check goes through the same queue and gives back the verdict, even a rejection', async () => {
+  const f = fake(), jobs = createJobs(f.spawn);
+  const held = jobs.run(job(1)), v = jobs.check(['.....']);
+  expect(f.made[0].got).toHaveLength(1);
+  f.made[0].answer({ ok: true, result });
+  await held; await tick();
+  expect(f.made[0].got[1]).toEqual({ kind: 'check', rows: ['.....'] });
+  f.made[0].answer({ ok: true, result: { ok: false, stage: 2, reasons: ['no'] } });
+  expect(await v).toEqual({ ok: false, stage: 2, reasons: ['no'] });
+});
+test('checks and replays share the three waiting places', async () => {
+  const f = fake(), jobs = createJobs(f.spawn);
+  void jobs.run(job(1)).catch(() => {}); void jobs.check([]).catch(() => {}); void jobs.run(job(2)).catch(() => {}); void jobs.check([]).catch(() => {});
+  await expect(jobs.check([])).rejects.toMatchObject({ status: 503, code: 'busy' });
+});
+test('a check that never answers is killed after the time limit', async () => {
+  vi.useFakeTimers();
+  const f = fake(), jobs = createJobs(f.spawn, 3, 1000);
+  const v = jobs.check([]).catch(e => e);
+  vi.advanceTimersByTime(1001);
+  expect(await v).toMatchObject({ code: 'bad' });
+  expect(f.made[0].dead).toBe(true);
+  vi.useRealTimers();
+});

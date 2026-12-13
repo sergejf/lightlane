@@ -31,6 +31,18 @@ const SCHEMA = [
      first timestamptz not null default now(), at timestamptz not null default now(), primary key (player, track))`,
   `create index if not exists result_board on result (track, rows desc, ticks, at)`,
   `create table if not exists ghost (track int primary key references track(id), player int not null references player(id), sim smallint not null, replay bytea not null)`,
+  // phase 2: player tracks. Added column by column so a phase 1 database upgrades in place.
+  'alter table track add column if not exists body text', // the file's rows joined by newlines; empty for built-in tracks
+  'alter table track add column if not exists seconds int',
+  'alter table track add column if not exists private boolean not null default false',
+  'alter table track add column if not exists touched timestamptz not null default now()', // last test or edit of a private track
+  'alter table track add column if not exists shown smallint', // the difficulty players see: the computed band until votes move it
+  'alter table track add column if not exists below_since timestamptz', // when it dropped out of its difficulty's best; empty while inside
+  'alter table track alter column published drop not null', // empty while private
+  'create index if not exists track_author on track (author)',
+  `create table if not exists vote (player int not null references player(id), track int not null references track(id),
+     stars smallint not null check (stars between 1 and 5), hard smallint not null check (hard between 0 and 2),
+     at timestamptz not null default now(), primary key (player, track))`,
   `create table if not exists daily (day date not null, what text not null, n int not null default 0, primary key (day, what))`,
 ];
 
@@ -40,9 +52,10 @@ export async function migrate(db: Db): Promise<void> {
   for (const [i, b] of BUILTINS.entries()) {
     const t = parseTrack(b.def);
     await db.query(
-      'insert into track (builtin, name, band, rows, tune, expert_ticks) values ($1, $2, $3, $4, $5, $6) on conflict (builtin) do nothing',
+      'insert into track (builtin, name, band, shown, rows, tune, expert_ticks) values ($1, $2, $3, $3, $4, $5, $6) on conflict (builtin) do nothing',
       [i, b.def.name, b.band, t.finishZ - t.startZ, b.tune, b.expertTicks]);
   }
+  await db.query('update track set shown = band where shown is null');
 }
 
 export type Level = 0 | 1 | 2 | 3;
