@@ -194,3 +194,25 @@ body.reduced .tracks-app { transition: none; }
 .mine-reasons li { border-left: 3px solid #ff3b4e; border-radius: 0; background: #ff3b4e1f; }
 .mine-pair.even { grid-template-columns: 1fr 1fr; } .namebox .mine-box .namebox-go:focus { outline: 3px solid #fff; outline-offset: 3px; }
 .namebox-box.mine-box:has(.mine-pair.even) { padding-bottom: 22px; } .namebox .mine-box .namebox-error:empty { display: none; }
+/* My tracks: the panel of one track */
+.mine .panel h2 { margin: 2px 0 12px; }
+.mine .stats { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
+.mine .stat { padding: 8px 10px; background: #150b33cc; border: 1px solid #3a2c80; border-radius: 8px; min-width: 0; }
+.mine .stat small { display: block; font-size: 10px; letter-spacing: 0.16em; color: #8f88bb; }
+.mine .stat b { display: block; margin-top: 2px; font-size: 15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mine .stat.d0 b { color: #3dff8f; } .mine .stat.d1 b { color: #ffd23f; } .mine .stat.d2 b { color: #ff5d7a; }
+.mine .way { display: flex; gap: 6px; margin: 16px 0 8px; padding: 0; list-style: none; font: 700 11px Orbitron, sans-serif; letter-spacing: 0.1em; }
+.mine .way li { flex: 1; padding: 5px 4px; text-align: center; color: #8f88bb; border-bottom: 3px solid #3a2c80; }
+.mine .way .done { color: #3dff8f; border-color: #3dff8f; } .mine .way .now { color: #fff; border-color: #fff; }
+.mine .bar { position: relative; flex: none; height: 10px; background: #150b33; border: 1px solid #3a2c80; border-radius: 999px; }
+.mine .bar i { display: block; height: 100%; min-width: 0; background: #ffd23f; border-radius: 999px; } .mine .bar i.done { background: #3dff8f; }
+.mine .bar u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: #fff; }
+.mine .next { margin-top: 8px; padding: 8px 10px; font-size: 13px; color: #ffe9a8; background: #3a2c0055; border-left: 3px solid #ffd23f; border-radius: 0 6px 6px 0; }
+.mine .next.ok { color: #c9ffe0; background: #0c3a2055; border-color: #3dff8f; }
+.mine .panel .acts { margin-top: auto; padding-top: 14px; }
+.mine .panel .acts button { padding: 14px; font-size: 16px; }
+.mine .acts button.pub:not(:disabled) { color: #03010a; background: #ffd23f; border-color: #ffd23f; }
+.mine .minor { display: flex; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #3a2c80; }
+.mine .minor button { font: 600 13px Orbitron, sans-serif; padding: 6px 12px; color: #c4bee8; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.mine .minor button:hover, .mine .minor button.at { color: #fff; border-color: #fff; }
+.mine .minor button.del { margin-left: auto; color: #ff8fa0; }

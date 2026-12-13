@@ -3,7 +3,7 @@ import { countryFromLanguage } from '../online/countries';
 import { fileName, shown, starsText } from '../online/format';
 import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
 import { TILE_COLOR } from '../render/world';
-import { button, confirmBox, download, openAddTrack, refusalText, type Box } from './addTrack';
+import { button, confirmBox, download, openAddTrack, refusalText, TUNE_NAMES, type Box } from './addTrack';
 import { createBackdrop, type Backdrop } from './backdrop';
 import { askName } from './nameBox';
 import { BANDS, day, fill, flag, h, type Child } from './tracksScreen';
@@ -72,16 +72,17 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     : t.private ? `Not used for over 5 months: will be removed on ${day(t.removal)}. Test or edit it to keep it. Download it to keep a copy.`
       : `Outside the 100 best in ${BANDS[t.band][0]}${BANDS[t.band].slice(1).toLowerCase()} (#${t.rank}): will be removed on ${day(t.removal)} unless it climbs back. Download it to keep a copy.`;
 
-  function actions(t: Mine): { label: string; cls?: string; off?: string; run(): void }[] {
-    const dl = { label: '⬇ DOWNLOAD', run: () => save(t) };
+  /** What can be done with a track: the steps of its way to the public first, in order; housekeeping (`minor`) after. */
+  function actions(t: Mine): { label: string; cls?: string; off?: string; minor?: boolean; run(): void }[] {
+    const dl = { label: '⬇ Download', minor: true, run: () => save(t) };
     if (t.hidden) return []; // the owner hid it: there is nothing to do with it here
     if (!t.private) return [{ label: 'RACE  ▶', cls: 'go', run: () => test(t) }, dl];
     return [
       { label: 'TEST  ▶', cls: 'go', run: () => test(t) },
-      { label: 'EDIT', run: () => addTrack(t) },
-      { label: 'PUBLISH', cls: 'pub', off: t.canPublish ? undefined : t.unproven ? 'Finish the track first: the test drivers could not.' : 'Test it first: reach a quarter of the track.', run: () => publish(t) },
+      { label: t.canPublish ? 'PUBLISH' : '🔒 PUBLISH', cls: 'pub', off: t.canPublish ? undefined : t.unproven ? 'Finish the track first: the test drivers could not.' : 'Test it first: reach a quarter of the track.', run: () => publish(t) },
+      { label: '✎ Edit', minor: true, run: () => addTrack(t) },
       dl,
-      { label: 'DELETE', cls: 'del', run: () => remove(t) },
+      { label: 'Delete', cls: 'del', minor: true, run: () => remove(t) },
     ];
   }
 
@@ -143,24 +144,45 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     const acts = actions(t);
     act = Math.max(0, Math.min(act, acts.length - 1));
     const chip = (done: boolean, text: string) => h('span', done ? 'chip done' : 'chip', done ? '✓ ' : '', text);
-    const facts: Child[] = t.private
-      ? [h('div', 'note', `${t.unproven ? 'The test drivers could not finish it' : `About ${t.predicted} s for an expert`} · ${t.checkpoints ? `${t.checkpoints} checkpoints` : `${t.seconds} s on the clock`}`),
-        h('div', 'note', t.test ? `Your test: ${shown(t.test, t.rows)}${t.canPublish ? ' · ready to publish' : t.unproven ? ' · finish the track to publish' : ' · reach a quarter of the track to publish'}`
-          : t.unproven ? 'Not tested yet. Your first finish sets its clock and opens publishing.' : 'Not tested yet. Test it: reaching a quarter of it opens publishing.')]
-      : [h('div', 'note', `${starsText(t.stars, t.votes)} · ${t.players} ${t.players === 1 ? 'player' : 'players'}${t.rank ? ` · #${t.rank} in ${BANDS[t.band]}` : ''}`),
-        h('div', 'chips', 'One more public place when it has: ', chip(t.players >= EARN.players, `${Math.min(t.players, EARN.players)} of ${EARN.players} players`),
-          chip(t.votes >= EARN.votes, `${Math.min(t.votes, EARN.votes)} of ${EARN.votes} votes`), chip(t.votes > 0 && (t.stars ?? 0) >= EARN.stars, `${EARN.stars}★ or more`))];
-    const warn = warning(t);
-    fill(panel, h('div', 'cap', t.private ? 'PRIVATE · ONLY YOU CAN SEE IT' : 'PUBLIC · EVERYONE CAN RACE IT'), h('h2', '', t.name),
-      h('div', 'by', `${BANDS[t.band]} · ${t.rows.toLocaleString('en')} rows · tune ${t.tune + 1}`),
-      ...facts, t.hidden ? h('div', 'you', "Hidden by the game's owner. It still takes its place.") : null, warn ? h('div', 'warnbox', warn) : null,
-      h('div', 'start acts', ...acts.map((a, k) => {
-        const b = button(`${a.cls ?? ''}${k === act ? ' at' : ''}`, a.run, a.label);
-        b.disabled = !!a.off;
-        if (a.off) b.title = a.off;
-        return b;
-      })),
-      acts[act]?.off ? h('div', 'dim', acts[act].off!) : null, note ? h('div', 'you', note) : null);
+    const stat = (label: string, value: Child, cls = '') => h('div', `stat ${cls}`, h('small', '', label), h('b', '', value));
+    const btn = (a: (typeof acts)[number]) => {
+      const k = acts.indexOf(a), b = button(`${a.cls ?? ''}${k === act ? ' at' : ''}`, a.run, a.label);
+      b.disabled = !!a.off;
+      if (a.off) b.title = a.off;
+      return b;
+    };
+    const stats = h('div', 'stats', stat('DIFFICULTY', BANDS[t.band], `d${t.band}`),
+      ...(t.private // four tiles each way: a public track's length is in the list beside it
+        ? [stat('LENGTH', `${t.rows.toLocaleString('en')} rows`), stat('CLOCK', t.checkpoints ? `${t.checkpoints} checkpoints` : `${t.seconds} s`), stat('MUSIC', `♪ ${TUNE_NAMES[t.tune][0]}`)]
+        : [stat('RATING', t.votes ? `${t.stars} ★ (${t.votes})` : 'none yet'), stat('PLAYERS', String(t.players)), stat('PLACE', t.rank ? `#${t.rank}` : '–')]));
+    // a private track's way to the public: added, tested far enough, published
+    let way: Child[] = [];
+    if (t.private) {
+      const need = t.unproven ? t.rows : Math.ceil(t.rows / 4), got = Math.min(t.test?.rows ?? 0, t.rows), done = t.canPublish;
+      const bar = h('div', 'bar', h('i', done ? 'done' : ''), h('u', ''));
+      (bar.firstChild as HTMLElement).style.width = `${(got / t.rows) * 100}%`;
+      (bar.lastChild as HTMLElement).style.left = `${(need / t.rows) * 100}%`;
+      bar.setAttribute('role', 'img');
+      bar.setAttribute('aria-label', `Your test reached row ${got} of ${t.rows}; publishing opens at row ${need}`);
+      way = [
+        h('ol', 'way', h('li', 'done', '✓ Added'), h('li', done ? 'done' : 'now', `${done ? '✓' : '2'} Tested`), h('li', done ? 'now' : '', '3 Published')),
+        bar,
+        h('div', 'note', !t.test ? 'Not tested yet.' : `Your best test: ${shown(t.test, t.rows)}${got < t.rows ? ` of ${t.rows.toLocaleString('en')}` : ''}.`,
+          t.unproven && !done ? ' The test drivers could not finish this track.' : ''),
+        h('div', done ? 'next ok' : 'next', done ? 'Ready: press Publish to let everyone race it.'
+          : t.unproven ? 'Next: finish it once. Your first finish sets its clock and unlocks Publish.' : 'Next: test it and reach the marker (a quarter of the track) to unlock Publish.'),
+      ];
+    }
+    const warn = warning(t), main = acts.filter(a => !a.minor), minor = acts.filter(a => a.minor);
+    fill(panel, h('div', 'cap', t.private ? 'PRIVATE · ONLY YOU CAN SEE IT' : 'PUBLIC · EVERYONE CAN RACE IT'), h('h2', '', t.name), stats,
+      t.private && !t.unproven ? h('div', 'note', `An expert needs about ${t.predicted} s.`) : null,
+      ...way,
+      t.private ? null : h('div', 'chips', 'One more public place when it has: ', chip(t.players >= EARN.players, `${Math.min(t.players, EARN.players)} of ${EARN.players} players`),
+        chip(t.votes >= EARN.votes, `${Math.min(t.votes, EARN.votes)} of ${EARN.votes} votes`), chip(t.votes > 0 && (t.stars ?? 0) >= EARN.stars, `${EARN.stars}★ or more`)),
+      t.hidden ? h('div', 'you', "Hidden by the game's owner. It still takes its place.") : null, warn ? h('div', 'warnbox', warn) : null,
+      note ? h('div', 'you', note) : null,
+      main.length ? h('div', 'start acts', ...main.map(btn)) : null,
+      minor.length ? h('div', 'minor', ...minor.map(btn)) : null);
   }
 
   function select(i: number) {

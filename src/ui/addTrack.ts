@@ -43,7 +43,7 @@ export function button(cls: string, onPress: () => void, ...children: Child[]): 
 
 const STEP_NAMES = ['TRACK NAME', 'FILE', 'CHECK'];
 /** The three tunes a maker can give a track. */
-const TUNE_NAMES = [['Chase', 'driving'], ['Skyline', 'bright'], ['Vanguard', 'heroic']];
+export const TUNE_NAMES = [['Chase', 'driving'], ['Skyline', 'bright'], ['Vanguard', 'heroic']];
 
 export interface Box { close(): void }
 /** A box over the screen that keeps every key from the game beneath it. Esc calls `esc`. */
