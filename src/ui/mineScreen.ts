@@ -1,4 +1,5 @@
-import type { Api, Board, Me, Mine, MyTracks, Result } from '../online/api';
+import type { Api, Board, Me, Mine, MyTracks, Result, Stats } from '../online/api';
+import { statsView } from './statsView';
 import { challengeText } from '../online/challenge';
 import { countryFromLanguage } from '../online/countries';
 import { fileName, shown, starsText } from '../online/format';
@@ -53,6 +54,8 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
   let backdrop: Backdrop | null = null;
   let data: MyTracks | null = null, me: Me | null = null, failed = false, busy = false, visit = 0;
   const boards = new Map<number, Board | 'failed'>(); // a public track's top 10, fetched when it is first looked at
+  const played = new Map<number, Stats | 'loading' | 'failed'>(); // and how it is played, the same way: asked once per visit
+  let shownId = 0; // the track the box was last drawn for
   let tested = 0; // the track a test was started on: selected again when the screen comes back
   let copied = 0; // the track whose link was just copied: its button says so
   let sel = 0, act = 0, note = ''; // the selected track, the selected button of its panel, and a line about the last thing done
@@ -62,7 +65,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
 
   function load(select?: number) {
     const at = ++visit;
-    boards.clear();
+    boards.clear(); played.clear();
     Promise.all([api.mine(), api.me()]).then(([mine, player]) => {
       if (at !== visit) return;
       data = mine; me = player; failed = false;
@@ -89,6 +92,12 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     const at = visit;
     boards.set(t.id, 'failed'); // until it answers: asked once per visit
     api.board(t.id).then(b => { if (at === visit) { boards.set(t.id, b); if (current()?.id === t.id) renderPanel(); } }, () => { if (at === visit && current()?.id === t.id) renderPanel(); });
+  }
+
+  function loadStats(t: Mine) {
+    const at = visit, done = (s: Stats | 'failed') => { if (at === visit) { played.set(t.id, s); if (current()?.id === t.id) renderPanel(); } };
+    played.set(t.id, 'loading');
+    api.stats(t.id).then(done, () => done('failed'));
   }
 
   /** What can be done with a track: the steps of its way to the public first, in order; housekeeping (`minor`) after. */
@@ -196,6 +205,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     const publicFacts = (t: Mine): Child[] => {
       if (t.private || t.hidden) return [];
       if (!boards.has(t.id)) loadBoard(t);
+      if (!played.has(t.id)) loadStats(t);
       const board = boards.get(t.id), hard = t.hard.reduce((a, b) => a + b, 0);
       const bar = h('div', 'hardbar', ...t.hard.map((n, k) => { const b = h('b', `d${k}`); b.style.flexGrow = String(n); return n ? b : null; }));
       bar.setAttribute('role', 'img');
@@ -206,19 +216,25 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
         h('div', 'cap2', t.players ? `TOP 10 · ${t.finished} of ${t.players} ${t.players === 1 ? 'player' : 'players'} finished` : 'TOP 10'),
         board && board !== 'failed' ? boardTable(board, t.rows) : null,
         t.players ? null : h('div', 'next', 'Nobody else has raced it yet. Copy the challenge and dare someone to finish it.'),
+        ...statsView(played.get(t.id) ?? 'loading', t.rows),
       ];
     };
     const warn = warning(t), main = acts.filter(a => !a.minor), minor = acts.filter(a => a.minor);
-    fill(panel, h('div', 'cap', t.private ? 'PRIVATE · ONLY YOU CAN SEE IT' : 'PUBLIC · EVERYONE CAN RACE IT'), h('h2', '', t.name), stats,
+    // what there is to read scrolls; what there is to do stays in sight under it
+    const body = h('div', 'facts'), was = panel.querySelector('.facts'), kept = was && shownId === t.id ? was.scrollTop : 0; // a redraw of the same track must not jump back to the top
+    shownId = t.id;
+    fill(body, h('div', 'cap', t.private ? 'PRIVATE · ONLY YOU CAN SEE IT' : 'PUBLIC · EVERYONE CAN RACE IT'), h('h2', '', t.name), stats,
       t.private && !t.unproven ? h('div', 'note', `An expert needs about ${t.predicted} s.`) : null,
       ...way,
       t.private ? null : h('div', 'chips', 'One more public place when it has: ', chip(t.players >= EARN.players, `${Math.min(t.players, EARN.players)} of ${EARN.players} players`),
         chip(t.votes >= EARN.votes, `${Math.min(t.votes, EARN.votes)} of ${EARN.votes} votes`), chip(t.votes > 0 && (t.stars ?? 0) >= EARN.stars, `${EARN.stars}★ or more`)),
       ...publicFacts(t),
-      t.hidden ? h('div', 'you', "Hidden by the game's owner. It still takes its place.") : null, warn ? h('div', 'warnbox', warn) : null,
+      t.hidden ? h('div', 'you', "Hidden by the game's owner. It still takes its place.") : null, warn ? h('div', 'warnbox', warn) : null);
+    fill(panel, body,
       note ? h('div', 'you', note) : null,
       main.length ? h('div', 'start acts', ...main.map(btn)) : null,
       minor.length ? h('div', 'minor', ...minor.map(btn)) : null);
+    body.scrollTop = kept;
   }
 
   function select(i: number) {

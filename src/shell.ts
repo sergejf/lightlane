@@ -53,6 +53,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     load: TrackLoad; track: Track; rows: number; // rows = the track's length
     best: Result | null; // this player's best on the track, as far as this browser knows
     recorder: ReturnType<typeof createRecorder>;
+    falls: number[]; // the rows where the ball fell in this run, for the track's statistics
     record: Uint8Array | null; ghost: Ghost | null; // the record's replay, when racing against it, and the ball it drives
     mine: Result | null; posted: Posted | null; status: string; // after the run: its result, the server's answer, and the line that says how posting went
   }
@@ -200,7 +201,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     let track: Track;
     try { track = parseTrack(load.def); } catch { throw new Error('down'); } // never trust a payload to be a track
     return () => {
-      race = { load, track, rows: track.finishZ - track.startZ, best, recorder: createRecorder(), record, ghost: null, mine: null, posted: null, status: '' };
+      race = { load, track, rows: track.finishZ - track.startZ, best, recorder: createRecorder(), falls: [], record, ghost: null, mine: null, posted: null, status: '' };
       dispatch({ type: 'start', ghost });
       if (ghost && !race.ghost) hud.hint('No ghost for this track yet');
     };
@@ -209,6 +210,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   function restartRace() {
     if (!race) return;
     race.recorder = createRecorder();
+    race.falls = [];
     race.mine = race.posted = null;
     race.status = '';
     race.ghost = race.record && state.ghost ? createGhost(race.load.def, race.record, T) : null;
@@ -220,7 +222,10 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     const r = race;
     if (!r) return;
     const mine = r.mine = raceResult(game);
-    if (!postable(params, import.meta.env.DEV) || mine.rows < 1 || !better(mine, r.best)) { r.status = r.best ? `Your best: ${shown(r.best, r.rows)}` : ''; return; }
+    // every race on a public track is told to the server for the track's statistics, posted as a result or not. Not a private test, not a tuning session
+    const told = { rows: Math.max(0, Math.min(r.rows, Math.floor(mine.rows))), finished: game.phase === 'finished', falls: r.falls };
+    const tell = () => { if (postable(params, import.meta.env.DEV) && !r.load.private) api.report(r.load.id, told); };
+    if (!postable(params, import.meta.env.DEV) || mine.rows < 1 || !better(mine, r.best)) { r.status = r.best ? `Your best: ${shown(r.best, r.rows)}` : ''; tell(); return; }
     r.status = 'Checking your run…';
     api.submit(r.load.id, encodeReplay(r.recorder.spans())).then(posted => {
       r.posted = posted;
@@ -246,6 +251,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         : e.message === 'bad' ? 'The server could not confirm this run: it was not posted.'
         : 'Could not reach the server: your result was not posted.';
     }).finally(() => {
+      tell(); // after the result, so that a player's first ever race is from someone the server knows
       if (race === r && r.mine === mine && state.screen === 'raceDone') screens.show(viewFor());
     });
   }
@@ -429,6 +435,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         if (game.mode === 'race') race?.recorder.push(controls);
         stepGame(game, game.balls.length > 1 ? [controls, opponent(game, 1, T)] : [controls], T);
         if (game.mode === 'race') race?.ghost?.follow(game.ticks);
+        if (game.mode === 'race' && race && race.falls.length < 40 && game.events.some(e => e.type === 'fall' && e.ball === 0)) race.falls.push(Math.max(0, Math.min(race.rows, Math.floor(game.balls[0].z - race.track.startZ))));
         const events = calm(game.events);
         renderer.handle(events);
         audio.handle(events, game);
