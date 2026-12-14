@@ -45,3 +45,4 @@ test('the record against each rival: five pairs of wins and losses, all zero to 
   for (const bad of [null, 'x', [[1, 0]], [[1, 0], [0, 0], [3, 2], [0, -7], [0, 0]], [[1, 0], [0, 0], [3, 2], [0, 1.5], [0, 0]], [1, 2, 3, 4, 5]]) expect(loadSave(mem(JSON.stringify({ vs: bad }))).vs).toEqual(none);
   expect(loadSave(mem('{}')).vs).not.toBe(DEFAULTS.vs); // a fresh copy: playing must not write into the defaults
 });
+test('music is off until the player turns it on', () => { expect(loadSave(null).music).toBe(false); });

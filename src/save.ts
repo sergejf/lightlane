@@ -11,7 +11,7 @@ export interface Save {
   reducedMotion: boolean | null; // null = follow the system setting
 }
 
-export const DEFAULTS: Readonly<Save> = { v: 2, reached: 0, bestScore: 0, opponent: 3, vs: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], volume: 0.8, music: true, muted: false, reducedMotion: null };
+export const DEFAULTS: Readonly<Save> = { v: 2, reached: 0, bestScore: 0, opponent: 3, vs: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], volume: 0.8, music: false, muted: false, reducedMotion: null };
 
 const KEY = 'lightlane.save';
 const TRACK_COUNT = 12;
