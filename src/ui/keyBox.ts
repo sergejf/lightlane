@@ -75,7 +75,7 @@ export function keyBox(root: HTMLElement, me: Me | null, tracks: number, fresh: 
   function copy() {
     const done = (ok: boolean) => {
       copied = ok; shown = shown || !ok;
-      note = ok ? '' : 'This browser would not copy it. Copy it by hand.';
+      note = ok ? 'It is on your clipboard. After pasting it on the other device, copy something else over it.' : 'This browser would not copy it. Copy it by hand.';
       draw(() => b.body.querySelectorAll<HTMLElement>('.keyrow button')[1]);
       if (ok) setTimeout(() => { if (copied) { copied = false; if (view === 'main' && b.body.isConnected) draw(() => document.activeElement as HTMLElement); } }, 2000);
     };
@@ -110,7 +110,9 @@ export function keyBox(root: HTMLElement, me: Me | null, tracks: number, fresh: 
       draw();
     }, (e: ApiError) => {
       busy = false;
-      note = limitText(e) ?? (e.message === 'notfound' ? 'This key is no longer valid: it was replaced on another device. Paste the new key here.' : 'Could not reach the server. Nothing was changed.');
+      note = limitText(e) ?? (e.message === 'notfound' ? 'This key is no longer valid: it was replaced on another device. Paste the new key here.'
+        : e.message === 'unkept' ? 'This browser cannot keep a new key, so yours was not replaced.'
+        : 'Could not reach the server. If your key was replaced after all, this device takes the new one by itself the next time it opens the game.');
       draw();
     });
   }

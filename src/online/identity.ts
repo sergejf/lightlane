@@ -26,3 +26,36 @@ export function storeKey(storage: Pick<Storage, 'getItem' | 'setItem'> | null, k
     return storage?.getItem(NAME) === key;
   } catch { return false; }
 }
+
+const NEXT = 'lightlane.key.next';
+type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/**
+ * Keeps a new key aside before the server is asked to move the player to it (null lets go of it). If the answer
+ * never comes back, the key is not lost with the page: settleKey finds out later which one the server knows.
+ * False if the browser would not keep it: then the server must not be asked.
+ */
+export function holdKey(storage: Store | null, key: string | null): boolean {
+  try {
+    if (!storage) return false;
+    if (key === null) { storage.removeItem(NEXT); return true; }
+    storage.setItem(NEXT, key);
+    return storage.getItem(NEXT) === key;
+  } catch { return false; }
+}
+
+/**
+ * Settles a key left aside by a replacement whose outcome was never learnt: if the server knows it, it is this
+ * browser's key from now on; if not, it is dropped; if the server cannot say, it waits. Returns the key to use.
+ */
+export async function settleKey(storage: Store | null, current: string, isPlayer: (key: string) => Promise<boolean>): Promise<string> {
+  let held: string | null = null;
+  try { held = storage?.getItem(NEXT) ?? null; } catch { /* blocked storage: nothing was ever held */ }
+  if (held === null) return current;
+  if (!KEY.test(held)) { holdKey(storage, null); return current; }
+  let known: boolean;
+  try { known = await isPlayer(held); } catch { return current; }
+  if (known && !storeKey(storage, held)) return current; // still held: tried again next time
+  holdKey(storage, null);
+  return known ? held : current;
+}

@@ -9,7 +9,7 @@ import { bragLine, challengeText, dareOutcome, type Dare } from './online/challe
 import { better, shown } from './online/format';
 import { countryFromLanguage } from './online/countries';
 import { createGhost, type Ghost } from './online/ghost';
-import { loadKey, newKey, storeKey } from './online/identity';
+import { holdKey, loadKey, newKey, settleKey, storeKey } from './online/identity';
 import { RIVALS } from './rivals';
 import { loadSave, storeSave } from './save';
 import { createBot, driverInput, LEVELS } from './sim/driver';
@@ -48,6 +48,9 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
   let key = loadKey(storage(), random);
   const api = createApi((input, init) => fetch(input, init), () => key);
+  const whoIs = (other: string) => createApi((input, init) => fetch(input, init), () => other).me();
+  // a key replacement whose answer was lost: learn which key the server knows, and start again as that player if it is the new one
+  void settleKey(storage(), key, async held => (await whoIs(held)).player !== null).then(k => { if (k !== key) location.reload(); });
 
   /** The online race in hand: its track, the inputs being recorded, and what the server said about the run. */
   interface Race {
@@ -79,14 +82,21 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     cheer: text => { celebrate(ui, 'record', reducedNow(), text); audio.blip('record'); },
     keys: {
       key: () => key,
-      check: other => createApi((input, init) => fetch(input, init), () => other).me(),
+      check: whoIs,
       // another player on this browser: everything the page knows belongs to the old one, so it starts again
       use: other => storeKey(storage(), other) && (location.reload(), true),
       async replace() {
         const next = newKey(random);
-        await api.replaceKey(next);
-        key = next; // the server knows only the new one now, kept by the browser or not
-        return { key: next, kept: storeKey(storage(), next) };
+        // kept aside before it is sent: if the answer is lost on the way back, the next visit finds out which key the server knows
+        if (!holdKey(storage(), next)) throw new Error('unkept');
+        try { await api.replaceKey(next); } catch (e) {
+          if ((e as Error).message !== 'down') holdKey(storage(), null); // the server said no: the old key stands
+          throw e;
+        }
+        key = next; // the server knows only the new one now
+        const kept = storeKey(storage(), next);
+        if (kept) holdKey(storage(), null);
+        return { key: next, kept };
       },
     },
   });
