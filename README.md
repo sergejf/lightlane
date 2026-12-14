@@ -106,3 +106,19 @@ delete from vote where track = 123; delete from ghost where track = 123; delete 
 ```
 
 The totals for the whole game (2000 private, 2000 public tracks, and the rest) are in `src/server/limits.ts`; change, rebuild, redeploy.
+
+## Saving and loading the data
+
+The tables are made by the server when it starts; these two commands move the data in them, as a text file with one row per line.
+On the laptop, stop the server first (its database folder takes one program at a time; the commands refuse while it runs). Build first with `npm run build:server`.
+
+```bash
+npm run db:export -- seed/lightlane-content.jsonl --content   # what the owner made: their tracks, results, votes and ghosts. This file is in Git.
+npm run db:export -- .data/backups/lightlane-full.jsonl       # everything, every player included: a backup. Private, never in Git.
+npm run db:import -- some-file.jsonl                          # into a database with no players and no players' tracks; anything else is refused
+```
+
+- "The owner" is every player marked `unlimited`.
+- Ids are kept, so links to tracks (`?t=`) stay good after a load.
+- With `DATABASE_URL` set, the same commands work on that Postgres (Fly) instead of the laptop's.
+- A loaded player still belongs to the browser key it was made with. On another address (Fly) the owner's browser has a new key: their loaded player must be given that key before they can manage the loaded tracks.

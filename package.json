@@ -10,6 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "build:server": "vite build --config vite.server.config.ts",
     "server": "npm run build:server && node dist-server/main.js",
+    "db:export": "node dist-server/main.js export",
+    "db:import": "node dist-server/main.js import",
     "test": "vitest run",
     "test:tracks": "vitest run --config vitest.slow.config.ts"
   },
