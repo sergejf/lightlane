@@ -10,6 +10,7 @@ export interface ScreenView {
     chip?: boolean; // a small setting, shown in a row under the main buttons
     meter?: number; // 0..1, drawn as five bars (the volume)
     beat?: boolean; // bars that dance while true and rest while false (the music)
+    speaker?: boolean; // a little loudspeaker: sending out waves while true, crossed out while false (the sound effects)
   }[];
   /** Index of the button to focus first (default 0). */
   focus?: number;
@@ -77,6 +78,7 @@ export function createScreens(root: HTMLElement, onMove: () => void): Screens {
         button.type = 'button';
         button.textContent = b.label;
         if (b.beat !== undefined) { const bars = add(`screen-beat${b.beat ? ' on' : ''}`, button); for (let k = 0; k < 4; k++) add('', bars, '', 'i'); }
+        if (b.speaker !== undefined) { const s = add(`screen-speaker${b.speaker ? ' on' : ''}`, button); for (const part of ['cone', 'a', 'b']) add(part, s, '', 'i'); }
         if (b.meter !== undefined) { const bars = add('screen-meter', button); for (let k = 0; k < 5; k++) add(k < Math.round(b.meter * 5) ? 'on' : '', bars, '', 'i'); }
         if (b.sub) add('', button, b.sub, 'small');
         button.addEventListener('click', b.onPress);

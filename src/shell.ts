@@ -308,7 +308,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     };
     return [
       { chip: true, label: 'Music', beat: save.music, sub: save.music ? 'on' : 'off', onPress: again(first, () => { save.music = !save.music; }) },
-      { chip: true, label: 'Sounds', sub: save.sounds ? 'on' : 'off', onPress: again(first + 1, () => { save.sounds = !save.sounds; }) },
+      { chip: true, label: 'Sounds', speaker: save.sounds, sub: save.sounds ? 'on' : 'off', onPress: again(first + 1, () => { save.sounds = !save.sounds; }) },
       { chip: true, label: 'Volume', meter: save.volume, sub: save.volume ? `${Math.round(save.volume * 100)}%` : 'silent', onPress: again(first + 2, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
       { // reduced motion, in plain words: for players whom shake and flashes make queasy; auto follows the device's own setting
         chip: true, label: `Effects: ${save.reducedMotion === null ? 'auto' : save.reducedMotion ? 'calm' : 'full'}`,
