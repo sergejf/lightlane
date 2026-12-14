@@ -1,7 +1,19 @@
 # Lightlane
 
 A browser game: race a chrome ball down a track of light against the clock.
-Tile colours change what the ball does. Solo, or against a computer opponent.
+The colour of a tile changes what the ball does. An original game with an 80s look,
+inspired by Trailblazer (1986).
+
+- **Race** online tracks in three difficulties, each with its top 10 and the record holder's ghost.
+- **Match** a computer rival, best of three, side by side.
+- **Tutorial**: twelve tracks that teach the tiles, playable offline.
+- **Make your own tracks**: a track is a small text file. Upload it, test it, publish it, and see how others play it.
+- **Challenge a friend** with a link to a track and your time to beat.
+
+No accounts and no passwords: a player is a random key kept in the browser, plus a nickname and a
+country. The server stores nothing else about anyone, and nothing derived from a network address.
+
+Played with a keyboard or a gamepad, on a laptop or a bigger screen.
 
 ## Run
 
@@ -19,7 +31,9 @@ Tile colours change what the ball does. Solo, or against a computer opponent.
 | Jump (hold for higher) | Space | A |
 | Pause | Esc | Start |
 | Restart the track (race) | R | |
-| Mute / music on-off | M / N | |
+| Mute everything / music on-off | M / N | |
+
+Music and sound effects start switched off; the title screen offers to turn them on, and each has its own switch there and on the pause menu.
 
 ## Tiles
 
@@ -59,7 +73,7 @@ players of three skill levels drive every track to prove it is playable at its l
 - `src/tracks/` the seeds of the shipped tracks. A track is a text grid, one character per tile:
   `.` normal, `G` green, `R` red, `B` blue, `C` cyan, `P` purple, `W` white,
   space hole, `S` start, `F` finish.
-- `docs/superpowers/` the design and the build plan.
+- `src/server/` the API: plain Node, Postgres, with every limit in `limits.ts`; `src/online/` the browser's side of it.
 
 On WSL2 with the project on a Windows drive, the dev server polls for file
 changes (see `vite.config.ts`).
@@ -93,6 +107,11 @@ Open **My tracks** from the title menu, press **A**, and follow the three steps.
   keeps its 100 best public tracks (highest rated and most played); one that stays outside for 6 months is removed.
   My tracks warns you first, and **Download** saves any of your tracks as a file you can upload again.
 
+## Playing on another device
+
+My tracks → **Play on another device** shows your key (copy it, paste it in the same box on the other device) and can replace it
+if someone else may have seen it. The key is the only thing that says who you are: keep it secret.
+
 ## The owner's hand operations
 
 There is no admin screen: these are run directly on the database.
@@ -123,3 +142,8 @@ npm run db:import -- some-file.jsonl                          # into a database 
 - Ids are kept, so links to tracks (`?t=`) stay good after a load.
 - With `DATABASE_URL` set, the same commands work on that Postgres (Fly) instead of the laptop's.
 - A loaded player still belongs to the browser key it was made with. On another address (Fly) the owner's browser has a new key: in My tracks choose "Play on another device" and paste the key copied from the same box on the laptop's game. The loaded tracks are then theirs to manage, and the `unlimited` mark came with the load.
+
+## Credits
+
+Designed and made by Serge, with code written by Claude Fable 5.2 (Anthropic).
+Built with three.js. Typeface: Orbitron. Flags: flag-icons.

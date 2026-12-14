@@ -6,3 +6,4 @@ dist
 harness
 dist-server
 .data
+docs

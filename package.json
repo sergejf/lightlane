@@ -2,9 +2,6 @@
   "name": "lightlane",
   "version": "1.0.0",
   "description": "",
-  "directories": {
-    "doc": "docs"
-  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
