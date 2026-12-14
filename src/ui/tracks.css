@@ -93,6 +93,7 @@ body.reduced .tracks-app { transition: none; }
   .tracks .start { padding-top: 8px; }
   .match .slot { padding: 5px 12px; margin-top: 5px; font-size: 15px; }
   .match .rival-cap { margin-top: 8px; }
+  .match .kinds { margin: 2px 0 6px; } .match .kinds button { padding: 4px 10px; } .match .kinds small { display: none; } .match .kinds b { font-size: 12px; }
   .match .rival h2 { font-size: 20px; margin: 0 0 4px; }
   .match .rival .step { width: 40px; height: 40px; font-size: 18px; }
   .match .rival .you { margin-top: 4px; padding: 3px 8px; font-size: 12px; }
@@ -231,4 +232,8 @@ body.reduced .tracks-app { transition: none; }
 .match .you.planned { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .match .wish { padding: 7px 16px; font: 700 13px Orbitron, sans-serif; letter-spacing: 0.06em; color: #03010a; background: var(--accent); border: 2px solid var(--accent); border-radius: 8px; cursor: pointer; }
 .match .wish.done, .match .wish:disabled { color: var(--accent); background: none; cursor: default; }
-.match .level.none { visibility: hidden; }
+.match .kinds { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 12px; }
+.match .kinds button { padding: 8px 12px; text-align: left; font: inherit; letter-spacing: inherit; color: #c4bee8; background: #120a2ee6; border: 2px solid #3a2c80; border-radius: 10px; cursor: pointer; }
+.match .kinds button.on { color: #fff; background: #21124dd9; border-color: var(--accent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, #0000); }
+.match .kinds b { display: block; font-size: 14px; letter-spacing: 0.08em; } .match .kinds small { font-size: 11px; color: #8f88bb; }
+.match .rival.alone { grid-template-columns: 1fr; }

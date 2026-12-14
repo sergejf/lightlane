@@ -61,7 +61,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
   let backdrop: Backdrop | null = null;
   let band = 0, index = 0, busy = false;
   let picks: number[] = [], visit = 0, note = '', list: 'top' | 'new' = 'top';
-  // one step past the last rival: a friend over the internet. Planned, so it can be looked at and asked for, not started
+  // the other kind of rival: a friend over the internet. Planned, so it can be looked at and asked for, not started
   let friend = false, wished = false, wishing = false;
   // shortcut: only the 50 best player tracks of each difficulty are offered, no paging; add it when a difficulty holds more worth playing
   const online = new Map<string, TrackList>(); // by list and difficulty, as they arrive
@@ -91,7 +91,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
       b.setAttribute('aria-pressed', String(k === band));
       return b;
     }), h('span', '', '▸'));
-    footer.replaceChildren(...['← →', ' difficulty   ', '↑ ↓', ' track   ', 'T', ' top or new   ', 'Enter', ' add, then start   ', 'Backspace', ' remove   ', 'Tab', ' rival   ', 'Space', ' quick match   ', 'Esc', ' back   ', 'Pad', ' A add, LB remove, Y rival, X quick, B back']
+    footer.replaceChildren(...['← →', ' difficulty   ', '↑ ↓', ' track   ', 'T', ' top or new   ', 'Enter', ' add, then start   ', 'Backspace', ' remove   ', 'Tab', ' rival   ', 'F', ' computer or friend   ', 'Space', ' quick match   ', 'Esc', ' back   ', 'Pad', ' A add, LB remove, Y rival, X quick, B back']
       .map((t, k) => (k % 2 ? t : h('b', '', t))));
     const fresh = online.get(`new${band}`)?.counts.new;
     lists.replaceChildren(...(['top', 'new'] as const).map(l => {
@@ -117,7 +117,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
       }));
     table.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
 
-    const n = friend ? RIVALS.length + 1 : on.rival(), rival = friend ? { name: 'A friend', line: 'Another player, over the internet.' } : RIVALS[n - 1], [won, lost] = friend ? [0, 0] : on.record(n);
+    const n = on.rival(), rival = RIVALS[n - 1], [won, lost] = on.record(n);
     const few = shownRows.length < 3;
     const start = button('go', go, 'START MATCH  ▶', h('small', '', h('kbd', '', 'Enter'), friend ? ' not ready yet' : picks.length < 3 ? ` pick ${3 - picks.length} more` : ` against ${rival.name}`));
     start.disabled = friend || picks.length < 3;
@@ -133,12 +133,20 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
         return slot;
       }),
       h('div', 'cap rival-cap', 'YOUR RIVAL'),
-      h('div', 'rival',
-        button('step', () => setRival(n - 1), '◂'),
-        h('div', '', h('h2', '', rival.name), h('div', friend ? 'level none' : 'level', ...RIVALS.map((_, k) => h('b', k < n ? 'on' : ''))), // the bars are the rival's strength: a friend has none to show h('div', 'note', rival.line),
-          friend ? h('div', 'you planned', h('b', '', '🔒 Planned. Not ready yet.'), want)
-            : h('div', 'you', won + lost ? `You ${won} – ${lost} ${rival.name}` : `You have not played ${rival.name} yet`)),
-        button('step', () => setRival(n + 1), '▸')),
+      // the kind of rival is its own choice, always in sight; the strength of the computer comes under it
+      h('div', 'kinds', ...([[false, '🤖 COMPUTER', 'Five rivals, Rookie to Machine'], [true, '👥 A FRIEND', '🔒 Over the internet · planned']] as const).map(([f, title, sub]) => {
+        const b = button(f === friend ? 'on' : '', () => setFriend(f), h('b', '', title), h('small', '', sub));
+        b.setAttribute('aria-pressed', String(f === friend));
+        return b;
+      })),
+      friend
+        ? h('div', 'rival alone', h('div', '', h('h2', '', 'A friend'), h('div', 'note', 'Race another player over the internet, best of three.'),
+          h('div', 'you planned', h('b', '', '🔒 Planned. Not ready yet.'), want)))
+        : h('div', 'rival',
+          button('step', () => setRival(n - 1), '◂'),
+          h('div', '', h('h2', '', rival.name), h('div', 'level', ...RIVALS.map((_, k) => h('b', k < n ? 'on' : ''))), h('div', 'note', rival.line),
+            h('div', 'you', won + lost ? `You ${won} – ${lost} ${rival.name}` : `You have not played ${rival.name} yet`)),
+          button('step', () => setRival(n + 1), '▸')),
       ...(note ? [h('div', 'you', note)] : []),
       h('div', 'start', start, Object.assign(button('go ghost', quick, 'QUICK MATCH  ▶', h('small', '', h('kbd', '', 'Space'), few ? ' needs three tracks in this list' : ` three ${list === 'new' ? 'new ' : ''}${BANDS[band].toLowerCase()} tracks`)), { disabled: few || friend })));
   }
@@ -161,9 +169,13 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
   }
   function setRival(n: number) {
     if (busy) return;
-    const steps = RIVALS.length + 1, to = (n - 1 + steps) % steps + 1;
-    friend = to === steps;
-    if (!friend) on.setRival(to);
+    friend = false; // stepping through the computer rivals is choosing the computer
+    on.setRival((n + 4) % 5 + 1);
+    on.move(); render();
+  }
+  function setFriend(f: boolean) {
+    if (busy || f === friend) return;
+    friend = f;
     on.move(); render();
   }
   function wish() {
@@ -208,7 +220,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     const act: Record<string, () => void> = {
       ArrowLeft: () => setBand(band - 1), ArrowRight: () => setBand(band + 1), ArrowUp: () => select(index - 1), ArrowDown: () => select(index + 1),
       Enter: () => (picks.length < 3 ? add() : go()), Backspace: () => { if (!busy && picks.pop() !== undefined) { on.move(); render(); } },
-      Tab: () => setRival((friend ? RIVALS.length + 1 : on.rival()) + 1), KeyT: () => setList(list === 'top' ? 'new' : 'top'), Space: quick, Escape: () => { if (!busy) on.back(); },
+      Tab: () => setRival(on.rival() + 1), KeyF: () => setFriend(!friend), KeyT: () => setList(list === 'top' ? 'new' : 'top'), Space: quick, Escape: () => { if (!busy) on.back(); },
     };
     if (section.hidden || !act[code]) return false;
     act[code]();
