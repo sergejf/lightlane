@@ -22,7 +22,7 @@ export interface Stats {
   since: string; players: number; finishers: number; races: number; finished: number; records: number; now: number;
   falls: number[]; ends: number[]; days: number[]; stars: number[]; hard: number[]; countries: [code: string, players: number][];
 }
-export interface Me { name: string | null; country: string | null; wish: boolean }
+export interface Me { player: number | null; name: string | null; country: string | null; wish: boolean }
 /** Why a call failed: the server or network is down, the caller is rate-limited, storage is full, the queue is busy, the request was refused, or one of the track-making refusals. */
 export type Fail = 'down' | 'slow' | 'full' | 'busy' | 'bad' | 'taken' | 'nameless' | 'untested' | 'unfinished' | 'unraced' | 'notfound';
 const FAILS: readonly string[] = ['down', 'slow', 'full', 'busy', 'bad', 'taken', 'nameless', 'untested', 'unfinished', 'unraced', 'notfound'];
@@ -92,6 +92,8 @@ export function createApi(fetchFn: typeof fetch, key: () => string) {
       object(`/api/tracks/${id}/results`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: replay as BodyInit }) as Promise<Posted>,
     me: () => object('/api/me') as Promise<Me>,
     /** "I'd play this": this player would like matches against a friend. Counted once. */
+    /** Moves this player to a new key; the one in use stops being anyone. */
+    replaceKey: async (next: string): Promise<void> => { await object('/api/me/key', json('POST', { next })); },
     wish: async (): Promise<void> => { await object('/api/wish/friend', { method: 'POST' }); },
     /** Tells the server how a race went, for the track's statistics. Never awaited: a report that fails is simply not counted. */
     report(id: number, body: { rows: number; finished: boolean; falls: number[] }): void { call(`/api/tracks/${id}/report`, json('POST', body)).catch(() => {}); },

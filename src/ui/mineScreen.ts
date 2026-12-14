@@ -293,7 +293,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
   async function rename(): Promise<boolean> {
     if (asking || modal) return false;
     asking = true;
-    const saved = await askName(root, me?.country ?? countryFromLanguage(navigator.language), async (name, country) => { await api.setMe(name, country); me = { name, country, wish: me?.wish ?? false }; },
+    const saved = await askName(root, me?.country ?? countryFromLanguage(navigator.language), async (name, country) => { await api.setMe(name, country); me = { player: me?.player ?? null, name, country, wish: me?.wish ?? false }; },
       { title: me?.name ? 'Name and country' : 'Who makes these tracks?', text: 'Your nickname is shown as the author of your tracks and next to your results.', name: me?.name ?? '', no: 'Cancel' });
     asking = false;
     if (!section.hidden) render();

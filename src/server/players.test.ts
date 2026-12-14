@@ -1,18 +1,18 @@
-import { KEY_A, KEY_B, testApp } from './testkit';
+import { KEY_A, KEY_B, seedKey, testApp } from './testkit';
 
 const key = (n: number) => String(n).padStart(43, 'k');
 
 test('PUT /api/me stores a cleaned name and a known country, GET returns them', async () => {
   const t = await testApp();
   expect((await t.call('PUT', '/api/me', { key: KEY_A, json: { name: '  Ada   L ', country: 'fr' } })).status).toBe(200);
-  expect((await t.call('GET', '/api/me', { key: KEY_A })).body).toEqual({ name: 'Ada L', country: 'fr', wish: false });
-  expect((await t.call('GET', '/api/me', { key: KEY_B })).body).toEqual({ name: null, country: null, wish: false });
+  expect((await t.call('GET', '/api/me', { key: KEY_A })).body).toEqual({ player: expect.any(Number), name: 'Ada L', country: 'fr', wish: false });
+  expect((await t.call('GET', '/api/me', { key: KEY_B })).body).toMatchObject({ name: null, country: null, wish: false });
 });
 test('a name of null makes the player anonymous again', async () => {
   const t = await testApp();
   await t.call('PUT', '/api/me', { key: KEY_A, json: { name: 'Ada', country: 'fr' } });
   expect((await t.call('PUT', '/api/me', { key: KEY_A, json: { name: null } })).status).toBe(200);
-  expect((await t.call('GET', '/api/me', { key: KEY_A })).body).toEqual({ name: null, country: null, wish: false });
+  expect((await t.call('GET', '/api/me', { key: KEY_A })).body).toMatchObject({ name: null, country: null, wish: false });
 });
 test.each([[{ name: 'Lightlane', country: 'fr' }], [{ name: 'ANONYMOUS', country: 'fr' }], [{ name: 'Ada', country: 'zz' }], [{ name: 'Ada', country: 'FR' }], [{ name: '<i>', country: 'fr' }], [{ name: 'Ada' }], [{ country: 'fr' }], [[1]], ['Ada']])(
   'PUT /api/me refuses %j as bad and creates nothing', async json => {
@@ -98,4 +98,63 @@ test('"I would play this": a player\'s wish for matches against a friend is coun
   await t.call('POST', '/api/wish/friend', { key: KEY_B });
   expect(await total()).toBe(2);
   expect((await t.call('POST', '/api/wish/friend', {})).status).toBe(401); // nobody without a key
+});
+
+// play on another device
+const KEY_C = 'C'.repeat(43), KEY_D = 'D'.repeat(43), KEY_E = 'E'.repeat(43);
+const me = async (t: Awaited<ReturnType<typeof testApp>>, k: string) => (await t.call('GET', '/api/me', { key: k })).body;
+const swap = (t: Awaited<ReturnType<typeof testApp>>, from: string | undefined, next: unknown) => t.call('POST', '/api/me/key', { key: from, json: { next } });
+const players = async (t: Awaited<ReturnType<typeof testApp>>) => (await t.db.query<{ n: number }>('select count(*)::int as n from player'))[0].n;
+
+test('me says which player a key is, and null for a key nobody has used; asking never makes a player', async () => {
+  const t = await testApp();
+  const id = await seedKey(t.db, KEY_A);
+  expect((await me(t, KEY_A)).player).toBe(id);
+  expect((await me(t, KEY_B)).player).toBeNull();
+  expect(await players(t)).toBe(1);
+});
+test('replacing a key moves the player to the new key: the old one is no player any more', async () => {
+  const t = await testApp();
+  const id = await seedKey(t.db, KEY_A, 'Ada', 'fr');
+  expect(await swap(t, KEY_A, KEY_B)).toEqual({ status: 200, body: { ok: true } });
+  expect(await me(t, KEY_B)).toMatchObject({ player: id, name: 'Ada', country: 'fr' });
+  expect((await me(t, KEY_A)).player).toBeNull();
+  expect(await players(t)).toBe(1);
+});
+test('a key nobody has used cannot be replaced: 404, and no player is made', async () => {
+  const t = await testApp();
+  expect(await swap(t, KEY_A, KEY_B)).toMatchObject({ status: 404, body: { error: 'notfound' } });
+  expect(await players(t)).toBe(0);
+});
+test.each([['too short', KEY_B.slice(1)], ['with a wrong character', KEY_B.slice(1) + '!'], ['not text', 5], ['the same key', KEY_A], ['missing', undefined]])(
+  'a new key that is %s is refused with 400', async (_n, next) => {
+    const t = await testApp();
+    const id = await seedKey(t.db, KEY_A);
+    expect(await swap(t, KEY_A, next)).toMatchObject({ status: 400, body: { error: 'bad' } });
+    expect((await me(t, KEY_A)).player).toBe(id);
+  });
+test('a new key that already belongs to another player is refused with 409 taken, and neither player changes', async () => {
+  const t = await testApp();
+  const a = await seedKey(t.db, KEY_A), b = await seedKey(t.db, KEY_B);
+  expect(await swap(t, KEY_A, KEY_B)).toMatchObject({ status: 409, body: { error: 'taken' } });
+  expect([(await me(t, KEY_A)).player, (await me(t, KEY_B)).player]).toEqual([a, b]);
+});
+test('the fourth replacement in a day is refused with KY1; the key in use still works', async () => {
+  const t = await testApp();
+  const id = await seedKey(t.db, KEY_A);
+  for (const [from, to] of [[KEY_A, KEY_B], [KEY_B, KEY_C], [KEY_C, KEY_D]]) expect((await swap(t, from, to)).status).toBe(200);
+  expect(await swap(t, KEY_D, KEY_E)).toMatchObject({ status: 429, body: { error: 'slow', ref: 'KY1' } });
+  expect((await me(t, KEY_D)).player).toBe(id);
+});
+test('of two replacements sent at once with the same old key, one wins and the player answers to exactly one key', async () => {
+  const t = await testApp();
+  const id = await seedKey(t.db, KEY_A);
+  const both = await Promise.all([swap(t, KEY_A, KEY_B), swap(t, KEY_A, KEY_C)]);
+  expect(both.map(r => r.status).sort()).toEqual([200, 404]);
+  expect([(await me(t, KEY_B)).player, (await me(t, KEY_C)).player].filter(p => p === id)).toHaveLength(1);
+  expect((await me(t, KEY_A)).player).toBeNull();
+});
+test('replacing a key without a key: 401', async () => {
+  const t = await testApp();
+  expect((await swap(t, undefined, KEY_B)).status).toBe(401);
 });

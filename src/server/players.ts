@@ -44,7 +44,23 @@ export const playerRoutes = (d: Deps): Route[] => [
   ['GET', /^\/api\/me$/, async req => {
     const p = await findPlayer(d, keyOf(req));
     const [w] = p ? await d.db.query<{ wish: boolean }>('select wish from player where id = $1', [p.id]) : [];
-    return { status: 200, body: { name: p?.name ?? null, country: p?.country ?? null, wish: w?.wish ?? false } };
+    // `player` tells the holder of a key whether it is a known player (a key pasted from another device), without making one
+    return { status: 200, body: { player: p?.id ?? null, name: p?.name ?? null, country: p?.country ?? null, wish: w?.wish ?? false } };
+  }],
+  // a new key for the same player: the way out when a key may have leaked. The old key stops being anyone
+  ['POST', /^\/api\/me\/key$/, async req => {
+    const old = keyOf(req);
+    const { next } = jsonBody(req);
+    if (typeof next !== 'string' || !KEY.test(next) || hashOf(next).equals(old)) throw new Refuse(400, 'bad');
+    const p = await findPlayer(d, old); // never makes a player: a key nobody has used has nothing to move
+    if (!p) throw new Refuse(404, 'notfound');
+    if (!d.limiter.take(`key:${p.id}`, d.limits.keyChangesPlayerDay, DAY)) throw new Refuse(429, 'slow', 'KY1');
+    const fresh = hashOf(next);
+    // "and key_hash = $3": of two requests racing with the same old key only one finds it still there. Never onto a key that is someone's already
+    const moved = await d.db.query('update player set key_hash = $2 where id = $1 and key_hash = $3 and not exists (select 1 from player where key_hash = $2) returning id', [p.id, fresh, old]);
+    // nothing moved: the old key is still theirs, so the new one was taken; or the old key is gone, so the other request won
+    if (!moved.length) throw (await findPlayer(d, old)) ? new Refuse(409, 'taken') : new Refuse(404, 'notfound');
+    return { status: 200, body: { ok: true } };
   }],
   // "I'd play this": counted once per player, in one statement; the total outlives the player
   ['POST', /^\/api\/wish\/friend$/, async req => {

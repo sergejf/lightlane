@@ -1,4 +1,4 @@
-import { loadKey } from './identity';
+import { loadKey, newKey, storeKey } from './identity';
 
 const box = (start: Record<string, string> = {}) => {
   const m = new Map(Object.entries(start));
@@ -24,4 +24,17 @@ test('a stored value that is not a key is replaced', () => {
 test('without storage, or with storage that throws, there is still a key for this visit', () => {
   expect(loadKey(null, bytes)).toMatch(/^[A-Za-z0-9_-]{43}$/);
   expect(loadKey({ getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('denied'); } }, bytes)).toMatch(/^[A-Za-z0-9_-]{43}$/);
+});
+
+test('a new key is 43 characters of the key alphabet and differs with the random bytes', () => {
+  expect(newKey(bytes)).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  expect(newKey(bytes)).not.toBe(newKey(n => new Uint8Array(n).fill(200)));
+});
+test('storing a key reports true when it reads back, and false when the storage refuses or is not there', () => {
+  const s = box();
+  expect(storeKey(s, 'K'.repeat(43))).toBe(true);
+  expect(loadKey(s, bytes)).toBe('K'.repeat(43));
+  expect(storeKey({ getItem: () => null, setItem: () => { throw new Error('denied'); } }, 'K'.repeat(43))).toBe(false);
+  expect(storeKey({ getItem: () => null, setItem: () => {} }, 'K'.repeat(43))).toBe(false); // took it and forgot it
+  expect(storeKey(null, 'K'.repeat(43))).toBe(false);
 });

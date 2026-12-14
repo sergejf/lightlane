@@ -23,6 +23,7 @@ const WORDS: Record<string, string> = {
   RP2: 'You have posted a lot of runs in the last hour. Take a break, then try again.',
   RS: 'The leaderboards cannot take another result right now. Try again another day.',
   VT: 'You have rated a lot of tracks in the last hour. Try again later.',
+  KY: 'You have replaced your key too often today. Try again tomorrow.',
   // race reports: the page sends them unseen and shows nothing when one is refused; the words are here for whoever reads a code in a log
   RR: 'Your races are not being counted for a while: there were a lot of them. Your results are not affected.',
   SR: "The game's storage is full for now, so races are not being counted. Your results are not affected.",
