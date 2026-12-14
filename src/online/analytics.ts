@@ -30,5 +30,5 @@ export const track: Track = (event, props) => {
     crypto.randomUUID(),
     navigator.doNotTrack === '1' || (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl === true,
   );
-  browser(event, props);
+  browser(event, { $host: location.host, ...props }); // the site's name, so that one PostHog project can hold several sites and tell them apart
 };
