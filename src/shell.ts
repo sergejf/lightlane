@@ -135,6 +135,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     audio.setVolume(save.volume);
     audio.setMuted(save.muted);
     audio.setMusic(save.music);
+    audio.setSounds(save.sounds);
   }
 
   const seconds = (t: number) => `${t.toFixed(2)} s`;
@@ -307,17 +308,18 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     };
     return [
       { chip: true, label: 'Music', beat: save.music, sub: save.music ? 'on' : 'off', onPress: again(first, () => { save.music = !save.music; }) },
-      { chip: true, label: 'Volume', meter: save.volume, sub: save.volume ? `${Math.round(save.volume * 100)}%` : 'silent', onPress: again(first + 1, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
+      { chip: true, label: 'Sounds', sub: save.sounds ? 'on' : 'off', onPress: again(first + 1, () => { save.sounds = !save.sounds; }) },
+      { chip: true, label: 'Volume', meter: save.volume, sub: save.volume ? `${Math.round(save.volume * 100)}%` : 'silent', onPress: again(first + 2, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
       { // reduced motion, in plain words: for players whom shake and flashes make queasy; auto follows the device's own setting
         chip: true, label: `Effects: ${save.reducedMotion === null ? 'auto' : save.reducedMotion ? 'calm' : 'full'}`,
         sub: save.reducedMotion === false ? 'shake, flashes and streaks' : save.reducedMotion ? 'no shake or flashes' : `follows your device: ${motion.matches ? 'calm' : 'full'}`,
-        onPress: again(first + 2, () => { save.reducedMotion = cycle([null, true, false], save.reducedMotion); }),
+        onPress: again(first + 3, () => { save.reducedMotion = cycle([null, true, false], save.reducedMotion); }),
       },
     ];
   }
 
   let credits = false; // the title screen is showing its credits
-  function showCredits(on: boolean) { credits = on; audio.blip('confirm'); const view = viewFor(); if (view) screens.show(on ? view : { ...view, focus: 7 }); }
+  function showCredits(on: boolean) { credits = on; audio.blip('confirm'); const view = viewFor(); if (view) screens.show(on ? view : { ...view, focus: 8 }); }
 
   function viewFor(): ScreenView | null {
     const go = { label: 'Continue', onPress: () => dispatch({ type: 'continue' }) };

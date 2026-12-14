@@ -24,7 +24,7 @@ test('reached must be a track index', () => {
 test('round trip', () => {
   const box = new Map<string, string>();
   const storage = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => { box.set(k, v); } };
-  const save: Save = { v: 2, reached: 4, bestScore: 12345, opponent: 4, vs: [[1, 0], [0, 0], [3, 2], [0, 7], [0, 0]], volume: 0.4, music: false, muted: true, reducedMotion: true };
+  const save: Save = { v: 2, reached: 4, bestScore: 12345, opponent: 4, vs: [[1, 0], [0, 0], [3, 2], [0, 7], [0, 0]], volume: 0.4, music: false, sounds: false, muted: true, reducedMotion: true };
   storeSave(storage, save);
   expect(loadSave(storage)).toEqual(save);
 });
@@ -46,3 +46,8 @@ test('the record against each rival: five pairs of wins and losses, all zero to 
   expect(loadSave(mem('{}')).vs).not.toBe(DEFAULTS.vs); // a fresh copy: playing must not write into the defaults
 });
 test('music is off until the player turns it on', () => { expect(loadSave(null).music).toBe(false); });
+test('sound effects are on unless the player turned them off, and the choice is kept', () => {
+  expect(loadSave(null).sounds).toBe(true);
+  expect(loadSave(mem(JSON.stringify({ sounds: false }))).sounds).toBe(false);
+  expect(loadSave(mem(JSON.stringify({ sounds: 'no' }))).sounds).toBe(true);
+});

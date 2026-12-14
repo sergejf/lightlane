@@ -7,11 +7,12 @@ export interface Save {
   vs: [number, number][]; // match: wins and losses against each of the five rivals
   volume: number;
   music: boolean;
+  sounds: boolean; // sound effects, apart from the music
   muted: boolean;
   reducedMotion: boolean | null; // null = follow the system setting
 }
 
-export const DEFAULTS: Readonly<Save> = { v: 2, reached: 0, bestScore: 0, opponent: 3, vs: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], volume: 0.8, music: false, muted: false, reducedMotion: null };
+export const DEFAULTS: Readonly<Save> = { v: 2, reached: 0, bestScore: 0, opponent: 3, vs: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], volume: 0.8, music: false, sounds: true, muted: false, reducedMotion: null };
 
 const KEY = 'lightlane.save';
 const TRACK_COUNT = 12;
@@ -36,6 +37,7 @@ export function loadSave(storage: Pick<Storage, 'getItem'> | null): Save {
   if (Array.isArray(r.vs) && r.vs.length === 5 && r.vs.every(p => Array.isArray(p) && p.length === 2 && p.every(count))) save.vs = r.vs.map(p => [p[0], p[1]]);
   if (isNum(r.volume) && r.volume >= 0 && r.volume <= 1) save.volume = r.volume;
   if (typeof r.music === 'boolean') save.music = r.music;
+  if (typeof r.sounds === 'boolean') save.sounds = r.sounds;
   if (typeof r.muted === 'boolean') save.muted = r.muted;
   if (typeof r.reducedMotion === 'boolean') save.reducedMotion = r.reducedMotion;
   return save;

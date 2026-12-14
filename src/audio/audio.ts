@@ -14,6 +14,8 @@ export interface GameAudio {
   setMenu(on: boolean): void;
   setMusic(on: boolean): void;
   setMuted(on: boolean): void;
+  /** Sound effects on or off; the music is not touched. */
+  setSounds(on: boolean): void;
   setVolume(v: number): void;
   blip(kind: 'move' | 'confirm' | 'best' | 'top10' | 'record'): void;
   /** Plays tune 0, 1 or 2 as it sounds in a race, for a maker choosing one; -1 goes back to the menu's music. */
@@ -21,9 +23,9 @@ export interface GameAudio {
 }
 
 export function createAudio(): GameAudio {
-  let volume = 0.8, muted = false, musicOn = true, menu = true, tune: Tune = EASY;
+  let volume = 0.8, muted = false, musicOn = true, soundsOn = true, menu = true, tune: Tune = EASY;
   let live: {
-    ac: AudioContext; master: GainNode; sfx: SfxContext; music: Music; echo: DelayNode;
+    ac: AudioContext; master: GainNode; sfxOut: GainNode; sfxSend: GainNode; sfx: SfxContext; music: Music; echo: DelayNode;
     thrust: GainNode; wobble: GainNode; lastFast: number;
   } | null = null;
 
@@ -56,6 +58,7 @@ export function createAudio(): GameAudio {
       master.connect(comp);
       const sfxOut = ac.createGain();
       sfxOut.connect(master);
+      sfxOut.gain.value = soundsOn ? 1 : 0;
       const filter = ac.createBiquadFilter();
       filter.type = 'lowpass';
       filter.connect(master);
@@ -68,7 +71,10 @@ export function createAudio(): GameAudio {
       echo.connect(feedback).connect(echo);
       echo.connect(musicOut);
 
-      const sfx: SfxContext = { ac, ...createVoices(ac, sfxOut, echo), clock: 0 };
+      const sfxSend = ac.createGain(); // the effects' share of the echo, so that switching them off silences their echoes too
+      sfxSend.connect(echo);
+      sfxSend.gain.value = soundsOn ? 1 : 0;
+      const sfx: SfxContext = { ac, ...createVoices(ac, sfxOut, sfxSend), clock: 0 };
       const music = createMusic({ ac, ...createVoices(ac, musicOut, echo) }, filter);
 
       const thrust = held(ac, sfxOut, g => { // warp: a low roar for as long as it lasts
@@ -92,7 +98,7 @@ export function createAudio(): GameAudio {
         lfo.start();
       });
 
-      live = { ac, master, sfx, music, echo, thrust, wobble, lastFast: -1 };
+      live = { ac, master, sfxOut, sfxSend, sfx, music, echo, thrust, wobble, lastFast: -1 };
       master.gain.value = muted ? 0 : volume;
       music.set(0, false, menu);
       music.setPlaying(musicOn);
@@ -137,6 +143,7 @@ export function createAudio(): GameAudio {
     },
     setMusic(on) { musicOn = on; live?.music.setPlaying(on); },
     setMuted(on) { muted = on; applyVolume(); },
+    setSounds(on) { soundsOn = on; for (const g of live ? [live.sfxOut, live.sfxSend] : []) g.gain.setTargetAtTime(on ? 1 : 0, live!.ac.currentTime, 0.02); },
     setVolume(v) { volume = Math.max(0, Math.min(1, v)); applyVolume(); },
     blip(kind) {
       if (!live) return;
