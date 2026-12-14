@@ -5,14 +5,14 @@ const key = (n: number) => String(n).padStart(43, 'k');
 test('PUT /api/me stores a cleaned name and a known country, GET returns them', async () => {
   const t = await testApp();
   expect((await t.call('PUT', '/api/me', { key: KEY_A, json: { name: '  Ada   L ', country: 'fr' } })).status).toBe(200);
-  expect((await t.call('GET', '/api/me', { key: KEY_A })).body).toEqual({ name: 'Ada L', country: 'fr' });
-  expect((await t.call('GET', '/api/me', { key: KEY_B })).body).toEqual({ name: null, country: null });
+  expect((await t.call('GET', '/api/me', { key: KEY_A })).body).toEqual({ name: 'Ada L', country: 'fr', wish: false });
+  expect((await t.call('GET', '/api/me', { key: KEY_B })).body).toEqual({ name: null, country: null, wish: false });
 });
 test('a name of null makes the player anonymous again', async () => {
   const t = await testApp();
   await t.call('PUT', '/api/me', { key: KEY_A, json: { name: 'Ada', country: 'fr' } });
   expect((await t.call('PUT', '/api/me', { key: KEY_A, json: { name: null } })).status).toBe(200);
-  expect((await t.call('GET', '/api/me', { key: KEY_A })).body).toEqual({ name: null, country: null });
+  expect((await t.call('GET', '/api/me', { key: KEY_A })).body).toEqual({ name: null, country: null, wish: false });
 });
 test.each([[{ name: 'Lightlane', country: 'fr' }], [{ name: 'ANONYMOUS', country: 'fr' }], [{ name: 'Ada', country: 'zz' }], [{ name: 'Ada', country: 'FR' }], [{ name: '<i>', country: 'fr' }], [{ name: 'Ada' }], [{ country: 'fr' }], [[1]], ['Ada']])(
   'PUT /api/me refuses %j as bad and creates nothing', async json => {
@@ -85,4 +85,17 @@ test('the database stores a hash, never the key', async () => {
   const [{ key_hash }] = await t.db.query<{ key_hash: Uint8Array }>('select key_hash from player');
   expect(key_hash.length).toBe(32);
   expect(Buffer.from(key_hash).toString('latin1')).not.toContain('AAAA');
+});
+test('"I would play this": a player\'s wish for matches against a friend is counted once, however often it is sent', async () => {
+  const t = await testApp();
+  const total = async () => (await t.db.query<{ n: number }>("select n from tally where what = 'friend'"))[0]?.n ?? 0;
+  expect((await t.call('GET', '/api/me', { key: KEY_A })).body).toMatchObject({ wish: false });
+  expect((await t.call('POST', '/api/wish/friend', { key: KEY_A })).status).toBe(200);
+  expect((await t.call('POST', '/api/wish/friend', { key: KEY_A })).status).toBe(200);
+  expect(await total()).toBe(1);
+  expect((await t.call('GET', '/api/me', { key: KEY_A })).body).toMatchObject({ wish: true });
+  expect((await t.call('GET', '/api/me', { key: KEY_B })).body).toMatchObject({ wish: false });
+  await t.call('POST', '/api/wish/friend', { key: KEY_B });
+  expect(await total()).toBe(2);
+  expect((await t.call('POST', '/api/wish/friend', {})).status).toBe(401); // nobody without a key
 });

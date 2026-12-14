@@ -43,7 +43,18 @@ export async function needPlayer(d: Deps, req: Req): Promise<Player> {
 export const playerRoutes = (d: Deps): Route[] => [
   ['GET', /^\/api\/me$/, async req => {
     const p = await findPlayer(d, keyOf(req));
-    return { status: 200, body: { name: p?.name ?? null, country: p?.country ?? null } };
+    const [w] = p ? await d.db.query<{ wish: boolean }>('select wish from player where id = $1', [p.id]) : [];
+    return { status: 200, body: { name: p?.name ?? null, country: p?.country ?? null, wish: w?.wish ?? false } };
+  }],
+  // "I'd play this": counted once per player, in one statement; the total outlives the player
+  ['POST', /^\/api\/wish\/friend$/, async req => {
+    keyOf(req);
+    if (await d.size() >= 3) throw new Refuse(503, 'full', 'ST9');
+    const p = await needPlayer(d, req);
+    await d.db.query(
+      `with w as (update player set wish = true where id = $1 and not wish returning 1)
+       insert into tally (what, n) select 'friend', 1 from w on conflict (what) do update set n = tally.n + 1`, [p.id]);
+    return { status: 200, body: { ok: true } };
   }],
   ['PUT', /^\/api\/me$/, async req => {
     keyOf(req);

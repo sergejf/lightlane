@@ -138,6 +138,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     rival: () => save.opponent,
     setRival: n => { save.opponent = n; persist(); },
     record: n => save.vs[n - 1],
+    wished: () => api.me().then(m => m.wish),
+    wish: () => api.wish(),
   });
 
   function dispatch(a: Action) {

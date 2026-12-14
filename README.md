@@ -101,6 +101,7 @@ There is no admin screen: these are run directly on the database.
 update track  set hidden = true where id = 123;        -- hide a track (it keeps its place and its name taken, and is never auto-removed)
 update player set hidden = true where id = 45;         -- hide a player: their results, votes and name disappear from every board
 update player set unlimited = true where id = 45;      -- no per-player track counts or daily publish limit (My tracks shows the player number)
+select n from tally where what = 'friend';             -- how many players pressed "I'd play this" on the planned match against a friend
 delete from vote where track = 123; delete from ghost where track = 123; delete from result where track = 123; delete from track where id = 123;  -- remove a track for good
 ```
 

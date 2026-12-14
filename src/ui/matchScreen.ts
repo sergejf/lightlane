@@ -25,6 +25,10 @@ export interface MatchEvents {
   setRival(n: number): void;
   /** Wins and losses against a rival. */
   record(n: number): [number, number];
+  /** Whether this player has already said they would play a friend; false when the server cannot say. */
+  wished(): Promise<boolean>;
+  /** Says it. Fails with a server refusal. */
+  wish(): Promise<void>;
 }
 
 const BANDS = ['EASY', 'MEDIUM', 'HARD'], ACCENT = ['#2ff3ff', '#ffd23f', '#ff2d95'];
@@ -57,6 +61,8 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
   let backdrop: Backdrop | null = null;
   let band = 0, index = 0, busy = false;
   let picks: number[] = [], visit = 0, note = '', list: 'top' | 'new' = 'top';
+  // one step past the last rival: a friend over the internet. Planned, so it can be looked at and asked for, not started
+  let friend = false, wished = false, wishing = false;
   // shortcut: only the 50 best player tracks of each difficulty are offered, no paging; add it when a difficulty holds more worth playing
   const online = new Map<string, TrackList>(); // by list and difficulty, as they arrive
   const built = new Map(tracks.map((t, id) => [t.name, id]));
@@ -111,10 +117,12 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
       }));
     table.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
 
-    const n = on.rival(), rival = RIVALS[n - 1], [won, lost] = on.record(n);
+    const n = friend ? RIVALS.length + 1 : on.rival(), rival = friend ? { name: 'A friend', line: 'Another player, over the internet.' } : RIVALS[n - 1], [won, lost] = friend ? [0, 0] : on.record(n);
     const few = shownRows.length < 3;
-    const start = button('go', go, 'START MATCH  ▶', h('small', '', h('kbd', '', 'Enter'), picks.length < 3 ? ` pick ${3 - picks.length} more` : ` against ${rival.name}`));
-    start.disabled = picks.length < 3;
+    const start = button('go', go, 'START MATCH  ▶', h('small', '', h('kbd', '', 'Enter'), friend ? ' not ready yet' : picks.length < 3 ? ` pick ${3 - picks.length} more` : ` against ${rival.name}`));
+    start.disabled = friend || picks.length < 3;
+    const want = button(wished ? 'wish done' : 'wish', wish, wished ? '✓ Thanks, counted' : "👍 I'd play this");
+    want.disabled = wished || wishing;
     panel.replaceChildren(
       h('div', 'cap', 'YOUR MATCH · BEST OF THREE ROUNDS'),
       ...[0, 1, 2].map(k => {
@@ -127,11 +135,12 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
       h('div', 'cap rival-cap', 'YOUR RIVAL'),
       h('div', 'rival',
         button('step', () => setRival(n - 1), '◂'),
-        h('div', '', h('h2', '', rival.name), h('div', 'level', ...RIVALS.map((_, k) => h('b', k < n ? 'on' : ''))), h('div', 'note', rival.line),
-          h('div', 'you', won + lost ? `You ${won} – ${lost} ${rival.name}` : `You have not played ${rival.name} yet`)),
+        h('div', '', h('h2', '', rival.name), h('div', 'level', ...RIVALS.map((_, k) => h('b', !friend && k < n ? 'on' : ''))), h('div', 'note', rival.line),
+          friend ? h('div', 'you planned', h('b', '', '🔒 Planned. Not ready yet.'), want)
+            : h('div', 'you', won + lost ? `You ${won} – ${lost} ${rival.name}` : `You have not played ${rival.name} yet`)),
         button('step', () => setRival(n + 1), '▸')),
       ...(note ? [h('div', 'you', note)] : []),
-      h('div', 'start', start, Object.assign(button('go ghost', quick, 'QUICK MATCH  ▶', h('small', '', h('kbd', '', 'Space'), few ? ' needs three tracks in this list' : ` three ${list === 'new' ? 'new ' : ''}${BANDS[band].toLowerCase()} tracks`)), { disabled: few })));
+      h('div', 'start', start, Object.assign(button('go ghost', quick, 'QUICK MATCH  ▶', h('small', '', h('kbd', '', 'Space'), few ? ' needs three tracks in this list' : ` three ${list === 'new' ? 'new ' : ''}${BANDS[band].toLowerCase()} tracks`)), { disabled: few || friend })));
   }
 
   function select(i: number) {
@@ -152,8 +161,15 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
   }
   function setRival(n: number) {
     if (busy) return;
-    on.setRival((n + 4) % 5 + 1);
+    const steps = RIVALS.length + 1, to = (n - 1 + steps) % steps + 1;
+    friend = to === steps;
+    if (!friend) on.setRival(to);
     on.move(); render();
+  }
+  function wish() {
+    if (wished || wishing) return;
+    wishing = true; note = '';
+    on.wish().then(() => { wished = true; }, () => { note = 'That could not be counted just now. Try again later.'; }).then(() => { wishing = false; if (!section.hidden) render(); });
   }
   function add() {
     const t = inBand()[index];
@@ -163,14 +179,14 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     on.move(); render();
   }
   function quick() {
-    if (busy || inBand().length < 3) return;
+    if (busy || friend || inBand().length < 3) return;
     const pool = inBand().map(t => { names.set(t.id, t.name); return t.id; });
     picks = [];
     while (picks.length < 3) picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
     render(); go();
   }
   function go() {
-    if (busy || picks.length < 3) return;
+    if (busy || friend || picks.length < 3) return;
     busy = true; note = '';
     const at = visit;
     goName.textContent = nameOf(picks[0]);
@@ -192,7 +208,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     const act: Record<string, () => void> = {
       ArrowLeft: () => setBand(band - 1), ArrowRight: () => setBand(band + 1), ArrowUp: () => select(index - 1), ArrowDown: () => select(index + 1),
       Enter: () => (picks.length < 3 ? add() : go()), Backspace: () => { if (!busy && picks.pop() !== undefined) { on.move(); render(); } },
-      Tab: () => setRival(on.rival() + 1), KeyT: () => setList(list === 'top' ? 'new' : 'top'), Space: quick, Escape: () => { if (!busy) on.back(); },
+      Tab: () => setRival((friend ? RIVALS.length + 1 : on.rival()) + 1), KeyT: () => setList(list === 'top' ? 'new' : 'top'), Space: quick, Escape: () => { if (!busy) on.back(); },
     };
     if (section.hidden || !act[code]) return false;
     act[code]();
@@ -210,8 +226,9 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     key,
     open() {
       if (!section.hidden) return;
-      busy = false; picks = []; note = '';
+      busy = false; picks = []; note = ''; friend = false;
       const at = ++visit;
+      on.wished().then(w => { if (at === visit) { wished = w; if (!busy) render(); } }, () => {});
       // the players' tracks arrive when they arrive; without them the built-in tracks are all there is, as before
       for (const l of ['top', 'new'] as const) for (const k of [0, 1, 2]) on.online(k, l).then(got => { if (at === visit) { online.set(`${l}${k}`, got); if (!busy) render(); } }, () => {});
       section.hidden = false;
