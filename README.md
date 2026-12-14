@@ -147,3 +147,12 @@ npm run db:import -- some-file.jsonl                          # into a database 
 
 Designed and made by Serge, with code written by Claude Fable 5.2 (Anthropic).
 Built with three.js. Typeface: Orbitron. Flags: flag-icons.
+
+## Licence
+
+- **The code** is under the MIT licence: see `LICENSE`.
+- **The tracks** (the ones in `seed/` and the ones built into the game, their layouts and names) are under
+  Creative Commons BY-NC 4.0: share and adapt with credit, not for commercial use. See `seed/LICENSE.md`.
+  Tracks uploaded by other players stay theirs.
+- **The name "Lightlane"** and its logo are not licensed. A version you publish yourself needs its own name.
+- **The Orbitron typeface** is under the SIL Open Font License: see `public/fonts/OFL.txt`.
