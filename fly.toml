@@ -3,6 +3,10 @@ app = 'lightlane'
 primary_region = 'lhr'
 swap_size_mb = 256
 
+[build.args]
+  # PostHog's project token (EU): write-only and public by design, it is in the game's script anyway
+  VITE_POSTHOG_KEY = 'phc_oqAV7YQZy5aMvvuwEM5fUrsMwao4cMisqpbqHDqB83yW' # gitleaks:allow (public by design)
+
 [http_service]
   internal_port = 8080
   force_https = true
