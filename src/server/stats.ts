@@ -1,6 +1,6 @@
 import { jsonBody, Refuse, type Deps, type Route } from './app';
 import { HOUR } from './limits';
-import { findPlayer, keyOf, needPlayer } from './players';
+import { findPlayer, keyOf } from './players';
 import { countsOf, needTrack, viewerOf } from './tracks';
 
 /** A track is counted in this many equal stretches, whatever its length: the counters are the same size for every track. */
@@ -37,7 +37,7 @@ export const statsRoutes = (d: Deps): Route[] => [
     if (!p) return { status: 204 };
     if (await d.size() >= 2) throw new Refuse(503, 'full', 'SR1');
     if (!d.limiter.take(`report:${p.id}:${t.id}`, 1, d.limits.reportGapMs)) throw new Refuse(429, 'slow', 'RR1');
-    if (!d.limiter.take(`report:${p.id}`, d.limits.reportsPlayerHour, HOUR)) throw new Refuse(429, 'slow', 'RR2');
+    if (!d.limiter.take(`report:${p.id}`, d.limits.reportsPlayerHour, HOUR)) throw new Refuse(429, 'slow', 'RR2'); // a fixed window: up to twice this can pass around its edge, which only inflates counters
     const fell = Array<number>(STRETCHES).fill(0), ended = Array<number>(STRETCHES).fill(0);
     for (const f of falls as number[]) fell[stretchOf(f, t.rows)]++;
     if (!finished) ended[stretchOf(rows, t.rows)] = 1;
@@ -49,14 +49,15 @@ export const statsRoutes = (d: Deps): Route[] => [
       [t.id, finished ? 1 : 0, fell, ended]);
     await d.db.query('insert into stats_day (track, races) values ($1, 1) on conflict (track, day) do update set races = stats_day.races + 1', [t.id]);
     const now = d.now();
-    racingNow(t.id, now); // forget the old before noting the new, so the map cannot grow without end on a busy track
+    for (const k of [...seen.keys()]) racingNow(k, now); // forget the stale on every track, or tracks nobody races again would hold their last players until a restart
     if (!seen.has(t.id)) seen.set(t.id, new Map());
     seen.get(t.id)!.set(p.id, now);
     return { status: 204 };
   }],
   // what a maker sees of their own public track; nobody else is shown it
   ['GET', /^\/api\/mine\/(\d{1,9})\/stats$/, async (req, [id]) => {
-    const p = await needPlayer(d, req);
+    const p = await findPlayer(d, keyOf(req)); // never makes a player: someone the server does not know has no tracks
+    if (!p) throw new Refuse(404, 'notfound');
     const [t] = await d.db.query<{ id: number; rows: number }>('select id, rows from track where id = $1 and author = $2 and not private and not hidden', [Number(id), p.id]);
     if (!t) throw new Refuse(404, 'notfound');
     const [s] = await d.db.query<{ races: number; finished: number; records: number; falls: number[]; ends: number[]; since: string }>(

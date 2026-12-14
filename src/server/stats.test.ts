@@ -181,3 +181,18 @@ test('without a key the statistics answer 401', async () => {
   const { t, track } = await owned();
   expect((await read(t, track, '')).status).toBe(401); // '' sends no key at all
 });
+
+// from the security review of 2026-12-14
+test('asking for statistics with a key the server does not know answers 404 and makes no player', async () => {
+  const { t, track } = await owned();
+  expect((await read(t, track, KEY_B)).status).toBe(404);
+  expect(await t.db.query('select 1 from player')).toHaveLength(1);
+});
+test('who raced where is forgotten everywhere within a minute of going stale, not only on tracks that are raced again', async () => {
+  const { t, track } = await world();
+  const body = { rows: 5, finished: false, falls: [] }, then = t.clock.ms;
+  await report(t, track, body);
+  t.clock.ms += 240_000; // four minutes on, a race on another track
+  await report(t, 1, body);
+  expect(racingNow(track, then)).toBe(0); // asked as of back then: it would still be there had it not been swept
+});
