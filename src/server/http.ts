@@ -72,7 +72,8 @@ export function serve(app: (req: Req) => Promise<Res>, dir: string, limiter: Lim
   return createServer(async (req, out) => {
     try {
       const fly = req.headers['fly-client-ip'];
-      if (behindFly && typeof fly !== 'string') return send(out, 400, { 'Content-Type': 'text/plain' }, 'Bad request'); // not through Fly's proxy: no trustworthy address
+      const check = req.method === 'GET' && req.url === '/api/health'; // Fly's own health check comes straight to the machine, not through the proxy
+      if (behindFly && typeof fly !== 'string' && !check) return send(out, 400, { 'Content-Type': 'text/plain' }, 'Bad request'); // not through Fly's proxy: no trustworthy address
       const ip = addressKey(typeof fly === 'string' ? fly : req.socket.remoteAddress ?? '');
       const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname);
       if (!path.startsWith('/api/')) {
