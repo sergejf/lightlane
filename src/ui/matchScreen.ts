@@ -1,7 +1,8 @@
-import type { TrackRow } from '../online/api';
+import type { TrackList, TrackRow } from '../online/api';
 import { starsText } from '../online/format';
 import { RIVALS } from '../rivals';
 import { createBackdrop, type Backdrop } from './backdrop';
+import { flag } from './tracksScreen';
 import './tracks.css';
 
 export interface MatchScreen {
@@ -14,8 +15,8 @@ export interface MatchScreen {
 export interface MatchEvents {
   /** Starts the match; fails if a player's track could not be fetched. */
   start(picks: number[]): Promise<void>;
-  /** The players' tracks of a difficulty, best first, with the built-in ones among them (for their ratings). Fails when the server cannot be reached. */
-  online(band: number): Promise<TrackRow[]>;
+  /** One of the two lists of a difficulty as the Online tracks screen shows it: built-in and players' tracks together, in the server's order. Fails when the server cannot be reached. */
+  online(band: number, list: 'top' | 'new'): Promise<TrackList>;
   back(): void;
   move(): void;
   reduced(): boolean;
@@ -37,34 +38,35 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...children:
 
 /** A player's track is picked by this much plus its id on the server; below it, a pick is a built-in track's number. */
 export const ONLINE = 10000;
-interface Entry { id: number; name: string; rows: number; stars: number | null; votes: number; author: string | null }
+interface Entry { id: number; name: string; rows: number; stars: number | null; votes: number; author: string; country: string | null; isNew: boolean }
 
 /**
- * Setting a match up: three tracks and a rival. Looks and drives like the online tracks screen. The built-in tracks are always listed;
- * the players' tracks join them, with everyone's ratings, when the server answers.
+ * Setting a match up: three tracks and a rival. Looks and drives like the online tracks screen, and lists what it lists (Top rated, New this month)
+ * when the server answers; without the server, the built-in tracks.
  */
 export function createMatchScreen(root: HTMLElement, tracks: { name: string; rows: number }[], on: MatchEvents): MatchScreen {
   const canvas = h('canvas', 'tracks-bg');
-  const tabs = h('div', 'tabs'), table = h('div', 'table'), panel = h('div', 'panel'), footer = h('footer');
+  const tabs = h('div', 'tabs'), lists = h('div', 'lists'), table = h('div', 'table'), panel = h('div', 'panel'), footer = h('footer');
   const goName = h('b'), goSub = h('span');
   const section = h('section', 'tracks match', canvas,
-    h('div', 'tracks-app', h('header', '', h('h1', '', 'MATCH'), tabs, button('back', () => { if (!busy) on.back(); }, 'Esc  Back')), h('main', '', h('div', 'col', table), h('div', 'col', panel)), footer),
+    h('div', 'tracks-app', h('header', '', h('h1', '', 'MATCH'), tabs, button('back', () => { if (!busy) on.back(); }, 'Esc  Back')), h('main', '', h('div', 'col', lists, table), h('div', 'col', panel)), footer),
     h('div', 'tracks-go', goName, goSub));
   section.hidden = true;
   root.append(section);
 
   let backdrop: Backdrop | null = null;
   let band = 0, index = 0, busy = false;
-  let picks: number[] = [], visit = 0, note = '';
+  let picks: number[] = [], visit = 0, note = '', list: 'top' | 'new' = 'top';
   // shortcut: only the 50 best player tracks of each difficulty are offered, no paging; add it when a difficulty holds more worth playing
-  const online: TrackRow[][] = [[], [], []];
-  const built = new Set(tracks.map(t => t.name));
+  const online = new Map<string, TrackList>(); // by list and difficulty, as they arrive
+  const built = new Map(tracks.map((t, id) => [t.name, id]));
   // over 1000 rows a round cannot be finished inside a match's time limit: those stay out
-  const inBand = (): Entry[] => [
-    ...tracks.map((t, id) => ({ ...t, id })).filter(t => Math.min(2, Math.floor(t.id / 4)) === band)
-      .map(t => { const r = online.flat().find(o => o.name === t.name); return { ...t, stars: r?.stars ?? null, votes: r?.votes ?? 0, author: null }; }),
-    ...online[band].filter(o => !built.has(o.name) && o.checkpoints === 0).map(o => ({ id: ONLINE + o.id, name: o.name, rows: o.rows, stars: o.stars, votes: o.votes, author: o.author })),
-  ];
+  const inBand = (): Entry[] => {
+    const got = online.get(`${list}${band}`);
+    if (got) return got.tracks.filter((o: TrackRow) => o.checkpoints === 0).map(o => ({ ...o, id: built.get(o.name) ?? ONLINE + o.id }));
+    // no server (yet): the built-in tracks of this difficulty, none of them new
+    return list === 'new' ? [] : tracks.map((t, id) => ({ ...t, id, stars: null, votes: 0, author: 'Lightlane', country: null, isNew: false })).filter(t => Math.min(2, Math.floor(t.id / 4)) === band);
+  };
   const names = new Map<number, string>(tracks.map((t, id) => [id, t.name]));
   const nameOf = (id: number) => names.get(id) ?? '';
 
@@ -83,14 +85,25 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
       b.setAttribute('aria-pressed', String(k === band));
       return b;
     }), h('span', '', '▸'));
-    footer.replaceChildren(...['← →', ' difficulty   ', '↑ ↓', ' track   ', 'Enter', ' add, then start   ', 'Backspace', ' remove   ', 'Tab', ' rival   ', 'Space', ' quick match   ', 'Esc', ' back   ', 'Pad', ' A add, LB remove, Y rival, X quick, B back']
+    footer.replaceChildren(...['← →', ' difficulty   ', '↑ ↓', ' track   ', 'T', ' top or new   ', 'Enter', ' add, then start   ', 'Backspace', ' remove   ', 'Tab', ' rival   ', 'Space', ' quick match   ', 'Esc', ' back   ', 'Pad', ' A add, LB remove, Y rival, X quick, B back']
       .map((t, k) => (k % 2 ? t : h('b', '', t))));
+    const fresh = online.get(`new${band}`)?.counts.new;
+    lists.replaceChildren(...(['top', 'new'] as const).map(l => {
+      const b = button(l === list ? 'on' : '', () => setList(l), h('kbd', '', 'T'),
+        h('b', '', l === 'top' ? '★ TOP RATED' : `✦ NEW THIS MONTH${fresh === undefined ? '' : ` (${fresh})`}`),
+        h('small', '', l === 'top' ? "The players' favourites, best first" : 'Published in the last 30 days, newest first'));
+      b.setAttribute('aria-pressed', String(l === list));
+      return b;
+    }));
+    const shownRows = inBand();
+    index = Math.max(0, Math.min(index, shownRows.length - 1));
     table.replaceChildren(
       h('div', 'row head', h('span', '', '#'), h('span', '', 'TRACK'), h('span', '', 'RATING'), h('span', '', 'LENGTH'), h('span', '', 'ROUND')),
-      ...inBand().map((t, i) => {
+      ...(shownRows.length ? [] : [h('div', 'dim', list === 'new' ? 'No new tracks this month in this difficulty.' : 'No tracks here.')]),
+      ...shownRows.map((t, i) => {
         const rounds = picks.flatMap((p, k) => (p === t.id ? [k + 1] : []));
         const row = button(`row${i === index ? ' sel' : ''}`, () => { select(i); add(); },
-          h('span', 'dim', t.id < ONLINE ? String(t.id + 1) : '·'), h('span', 'name', t.name, t.author ? h('small', 'by', ` by ${t.author}`) : null),
+          h('span', 'dim', String(i + 1)), h('span', '', h('div', 'name', t.name, t.isNew && list === 'top' ? h('i', 'new', 'NEW') : null), h('div', 'by', 'by ', flag(t.country), t.author)),
           h('span', t.votes ? 'stars' : 'dim', starsText(t.stars, t.votes)), h('span', '', `${t.rows.toLocaleString('en')} rows`),
           h('span', 'time', rounds.length ? rounds.join(' + ') : ''));
         row.setAttribute('aria-pressed', String(i === index));
@@ -99,6 +112,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     table.querySelector('.sel')?.scrollIntoView({ block: 'nearest' });
 
     const n = on.rival(), rival = RIVALS[n - 1], [won, lost] = on.record(n);
+    const few = shownRows.length < 3;
     const start = button('go', go, 'START MATCH  ▶', h('small', '', h('kbd', '', 'Enter'), picks.length < 3 ? ` pick ${3 - picks.length} more` : ` against ${rival.name}`));
     start.disabled = picks.length < 3;
     panel.replaceChildren(
@@ -117,7 +131,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
           h('div', 'you', won + lost ? `You ${won} – ${lost} ${rival.name}` : `You have not played ${rival.name} yet`)),
         button('step', () => setRival(n + 1), '▸')),
       ...(note ? [h('div', 'you', note)] : []),
-      h('div', 'start', start, button('go ghost', quick, 'QUICK MATCH  ▶', h('small', '', h('kbd', '', 'Space'), ` three ${BANDS[band].toLowerCase()} tracks`))));
+      h('div', 'start', start, Object.assign(button('go ghost', quick, 'QUICK MATCH  ▶', h('small', '', h('kbd', '', 'Space'), few ? ' needs three tracks in this list' : ` three ${list === 'new' ? 'new ' : ''}${BANDS[band].toLowerCase()} tracks`)), { disabled: few })));
   }
 
   function select(i: number) {
@@ -125,6 +139,11 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     if (busy) return;
     index = (i + n) % n;
     backdrop?.kick(); on.move(); render();
+  }
+  function setList(l: 'top' | 'new') {
+    if (busy) return;
+    list = l; index = 0;
+    on.move(); render();
   }
   function setBand(k: number) {
     if (busy) return;
@@ -137,14 +156,14 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     on.move(); render();
   }
   function add() {
-    if (busy || picks.length >= 3) return;
     const t = inBand()[index];
+    if (busy || picks.length >= 3 || !t) return;
     names.set(t.id, t.name);
     picks.push(t.id);
     on.move(); render();
   }
   function quick() {
-    if (busy) return;
+    if (busy || inBand().length < 3) return;
     const pool = inBand().map(t => { names.set(t.id, t.name); return t.id; });
     picks = [];
     while (picks.length < 3) picks.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
@@ -173,7 +192,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     const act: Record<string, () => void> = {
       ArrowLeft: () => setBand(band - 1), ArrowRight: () => setBand(band + 1), ArrowUp: () => select(index - 1), ArrowDown: () => select(index + 1),
       Enter: () => (picks.length < 3 ? add() : go()), Backspace: () => { if (!busy && picks.pop() !== undefined) { on.move(); render(); } },
-      Tab: () => setRival(on.rival() + 1), Space: quick, Escape: () => { if (!busy) on.back(); },
+      Tab: () => setRival(on.rival() + 1), KeyT: () => setList(list === 'top' ? 'new' : 'top'), Space: quick, Escape: () => { if (!busy) on.back(); },
     };
     if (section.hidden || !act[code]) return false;
     act[code]();
@@ -194,7 +213,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
       busy = false; picks = []; note = '';
       const at = ++visit;
       // the players' tracks arrive when they arrive; without them the built-in tracks are all there is, as before
-      for (const k of [0, 1, 2]) on.online(k).then(rows => { if (at === visit) { online[k] = rows; if (!busy) render(); } }, () => {});
+      for (const l of ['top', 'new'] as const) for (const k of [0, 1, 2]) on.online(k, l).then(got => { if (at === visit) { online.set(`${l}${k}`, got); if (!busy) render(); } }, () => {});
       section.hidden = false;
       section.classList.remove('warp');
       try { backdrop ??= createBackdrop(canvas); } catch { /* no WebGL: the screen works on its plain background */ }

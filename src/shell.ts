@@ -131,7 +131,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       }
       dispatch({ type: 'picks', tracks: picks });
     },
-    online: band => api.tracks(band, 'top', 0).then(l => l.tracks),
+    online: (band, list) => api.tracks(band, list, 0),
     back: () => dispatch({ type: 'quit' }),
     move: () => audio.blip('move'),
     reduced: reducedNow,
