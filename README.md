@@ -102,6 +102,7 @@ update track  set hidden = true where id = 123;        -- hide a track (it keeps
 update player set hidden = true where id = 45;         -- hide a player: their results, votes and name disappear from every board
 update player set unlimited = true where id = 45;      -- no per-player track counts or daily publish limit (My tracks shows the player number)
 select n from tally where what = 'friend';             -- how many players pressed "I'd play this" on the planned match against a friend
+select t.name, s.races, s.finished, s.records from stats s join track t on t.id = s.track order by s.races desc;  -- how each track is played, built-in ones included (races and finishes are what browsers report: not verified)
 delete from vote where track = 123; delete from ghost where track = 123; delete from result where track = 123; delete from track where id = 123;  -- remove a track for good
 ```
 

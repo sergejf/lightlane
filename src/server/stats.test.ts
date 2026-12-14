@@ -134,3 +134,50 @@ test('clean-up removing a track removes its statistics with it, and days older t
   expect(await t.db.query('select track from stats')).toEqual([{ track }]);
   expect(await t.db.query('select current_date - day as age from stats_day')).toEqual([{ age: 30 }]);
 });
+
+const read = (t: TestApp, id: number, key: string | undefined = KEY_A) => t.call('GET', `/api/mine/${id}/stats`, { key });
+/** The owner (KEY_A) with a public track of 100 rows. */
+async function owned() {
+  const t = await testApp();
+  const owner = await seedKey(t.db, KEY_A, 'Owner', 'gb');
+  return { t, owner, track: await seedTrack(t.db, owner, 'Mine', { rows: HUNDRED }) };
+}
+const ZEROS = (n: number) => Array<number>(n).fill(0);
+
+test("the author reads their public track's statistics", async () => {
+  const { t, track } = await owned();
+  const a = await seedKey(t.db, KEY_B, 'A', 'fr'), b = await seedPlayer(t.db, 'B', 'fr'), c = await seedPlayer(t.db, 'C', 'gb'), d = await seedPlayer(t.db, 'D', null);
+  await seedResult(t.db, a, track, 100, 900); await seedResult(t.db, b, track, 40, 500); await seedResult(t.db, c, track, 30, 400); await seedResult(t.db, d, track, 20, 300);
+  await t.db.query('insert into vote (player, track, stars, hard) values ($1, $3, 5, 2), ($2, $3, 4, 1)', [a, b, track]);
+  await report(t, track, { rows: 100, finished: true, falls: [10] }, KEY_B);
+  await report(t, track, { rows: 37, finished: false, falls: [] }); // the owner's own race counts as a race
+  const { status, body } = await read(t, track);
+  expect(status).toBe(200);
+  expect(body).toEqual({
+    since: expect.stringMatching(/^\d{4}-\d\d-\d\d$/), players: 4, finishers: 1, races: 2, finished: 1, records: 0, now: 2,
+    falls: ZEROS(50).map((_, k) => (k === 5 ? 1 : 0)), ends: ZEROS(50).map((_, k) => (k === 18 ? 1 : 0)), days: [...ZEROS(29), 2],
+    stars: [0, 0, 0, 1, 1], hard: [0, 1, 1], countries: [['fr', 2], ['gb', 1]],
+  });
+});
+test('a track nobody has reported on answers zeros: 50, 50 and 30 of them, and since is today', async () => {
+  const { t, track } = await owned();
+  const [{ today }] = await t.db.query<{ today: string }>('select current_date::text as today');
+  expect((await read(t, track)).body).toEqual({ since: today, players: 0, finishers: 0, races: 0, finished: 0, records: 0, now: 0,
+    falls: ZEROS(50), ends: ZEROS(50), days: ZEROS(30), stars: ZEROS(5), hard: ZEROS(3), countries: [] });
+});
+test('hidden players and hidden results are in no count', async () => {
+  const { t, track } = await owned();
+  const ghost = await seedPlayer(t.db, 'Hidden', 'de', true), seen = await seedPlayer(t.db, 'Seen', 'it');
+  await seedResult(t.db, ghost, track, 100, 900); await seedResult(t.db, seen, track, 100, 950, 0, true);
+  await t.db.query('insert into vote (player, track, stars, hard) values ($1, $2, 5, 2)', [ghost, track]);
+  expect((await read(t, track)).body).toMatchObject({ players: 0, finishers: 0, stars: ZEROS(5), hard: ZEROS(3), countries: [] });
+});
+test("another player's track, a private track, a built-in track and a missing track all answer 404", async () => {
+  const { t, owner } = await owned();
+  const other = await seedPlayer(t.db, 'Other'), theirs = await seedTrack(t.db, other, 'Theirs'), secret = await seedTrack(t.db, owner, 'Secret', { private: true });
+  for (const id of [theirs, secret, 1, 99999]) expect(await read(t, id)).toMatchObject({ status: 404, body: { error: 'notfound' } });
+});
+test('without a key the statistics answer 401', async () => {
+  const { t, track } = await owned();
+  expect((await read(t, track, '')).status).toBe(401); // '' sends no key at all
+});

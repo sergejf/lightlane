@@ -4,18 +4,18 @@ import type { Db } from './db';
  * The database's data as text, and back: for keeping the owner's tracks in Git, for filling a new database (Fly), and for backups.
  * One JSON object per line: a header, then a row each. The tables themselves are made by the server at start, and the built-in tracks
  * with them, so neither is in the file; a row about a built-in track names it by its number, not by an id.
- * 'full' is everything (players' names, countries and key fingerprints: private, never for Git). 'content' is what the owner made:
+ * 'full' is everything (players' names, countries and key fingerprints, and the race counters: private, never for Git). 'content' is what the owner made:
  * the unlimited players, their tracks, and their own results, votes and ghosts on those and on the built-in tracks.
  */
 export type Mode = 'full' | 'content';
 
-const TABLES = ['player', 'track', 'result', 'vote', 'ghost', 'tally'] as const; // in the order they must be loaded
+const TABLES = ['player', 'track', 'result', 'vote', 'ghost', 'tally', 'stats', 'stats_day'] as const; // in the order they must be loaded
 type Table = (typeof TABLES)[number];
 type Row = Record<string, unknown>;
 
 const pack = (v: unknown): unknown => (v instanceof Date ? { $t: v.toISOString() } : v instanceof Uint8Array ? { $b: Buffer.from(v).toString('base64') } : v);
 const unpack = (v: unknown): unknown => {
-  if (typeof v !== 'object' || v === null) return v;
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return v; // a list is a row of counters
   const o = v as { $t?: unknown; $b?: unknown };
   if (typeof o.$t === 'string') return o.$t;
   if (typeof o.$b === 'string') return Buffer.from(o.$b, 'base64');
@@ -36,6 +36,9 @@ export async function exportData(db: Db, mode: Mode): Promise<string> {
     vote: about('vote', 'x.track, x.player'),
     ghost: about('ghost', 'x.track'),
     tally: mine ? null : 'select * from tally order by what',
+    // race counters: in a backup only. Dates as text, so that no time zone can move one by a day
+    stats: mine ? null : `select x.track, x.races, x.finished, x.records, x.falls, x.ends, x.since::text as since, t.builtin as "$builtin" from stats x join track t on t.id = x.track order by x.track`,
+    stats_day: mine ? null : `select x.track, x.day::text as day, x.races, t.builtin as "$builtin" from stats_day x join track t on t.id = x.track order by x.track, x.day`,
   };
   const lines = [JSON.stringify({ lightlane: 'export', v: 1, mode })];
   for (const table of TABLES) {

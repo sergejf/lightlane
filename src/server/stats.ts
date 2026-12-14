@@ -1,7 +1,7 @@
 import { jsonBody, Refuse, type Deps, type Route } from './app';
 import { HOUR } from './limits';
-import { findPlayer, keyOf } from './players';
-import { needTrack, viewerOf } from './tracks';
+import { findPlayer, keyOf, needPlayer } from './players';
+import { countsOf, needTrack, viewerOf } from './tracks';
 
 /** A track is counted in this many equal stretches, whatever its length: the counters are the same size for every track. */
 export const STRETCHES = 50;
@@ -53,5 +53,31 @@ export const statsRoutes = (d: Deps): Route[] => [
     if (!seen.has(t.id)) seen.set(t.id, new Map());
     seen.get(t.id)!.set(p.id, now);
     return { status: 204 };
+  }],
+  // what a maker sees of their own public track; nobody else is shown it
+  ['GET', /^\/api\/mine\/(\d{1,9})\/stats$/, async (req, [id]) => {
+    const p = await needPlayer(d, req);
+    const [t] = await d.db.query<{ id: number; rows: number }>('select id, rows from track where id = $1 and author = $2 and not private and not hidden', [Number(id), p.id]);
+    if (!t) throw new Refuse(404, 'notfound');
+    const [s] = await d.db.query<{ races: number; finished: number; records: number; falls: number[]; ends: number[]; since: string }>(
+      'select races, finished, records, falls, ends, since::text as since from stats where track = $1', [t.id]);
+    const days = await d.db.query<{ races: number }>(
+      `select coalesce(s.races, 0)::int as races from generate_series(current_date - 29, current_date, interval '1 day') g
+       left join stats_day s on s.track = $1 and s.day = g::date order by g`, [t.id]);
+    // votes and countries are of players who are not hidden, as everywhere else
+    const votes = await d.db.query<{ stars: number; hard: number; n: number }>(
+      'select v.stars, v.hard, count(*)::int as n from vote v join player q on q.id = v.player where v.track = $1 and not q.hidden group by v.stars, v.hard', [t.id]);
+    const countries = await d.db.query<{ country: string; n: number }>(
+      `select q.country, count(*)::int as n from result r join player q on q.id = r.player
+       where r.track = $1 and not r.hidden and not q.hidden and q.country is not null group by q.country order by n desc, q.country limit 5`, [t.id]);
+    const counts = await countsOf(d.db, t.id, t.rows);
+    const stars = [0, 0, 0, 0, 0], hard = [0, 0, 0];
+    for (const v of votes) { stars[v.stars - 1] += v.n; hard[v.hard] += v.n; }
+    const zeros = Array<number>(STRETCHES).fill(0);
+    return { status: 200, body: {
+      since: s?.since ?? (await d.db.query<{ today: string }>('select current_date::text as today'))[0].today,
+      players: counts.players, finishers: counts.finished, races: s?.races ?? 0, finished: s?.finished ?? 0, records: s?.records ?? 0, now: racingNow(t.id, d.now()),
+      falls: s?.falls ?? zeros, ends: s?.ends ?? zeros, days: days.map(x => x.races), stars, hard, countries: countries.map(c => [c.country, c.n]),
+    } };
   }],
 ];
