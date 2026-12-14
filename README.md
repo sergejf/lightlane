@@ -15,6 +15,10 @@ inspired by Trailblazer (1986).
 No accounts and no passwords: a player is a random key kept in the browser, plus a nickname and a
 country. The server stores nothing else about anyone, and nothing derived from a network address.
 
+The hosted game sends anonymous usage counts (which screens are opened, how races end) to PostHog in the EU:
+no cookie, nothing stored in the browser, no key, name or player number, and no location lookup. A browser that
+sends Do Not Track or Global Privacy Control is not counted. Running it yourself sends nothing.
+
 Played with a keyboard or a gamepad, on a laptop or a bigger screen.
 
 ## Run

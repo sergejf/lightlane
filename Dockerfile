@@ -4,6 +4,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# PostHog's project key: public by nature, baked into the game's script. Empty = no usage counts are sent.
+ARG VITE_POSTHOG_KEY=
+ENV VITE_POSTHOG_KEY=$VITE_POSTHOG_KEY
 RUN npm run build && npm run build:server
 
 FROM node:22-alpine

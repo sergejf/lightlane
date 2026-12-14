@@ -4,6 +4,7 @@ import { createInput } from './input/input';
 import { advance } from './loop';
 import { createRenderer } from './render/renderer';
 import { postable, type Params } from './params';
+import { track } from './online/analytics';
 import { createApi, type Posted, type Result, type TrackLoad } from './online/api';
 import { bragLine, challengeText, dareOutcome, type Dare } from './online/challenge';
 import { better, shown } from './online/format';
@@ -36,6 +37,7 @@ const storage = (): Storage | null => {
 
 /** The game proper: menus, modes, HUD and saving around the sim. */
 export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Params): void {
+  track('$pageview', { $current_url: location.pathname, challenge: params.by > 0, small: sessionStorage.getItem('lightlane.small') === '1' });
   const T = TUNING;
   const tracks = TRACKS.map(parseTrack);
   const input = createInput(window);
@@ -172,6 +174,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     state = transition(state, a);
     if (state === prev) return;
     if (a.type !== 'pause' && a.type !== 'phase') audio.blip('confirm');
+    if (state.screen !== prev.screen && state.screen !== 'paused' && prev.screen !== 'paused') track('screen', { screen: state.screen, mode: state.mode });
 
     if (state.screen === 'playing' && prev.screen !== 'paused') {
       if (state.mode === 'race') {
@@ -249,6 +252,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     // every race on a public track is told to the server for the track's statistics, posted as a result or not. Not a private test, not a tuning session
     const told = { rows: Math.max(0, Math.min(r.rows, Math.floor(mine.rows))), finished: game.phase === 'finished', falls: r.falls };
     const tell = () => { if (postable(params, import.meta.env.DEV) && !r.load.private) api.report(r.load.id, told); };
+    if (postable(params, import.meta.env.DEV)) track('race_end', { track: r.load.id, finished: told.finished, falls: told.falls.length, private: !!r.load.private, ghost: !!r.ghost });
     if (!postable(params, import.meta.env.DEV) || mine.rows < 1 || !better(mine, r.best)) { r.status = r.best ? `Your best: ${shown(r.best, r.rows)}` : ''; tell(); return; }
     r.status = 'Checking your run…';
     api.submit(r.load.id, encodeReplay(r.recorder.spans())).then(posted => {
@@ -353,6 +357,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         tape: soundHint(save) ? {
           play: () => { // both at once; the tape spins away while the chips show the change
             save.music = save.sounds = save.soundAsked = true; persist(); applySettings();
+            track('sound_on');
             const view = viewFor();
             if (view) screens.show({ ...view, tape: 'played' });
           },

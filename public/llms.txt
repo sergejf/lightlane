@@ -1,0 +1,22 @@
+# Lightlane
+
+> A free browser game with an 80s look: race a chrome ball down a track of light against the clock.
+
+Lightlane is an original game inspired by Trailblazer (1986, Commodore 64). The colour of a tile changes what the ball does: green speeds it up, red slows it, blue launches it, cyan swaps left and right, purple throws it back, white is warp, and a gap is a hole.
+
+Website: https://lightlane.kruppa.app
+Source code: https://github.com/sergejf/lightlane
+
+## What you can do
+
+- Race: online tracks in three difficulties, each with a top 10 and the record holder's ghost.
+- Match: best of three against a computer rival, side by side.
+- Tutorial: twelve tracks that teach the tiles.
+- My tracks: a track is a small text file. Upload it, test it, publish it, and see how others play it.
+- Challenge a friend with a link to a track and your time to beat.
+
+## Good to know
+
+- Played with a keyboard or a gamepad, on a laptop or a bigger screen. Not for phones.
+- No account and no password: a player is a random key kept in the browser, plus a nickname and a country.
+- Made by Serge Kruppa, with code written by Claude Fable 5.2 (Anthropic). Code under the MIT licence; tracks under CC BY-NC 4.0.
