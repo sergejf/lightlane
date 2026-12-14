@@ -23,7 +23,7 @@ export async function testApp(over: Partial<Deps> = {}): Promise<TestApp> {
   const db = shared;
   await migrate(db);
   await db.query('delete from vote');
-  for (const table of ['ghost', 'result', 'daily', 'tally']) await db.query(`delete from ${table}`); // not truncate ... cascade: that would empty track too
+  for (const table of ['ghost', 'result', 'daily', 'tally', 'stats', 'stats_day']) await db.query(`delete from ${table}`); // not truncate ... cascade: that would empty track too
   await db.query('delete from track where builtin is null');
   await db.query('delete from player');
   const clock = { ms: Date.UTC(2027, 0, 15, 12) };

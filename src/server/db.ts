@@ -48,6 +48,14 @@ const SCHEMA = [
      stars smallint not null check (stars between 1 and 5), hard smallint not null check (hard between 0 and 2),
      at timestamptz not null default now(), primary key (player, track))`,
   `create table if not exists daily (day date not null, what text not null, n int not null default 0, primary key (day, what))`,
+  // phase 3: what players' browsers report about races. Fixed size: one row per track, and one per track per day (30 kept).
+  // "on delete cascade" so that every statement that removes a track keeps working as it is.
+  `create table if not exists stats (track int primary key references track(id) on delete cascade,
+     races int not null default 0, finished int not null default 0, records int not null default 0,
+     falls int[] not null default array_fill(0, array[50]), ends int[] not null default array_fill(0, array[50]),
+     since date not null default current_date)`,
+  `create table if not exists stats_day (track int not null references track(id) on delete cascade,
+     day date not null default current_date, races int not null default 0, primary key (track, day))`,
 ];
 
 /** Creates what is missing. Safe to run at every start. */

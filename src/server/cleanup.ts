@@ -27,4 +27,5 @@ export async function cleanup(db: Db, limits: Pick<typeof LIMITS, 'keepBest' | '
     and not exists (select 1 from vote v where v.player = p.id)
     and not exists (select 1 from track t where t.author = p.id)`);
   await db.query('delete from daily where day < current_date - 2');
+  await db.query('delete from stats_day where day < current_date - 30');
 }

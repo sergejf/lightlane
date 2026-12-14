@@ -55,6 +55,8 @@ export const resultRoutes = (d: Deps): Route[] => {
         answer.improved = true;
         answer.record = answer.rank === 1;
         answer.top10 = answer.rank <= 10;
+        // the record fell: someone took rank 1 where others have raced (a maker alone on their track does not make it fall). Verified, unlike the race reports
+        if (answer.record && !t.private && counts.players > 1) await d.db.query('insert into stats as s (track, records) values ($1, 1) on conflict (track) do update set records = s.records + 1', [t.id]);
         if (answer.record && !p.hidden) {
           // shortcut: two records landing in the same instant could leave the slower one's ghost; the next record corrects it
           if (req.body.length <= d.limits.ghostBytes) {

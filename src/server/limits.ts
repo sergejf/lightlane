@@ -6,6 +6,7 @@ export const LIMITS = {
   ghostBytes: 64_000, waiting: 3, jobMs: 30_000,
   fileBytes: 64_000, privateTracks: 20, publicTracks: 20, publicTracksMost: 26, tracksPublic: 2000, tracksPrivate: 2000, keepBest: 100, keepMonths: 6,
   uploadsPlayerDay: 50, uploadsAddressDay: 100, uploadsDay: 1000, publishesPlayerDay: 3, publishesAddressDay: 6, publishesDay: 20, votesPlayerHour: 30,
+  reportsPlayerHour: 120, reportGapMs: 10_000, reportFalls: 40,
 };
 export const MINUTE = 60_000, HOUR = 3_600_000, DAY = 86_400_000;
 
