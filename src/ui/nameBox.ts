@@ -10,7 +10,7 @@ const RULE = "Use letters, digits and - _ . ' ! ? : only (16 at most).";
  * refuses the name. Resolves true once saved, false if the player stays anonymous (they are asked again next time).
  */
 export function askName(root: HTMLElement, guess: string | null, save: (name: string, country: string) => Promise<void>,
-  say: { title: string; text: string; name?: string; no: string } = { title: 'You made the top 10!', text: 'Put a name on it. It is shown next to your results.', no: 'Stay anonymous' }): Promise<boolean> {
+  say: { title: string; text: string; name?: string; no: string; other?: { label: string; run(): void } } = { title: 'You made the top 10!', text: 'Put a name on it. It is shown next to your results.', no: 'Stay anonymous' }): Promise<boolean> {
   return new Promise(done => {
     const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => {
       const e = document.createElement(tag);
@@ -38,6 +38,12 @@ export function askName(root: HTMLElement, guess: string | null, save: (name: st
     const field = (text: string, ...inside: HTMLElement[]) => { const l = el('label', '', text); const row = el('span', 'namebox-row'); row.append(...inside); l.append(row); return l; };
     box.append(el('h2', '', say.title), el('p', '', say.text),
       field('Nickname (not your real name)', name), field('Country', flag, country), error, ok, no);
+    if (say.other) { // another way out of the question: they are somebody already, elsewhere
+      const link = el('button', 'namebox-no', say.other.label), run = say.other.run;
+      link.type = 'button';
+      link.addEventListener('click', () => { close(false); run(); });
+      box.append(link);
+    }
     veil.append(box);
     root.append(veil);
     name.focus();

@@ -257,3 +257,13 @@ body.reduced .tracks-app { transition: none; }
 .match .kinds button.on { color: #fff; background: #21124dd9; border-color: var(--accent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 45%, #0000); }
 .match .kinds b { display: block; font-size: 14px; letter-spacing: 0.08em; } .match .kinds small { font-size: 11px; color: #8f88bb; }
 .match .rival.alone { grid-template-columns: 1fr; }
+
+/* play on another device */
+.mine-box .keyrow { display: flex; gap: 8px; align-items: stretch; }
+.mine-box .keyrow input { flex: 1; min-width: 0; font: 600 14px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0; }
+.mine-box .keyrow .namebox-go { flex: none; padding: 8px 14px; font-size: 14px; }
+.mine-box .cap { margin-top: 8px; font-size: 11px; letter-spacing: 0.16em; color: #8f88bb; }
+.mine-box .link { font: inherit; color: var(--accent); background: none; border: none; cursor: pointer; text-decoration: underline; padding: 2px; }
+.mine-box .mine-x { position: absolute; right: 22px; bottom: 12px; font: 600 12px Orbitron, sans-serif; color: #c4bee8; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.namebox .mine-box p.warn { padding: 8px 12px; color: #ffd23f; background: #ffd23f14; border-left: 3px solid #ffd23f; }
+.namebox .mine-box p.last { margin-top: 6px; padding-top: 10px; border-top: 1px solid #3a2c80; }

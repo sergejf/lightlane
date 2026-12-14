@@ -1,5 +1,6 @@
 import type { Api, Board, Me, Mine, MyTracks, Result, Stats } from '../online/api';
 import { statsView } from './statsView';
+import { keyBox, type KeyDeps } from './keyBox';
 import { challengeText } from '../online/challenge';
 import { countryFromLanguage } from '../online/countries';
 import { fileName, shown, starsText } from '../online/format';
@@ -22,6 +23,8 @@ export interface MineEvents {
   preview(tune: number): void;
   /** A banner for a moment worth one. */
   cheer(text: string): void;
+  /** This browser's key, and what can be done with it. */
+  keys: KeyDeps;
 }
 
 /** What earns a maker one more public place (the server's rule, shown as goals). */
@@ -119,6 +122,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     backdrop?.setColor('#3dff8f');
     fill(who, me?.name ? h('span', 'lead', 'Racing as') : null, me?.name ? flag(me.country, 'un') : null, me?.name ? h('b', '', me.name) : null,
       button('link', () => rename(), me?.name ? '✎ Change' : 'Choose a nickname'),
+      button('link', () => device(false), '⇄ Play on another device'),
       data?.player ? h('small', '', `player no. ${data.player}`) : null);
     if (failed) {
       main.replaceChildren(h('div', 'down', h('b', '', 'My tracks are unavailable right now.'), 'Match and Tutorial still work.', button('go', () => on.back(), 'BACK')));
@@ -289,12 +293,18 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     opened(confirmBox(root, `Delete “${t.name}”?`, 'The track and your test result on it are deleted for good. Download it first if you want a copy.', 'DELETE',
       async () => { await api.remove(t.id); note = `“${t.name}” was deleted.`; load(); }, closed, true));
   }
+  /** The key: show it, take another device's, or replace it. `fresh` is for someone with nothing here yet. */
+  function device(fresh: boolean) {
+    if (asking || modal || busy) return;
+    opened(keyBox(root, me && data ? { ...me, player: data.player || me.player } : me, data?.tracks.length ?? 0, fresh, on.keys, closed));
+  }
   /** Name and country: needed before making a track, and changeable at any time. */
   async function rename(): Promise<boolean> {
     if (asking || modal) return false;
     asking = true;
     const saved = await askName(root, me?.country ?? countryFromLanguage(navigator.language), async (name, country) => { await api.setMe(name, country); me = { player: me?.player ?? null, name, country, wish: me?.wish ?? false }; },
-      { title: me?.name ? 'Name and country' : 'Who makes these tracks?', text: 'Your nickname is shown as the author of your tracks and next to your results.', name: me?.name ?? '', no: 'Cancel' });
+      { title: me?.name ? 'Name and country' : 'Who makes these tracks?', text: 'Your nickname is shown as the author of your tracks and next to your results.', name: me?.name ?? '', no: 'Cancel',
+        ...(me?.name || data?.tracks.length ? {} : { other: { label: 'I already play on another device', run: () => { asking = false; device(true); } } }) });
     asking = false;
     if (!section.hidden) render();
     return saved;

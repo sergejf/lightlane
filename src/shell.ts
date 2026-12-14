@@ -9,7 +9,7 @@ import { bragLine, challengeText, dareOutcome, type Dare } from './online/challe
 import { better, shown } from './online/format';
 import { countryFromLanguage } from './online/countries';
 import { createGhost, type Ghost } from './online/ghost';
-import { loadKey } from './online/identity';
+import { loadKey, newKey, storeKey } from './online/identity';
 import { RIVALS } from './rivals';
 import { loadSave, storeSave } from './save';
 import { createBot, driverInput, LEVELS } from './sim/driver';
@@ -45,7 +45,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const screens = createScreens(ui, () => audio.blip('move'));
   const save = loadSave(storage());
   const persist = () => storeSave(storage(), save);
-  const key = loadKey(storage(), n => crypto.getRandomValues(new Uint8Array(n)));
+  const random = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+  let key = loadKey(storage(), random);
   const api = createApi((input, init) => fetch(input, init), () => key);
 
   /** The online race in hand: its track, the inputs being recorded, and what the server said about the run. */
@@ -76,6 +77,18 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     reduced: reducedNow,
     preview: tune => audio.preview(tune),
     cheer: text => { celebrate(ui, 'record', reducedNow(), text); audio.blip('record'); },
+    keys: {
+      key: () => key,
+      check: other => createApi((input, init) => fetch(input, init), () => other).me(),
+      // another player on this browser: everything the page knows belongs to the old one, so it starts again
+      use: other => storeKey(storage(), other) && (location.reload(), true),
+      async replace() {
+        const next = newKey(random);
+        await api.replaceKey(next);
+        key = next; // the server knows only the new one now, kept by the browser or not
+        return { key: next, kept: storeKey(storage(), next) };
+      },
+    },
   });
   const TUNE_LEVEL = [0.17, 0.5, 0.83]; // a difficulty in the middle of each band, which is how the music picks its tune
 
