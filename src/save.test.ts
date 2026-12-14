@@ -1,4 +1,4 @@
-import { DEFAULTS, loadSave, storeSave, type Save } from './save';
+import { DEFAULTS, loadSave, storeSave, type Save, soundHint } from './save';
 
 const mem = (v: string | null) => ({ getItem: () => v });
 
@@ -24,7 +24,7 @@ test('reached must be a track index', () => {
 test('round trip', () => {
   const box = new Map<string, string>();
   const storage = { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => { box.set(k, v); } };
-  const save: Save = { v: 2, reached: 4, bestScore: 12345, opponent: 4, vs: [[1, 0], [0, 0], [3, 2], [0, 7], [0, 0]], volume: 0.4, music: false, sounds: false, muted: true, reducedMotion: true };
+  const save: Save = { v: 2, reached: 4, bestScore: 12345, opponent: 4, vs: [[1, 0], [0, 0], [3, 2], [0, 7], [0, 0]], volume: 0.4, music: false, sounds: false, muted: true, soundAsked: true, reducedMotion: true };
   storeSave(storage, save);
   expect(loadSave(storage)).toEqual(save);
 });
@@ -50,4 +50,11 @@ test('sound effects are off until the player turns them on, and the choice is ke
   expect(loadSave(null).sounds).toBe(false);
   expect(loadSave(mem(JSON.stringify({ sounds: true }))).sounds).toBe(true);
   expect(loadSave(mem(JSON.stringify({ sounds: 'yes' }))).sounds).toBe(false);
+});
+test('the sound hint is for a silent game whose player has not yet said what they want', () => {
+  expect(soundHint(loadSave(null))).toBe(true);
+  expect(soundHint({ ...DEFAULTS, music: true })).toBe(false);
+  expect(soundHint({ ...DEFAULTS, sounds: true })).toBe(false);
+  expect(soundHint(loadSave(mem(JSON.stringify({ soundAsked: true }))))).toBe(false);
+  expect(loadSave(mem(JSON.stringify({ soundAsked: 1 }))).soundAsked).toBe(false);
 });

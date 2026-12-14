@@ -11,7 +11,7 @@ import { countryFromLanguage } from './online/countries';
 import { createGhost, type Ghost } from './online/ghost';
 import { holdKey, loadKey, newKey, settleKey, storeKey } from './online/identity';
 import { RIVALS } from './rivals';
-import { loadSave, storeSave } from './save';
+import { loadSave, storeSave, soundHint } from './save';
 import { createBot, driverInput, LEVELS } from './sim/driver';
 import { createGame, matchWinner, nextArcade, raceResult, roundWinner, stepGame } from './sim/game';
 import { createRecorder, encodeReplay, quantise } from './sim/replay';
@@ -307,8 +307,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       if (view) screens.show({ ...view, focus });
     };
     return [
-      { chip: true, label: 'Music', beat: save.music, sub: save.music ? 'on' : 'off', onPress: again(first, () => { save.music = !save.music; }) },
-      { chip: true, label: 'Sounds', speaker: save.sounds, sub: save.sounds ? 'on' : 'off', onPress: again(first + 1, () => { save.sounds = !save.sounds; }) },
+      { chip: true, label: 'Music', beat: save.music, sub: save.music ? 'on' : 'off', onPress: again(first, () => { save.music = !save.music; save.soundAsked = true; }) },
+      { chip: true, label: 'Sounds', speaker: save.sounds, sub: save.sounds ? 'on' : 'off', onPress: again(first + 1, () => { save.sounds = !save.sounds; save.soundAsked = true; }) },
       { chip: true, label: 'Volume', meter: save.volume, sub: save.volume ? `${Math.round(save.volume * 100)}%` : 'silent', onPress: again(first + 2, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
       { // reduced motion, in plain words: for players whom shake and flashes make queasy; auto follows the device's own setting
         chip: true, label: `Effects: ${save.reducedMotion === null ? 'auto' : save.reducedMotion ? 'calm' : 'full'}`,
@@ -350,6 +350,14 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           ...settings(4),
           { chip: true, label: 'Credits', sub: 'and inspiration', onPress: () => showCredits(true) },
         ],
+        tape: soundHint(save) ? {
+          play: () => { // both at once; the tape spins away while the chips show the change
+            save.music = save.sounds = save.soundAsked = true; persist(); applySettings();
+            const view = viewFor();
+            if (view) screens.show({ ...view, tape: 'played' });
+          },
+          skip: () => { save.soundAsked = true; persist(); const view = viewFor(); if (view) screens.show(view); },
+        } : undefined,
       };
       case 'online': case 'mine': return null; // these screens draw themselves
       case 'raceDone': return {

@@ -9,10 +9,11 @@ export interface Save {
   music: boolean;
   sounds: boolean; // sound effects, apart from the music
   muted: boolean;
+  soundAsked: boolean; // the player has said what they want to hear: the title screen stops suggesting sound
   reducedMotion: boolean | null; // null = follow the system setting
 }
 
-export const DEFAULTS: Readonly<Save> = { v: 2, reached: 0, bestScore: 0, opponent: 3, vs: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], volume: 0.8, music: false, sounds: false, muted: false, reducedMotion: null };
+export const DEFAULTS: Readonly<Save> = { v: 2, reached: 0, bestScore: 0, opponent: 3, vs: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]], volume: 0.8, music: false, sounds: false, muted: false, soundAsked: false, reducedMotion: null };
 
 const KEY = 'lightlane.save';
 const TRACK_COUNT = 12;
@@ -39,6 +40,7 @@ export function loadSave(storage: Pick<Storage, 'getItem'> | null): Save {
   if (typeof r.music === 'boolean') save.music = r.music;
   if (typeof r.sounds === 'boolean') save.sounds = r.sounds;
   if (typeof r.muted === 'boolean') save.muted = r.muted;
+  if (typeof r.soundAsked === 'boolean') save.soundAsked = r.soundAsked;
   if (typeof r.reducedMotion === 'boolean') save.reducedMotion = r.reducedMotion;
   return save;
 }
@@ -51,3 +53,6 @@ export function storeSave(storage: Pick<Storage, 'setItem'> | null, save: Save):
     // nothing to do
   }
 }
+
+/** Whether the title screen suggests turning the sound on: the game is silent and the player has not chosen that. */
+export const soundHint = (s: Save): boolean => !s.music && !s.sounds && !s.soundAsked;

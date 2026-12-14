@@ -15,6 +15,8 @@ export interface ScreenView {
   /** Index of the button to focus first (default 0). */
   focus?: number;
   big?: boolean; // the title screen uses the large logo style
+  /** A mixtape beside the buttons that suggests turning the sound on; 'played' shows it spinning away, after the player did. */
+  tape?: { play: () => void; skip: () => void } | 'played';
 }
 
 export interface Screens {
@@ -71,7 +73,27 @@ export function createScreens(root: HTMLElement, onMove: () => void): Screens {
         const keys = add('screen-keys', panel, '', 'div');
         for (const [cap, does] of view.keys) { const k = add('', keys); for (const c of cap.split(' ')) add('', k, c, 'kbd'); k.append(does); }
       }
-      const list = add('screen-buttons', panel, '', 'div'), chips = add('screen-chips', panel, '', 'div');
+      const menu = view.tape ? add('screen-menu', panel, '', 'div') : panel; // the tape hangs beside the buttons, outside their scrolling box
+      const list = add('screen-buttons', menu, '', 'div'), chips = add('screen-chips', panel, '', 'div');
+      const extra: HTMLButtonElement[] = [];
+      if (view.tape) {
+        const played = view.tape === 'played';
+        const tape = add(`screen-tape${played ? ' played' : ''}`, menu, '', 'aside');
+        if (played) tape.setAttribute('aria-hidden', 'true'); else tape.setAttribute('aria-label', 'Sound');
+        const shell = add('tape', tape, '', 'div');
+        add('tape-stripes', shell); add('tape-name', shell, 'LIGHTLANE · SIDE A'); add('tape-what', shell, 'MUSIC + SOUND EFFECTS');
+        add('tape-window', shell); add('tape-reel', shell, '', 'i'); add('tape-reel', shell, '', 'i');
+        if (view.tape !== 'played') {
+          const { play, skip } = view.tape;
+          for (const [cls, text, run] of [['tape-play', '▶ PRESS PLAY', play], ['tape-skip', 'No thanks, I like it quiet', skip]] as const) {
+            const b = add(cls, tape, text, 'button') as HTMLButtonElement;
+            b.type = 'button';
+            b.addEventListener('click', run);
+            if (cls === 'tape-play') add('tape-note', tape, 'the game is silent until you do');
+            extra.push(b);
+          }
+        }
+      }
       const asGiven: HTMLButtonElement[] = [];
       for (const b of view.buttons) {
         const button = document.createElement('button');
@@ -89,7 +111,7 @@ export function createScreens(root: HTMLElement, onMove: () => void): Screens {
       panel.classList.remove('in');
       void panel.offsetWidth;
       panel.classList.add('in');
-      buttons = asGiven.filter(b => b.parentElement === list).concat(asGiven.filter(b => b.parentElement === chips)); // arrows follow what is seen: the main buttons, then the chips
+      buttons = asGiven.filter(b => b.parentElement === list).concat(asGiven.filter(b => b.parentElement === chips), extra); // arrows follow what is seen: the main buttons, the chips, then the tape
       asGiven[Math.min(view.focus ?? 0, asGiven.length - 1)]?.focus();
     },
     move,
