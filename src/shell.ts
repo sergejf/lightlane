@@ -299,6 +299,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         title: 'CREDITS',
         lines: [
           'Lightlane is an original game, inspired by Trailblazer (1986).',
+          'Code written with Claude Fable 5.2, by Anthropic.',
           'Built with three.js. Typeface: Orbitron. Flags: flag-icons.',
         ],
         buttons: [
