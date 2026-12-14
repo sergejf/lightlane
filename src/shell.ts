@@ -336,6 +336,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           'Lightlane is an original game, inspired by Trailblazer (1986).',
           'Designed and made by Serge Kruppa, with code written by Claude Fable 5.2 (Anthropic).',
           'Built with three.js. Typeface: Orbitron. Flags: flag-icons.',
+          'Feedback and ideas: serge@kruppa.app',
         ],
         buttons: [
           { label: 'Trailblazer on MobyGames  ↗', sub: 'opens in a new tab', onPress: () => window.open('https://www.mobygames.com/game/14296/trailblazer/', '_blank', 'noopener,noreferrer') },
