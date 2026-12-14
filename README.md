@@ -145,7 +145,7 @@ npm run db:import -- some-file.jsonl                          # into a database 
 
 ## Credits
 
-Designed and made by Serge, with code written by Claude Fable 5.2 (Anthropic).
+Designed and made by Serge Kruppa, with code written by Claude Fable 5.2 (Anthropic).
 Built with three.js. Typeface: Orbitron. Flags: flag-icons.
 
 ## Licence
