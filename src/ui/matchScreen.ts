@@ -135,7 +135,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
       h('div', 'cap rival-cap', 'YOUR RIVAL'),
       h('div', 'rival',
         button('step', () => setRival(n - 1), '◂'),
-        h('div', '', h('h2', '', rival.name), h('div', 'level', ...RIVALS.map((_, k) => h('b', !friend && k < n ? 'on' : ''))), h('div', 'note', rival.line),
+        h('div', '', h('h2', '', rival.name), h('div', friend ? 'level none' : 'level', ...RIVALS.map((_, k) => h('b', k < n ? 'on' : ''))), // the bars are the rival's strength: a friend has none to show h('div', 'note', rival.line),
           friend ? h('div', 'you planned', h('b', '', '🔒 Planned. Not ready yet.'), want)
             : h('div', 'you', won + lost ? `You ${won} – ${lost} ${rival.name}` : `You have not played ${rival.name} yet`)),
         button('step', () => setRival(n + 1), '▸')),
