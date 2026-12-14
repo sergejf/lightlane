@@ -147,3 +147,23 @@ body.reduced .screen-beat.on i { animation: none; }
 .votebox-row:nth-of-type(2) button.on { color: #ffd23f; background: none; border-color: transparent; text-shadow: 0 0 10px #ffd23f; }
 .votebox button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .votebox-status { min-width: 9em; color: #3dff8f; }
+
+/* the page for a screen too small to play on */
+.small-screen { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; overflow: auto; text-align: center;
+  font-family: Orbitron, system-ui, sans-serif; color: #e8e8f0; background: repeating-linear-gradient(#0000 0 2px, #0003 2px 4px), radial-gradient(circle at 50% 30%, #21124d, #05020f 70%); }
+.small-monitor { display: flex; flex-direction: column; align-items: center; flex: none; }
+.small-face { position: relative; width: 190px; height: 150px; border: 6px solid #b388ff; border-radius: 18px; background: #120a2e; box-shadow: 0 0 30px #b388ff66, inset 0 0 30px #2ff3ff22; }
+.small-face .eye { position: absolute; top: 42px; left: 46px; width: 20px; height: 20px; background: #2ff3ff; box-shadow: 0 0 10px #2ff3ff; } .small-face .eye + .eye { left: auto; right: 46px; }
+.small-face .tear { position: absolute; left: 55px; top: 66px; width: 8px; height: 14px; border-radius: 0 50% 50% 50%; transform: rotate(45deg); background: #2ff3ff99; animation: small-tear 2.4s ease-in infinite; }
+.small-face .mouth { position: absolute; left: 56px; top: 92px; width: 66px; height: 30px; box-sizing: content-box; border: 6px solid #2ff3ff; border-bottom: 0; border-radius: 40px 40px 0 0; filter: drop-shadow(0 0 6px #2ff3ff); }
+.small-monitor .neck { width: 60px; height: 14px; background: #b388ff; } .small-monitor .foot { width: 130px; height: 10px; border-radius: 4px; background: #b388ff; box-shadow: 0 0 20px #b388ff66; }
+.small-screen h1 { max-width: 12em; margin: 30px 0 0; font-size: 25px; font-weight: 900; letter-spacing: 0.06em; color: #fff; text-shadow: 0 0 18px #ff2d95; }
+.small-screen p { max-width: 20em; margin: 18px 0 0; font-size: 15px; line-height: 1.5; }
+.small-go { margin-top: 20px; padding: 13px 22px; font: 800 15px Orbitron, system-ui, sans-serif; letter-spacing: 0.08em; color: #03010a; background: #2ff3ff; border: 0; border-radius: 8px; box-shadow: 0 0 22px #2ff3ff88; cursor: pointer; }
+.small-screen small { margin-top: 8px; font-size: 12px; color: #8f88bb; }
+.small-screen .small-link { margin-top: 8px; font: 13px ui-monospace, Menlo, Consolas, monospace; color: #fff; user-select: all; overflow-wrap: anywhere; } .small-screen .small-link:empty { display: none; }
+.small-on { margin-top: 26px; padding: 8px; font: 600 12px Orbitron, system-ui, sans-serif; color: #8f88bb; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.small-screen button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@keyframes small-tear { 0%, 30% { transform: translateY(0) rotate(45deg); opacity: 1; } 100% { transform: translateY(46px) rotate(45deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .small-face .tear { animation: none; } }
+@media (max-height: 520px) { .small-screen { flex-flow: row wrap; gap: 0 24px; } .small-monitor { transform: scale(0.6); margin: -30px; } .small-screen h1 { margin-top: 0; font-size: 20px; } .small-screen p { margin-top: 8px; } .small-go { margin-top: 10px; } .small-on { margin-top: 8px; } }
