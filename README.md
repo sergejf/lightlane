@@ -4,6 +4,8 @@ A browser game: race a chrome ball down a track of light against the clock.
 The colour of a tile changes what the ball does. An original game with an 80s look,
 inspired by Trailblazer (1986).
 
+![A race in Lightlane: the ball speeds down a track of light, jumps a gap and crosses slow red tiles](media/lightlane.gif)
+
 - **Race** online tracks in three difficulties, each with its top 10 and the record holder's ghost.
 - **Match** a computer rival, best of three, side by side.
 - **Tutorial**: twelve tracks that teach the tiles, playable offline.
