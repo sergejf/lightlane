@@ -46,8 +46,8 @@ test('the record against each rival: five pairs of wins and losses, all zero to 
   expect(loadSave(mem('{}')).vs).not.toBe(DEFAULTS.vs); // a fresh copy: playing must not write into the defaults
 });
 test('music is off until the player turns it on', () => { expect(loadSave(null).music).toBe(false); });
-test('sound effects are on unless the player turned them off, and the choice is kept', () => {
-  expect(loadSave(null).sounds).toBe(true);
-  expect(loadSave(mem(JSON.stringify({ sounds: false }))).sounds).toBe(false);
-  expect(loadSave(mem(JSON.stringify({ sounds: 'no' }))).sounds).toBe(true);
+test('sound effects are off until the player turns them on, and the choice is kept', () => {
+  expect(loadSave(null).sounds).toBe(false);
+  expect(loadSave(mem(JSON.stringify({ sounds: true }))).sounds).toBe(true);
+  expect(loadSave(mem(JSON.stringify({ sounds: 'yes' }))).sounds).toBe(false);
 });
