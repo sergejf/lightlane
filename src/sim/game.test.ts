@@ -53,6 +53,9 @@ test('running out of time ends the run', () => {
   const g = createGame('arcade', mk(rep('.....', 300), 0.5), 0, 1);
   const ev = play(g, [go], x => x.phase === 'over');
   expect([count(ev, 'timeout'), g.clock]).toEqual([1, 0]);
+  const z = g.balls[0].z;
+  stepGame(g, [go], T);
+  expect([g.phase, g.clock, g.balls[0].z, g.events]).toEqual(['over', 0, z, []]);
 });
 test('the last five seconds tick', () => {
   const g = createGame('arcade', mk(rep('.....', 300), 6), 0, 1);

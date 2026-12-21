@@ -67,6 +67,10 @@ test('a phase report while paused is ignored', () => {
   const paused = run(initialApp(), { type: 'arcade' }, { type: 'pause' });
   expect(transition(paused, done())).toEqual(paused);
 });
+test('a phase report that does not end the track is ignored', () => {
+  const playing = run(initialApp(), { type: 'arcade' });
+  expect(transition(playing, { type: 'phase', phase: 'running', last: false })).toEqual(playing);
+});
 test('race: title, the online tracks screen, a race, its result, and back to the tracks', () => {
   let s = run(initialApp(), { type: 'race' });
   expect([s.screen, s.mode]).toEqual(['online', 'race']);
