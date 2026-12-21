@@ -14,7 +14,7 @@ import { holdKey, loadKey, newKey, settleKey, storeKey } from './online/identity
 import { RIVALS } from './rivals';
 import { loadSave, storeSave, soundHint } from './save';
 import { createBot, driverInput, LEVELS } from './sim/driver';
-import { createGame, matchWinner, nextArcade, raceResult, roundWinner, stepGame } from './sim/game';
+import { createGame, ended, matchWinner, nextArcade, raceResult, roundWinner, stepGame } from './sim/game';
 import { createRecorder, encodeReplay, quantise } from './sim/replay';
 import { parseTrack } from './sim/track';
 import { TUNING } from './sim/tuning';
@@ -482,7 +482,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         if (events.some(e => e.type === 'checkpoint')) hud.hint(`Checkpoint  +${game.track.checkpoints[game.nextCheck - 1].seconds} s  +2 jumps`);
         const hints = game.track.hints;
         while (hintsShown < hints.length && game.balls[0].z >= hints[hintsShown].row) hud.hint(hints[hintsShown++].text);
-        if (game.phase === 'finished' || game.phase === 'over') trackEnded();
+        if (ended(game.phase)) trackEnded();
       }
       audio.frame(game, T, game.mode === 'race' ? TUNE_LEVEL[race?.load.tune ?? 0] : fetched.has(game.trackIndex) ? TUNE_LEVEL[fetched.get(game.trackIndex)!.tune] : difficultyNow(game));
     } else if (state.screen !== 'paused' && game.mode === 'practice' && state.screen !== 'trackDone') {

@@ -1,3 +1,4 @@
+import { ended } from './sim/game';
 import type { Game } from './sim/types';
 
 export type Screen = 'title' | 'online' | 'mine' | 'matchPick' | 'playing' | 'paused' | 'trackDone' | 'raceDone' | 'runOver' | 'win' | 'matchResult';
@@ -46,7 +47,7 @@ export function transition(s: AppState, a: Action): AppState {
     case 'playing':
       if (a.type === 'pause') return { ...s, screen: 'paused' };
       if (a.type !== 'phase') return s;
-      if (a.phase !== 'finished' && a.phase !== 'over') return s;
+      if (!ended(a.phase)) return s;
       if (s.mode === 'race') return { ...s, screen: 'raceDone' };
       if (a.phase === 'finished') return { ...s, screen: s.mode === 'arcade' && a.last ? 'win' : 'trackDone' };
       return { ...s, screen: s.mode === 'arcade' ? 'runOver' : 'trackDone' }; // the tutorial run ends for good; a match round just ends

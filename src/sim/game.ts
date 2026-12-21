@@ -52,9 +52,12 @@ function isStranded(g: Game, b: Ball, T: Tuning): boolean {
   return true;
 }
 
+/** True once the track has ended, whether the ball finished or the run is over; stepGame then does nothing more. */
+export const ended = (phase: Game['phase']): boolean => phase === 'finished' || phase === 'over';
+
 export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
   g.events = [];
-  if (g.phase === 'finished' || g.phase === 'over') return;
+  if (ended(g.phase)) return;
   const { track, rules } = g;
 
   g.balls.forEach((b, i) => {
