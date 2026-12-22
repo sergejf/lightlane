@@ -1,32 +1,35 @@
 import * as THREE from 'three';
 import type { SimEvent, SimEventType } from '../sim/types';
 
-/** What the player sees for one sim event. ring and flash are 0..1, sparks a particle count, shake in tiles. */
+/** What the player sees for one sim event. ring, pulse, tintStrength and flash are 0..1, sparks a particle count, shake in tiles. */
 export interface Feedback {
-  ring: number; sparks: number; pulse: boolean; tint: string | null;
+  ring: number; sparks: number; pulse: number;
+  tint: string | null; tintStrength: number;
+  tintOnce: boolean; // one flash on entering a zone, not one per tile
   flash: number; shake: number; shatter: boolean; streak: boolean;
+  hudOnly: boolean; // the HUD shows it, the scene does not
 }
 
-const NONE: Feedback = { ring: 0, sparks: 0, pulse: false, tint: null, flash: 0, shake: 0, shatter: false, streak: false };
+const NONE: Feedback = { ring: 0, sparks: 0, pulse: 0, tint: null, tintStrength: 0.22, tintOnce: false, flash: 0, shake: 0, shatter: false, streak: false, hudOnly: false };
 const RED = '#ff3b4e', CYAN = '#2ff3ff';
 
 const MAP: Record<SimEventType, (impact: number) => Partial<Feedback>> = {
   jump: () => ({ sparks: 6 }),
   land: i => ({ ring: i, sparks: Math.round(20 * i), shake: 0.05 * i }),
-  fast: () => ({ pulse: true, streak: true }),
-  slow: () => ({ pulse: true, tint: RED }),
-  bounce: () => ({ ring: 0.6, pulse: true }),
-  reverse: () => ({ tint: CYAN }),
+  fast: () => ({ pulse: 0.75, streak: true }), // green lit up too hard at full strength
+  slow: () => ({ pulse: 1, tint: RED }),
+  bounce: () => ({ ring: 0.6, pulse: 1 }),
+  reverse: () => ({ tint: CYAN, tintStrength: 0.165, tintOnce: true }),
   throw: () => ({ flash: 0.5, shake: 0.15, sparks: 30 }),
-  warp: () => ({ flash: 0.4, streak: true, pulse: true, ring: 0.5 }),
+  warp: () => ({ flash: 0.4, streak: true, pulse: 1, ring: 0.5 }),
   warpEnd: () => ({}),
   fall: () => ({ shatter: true }),
   respawn: () => ({ ring: 0.8 }),
   contact: () => ({ sparks: 12, shake: 0.05 }),
   finish: () => ({ sparks: 80, flash: 0.3 }),
-  tick: () => ({ tint: RED }), // shown by the HUD
-  timeout: () => ({ tint: RED }), // shown by the HUD
-  nojump: () => ({}), // shown by the HUD
+  tick: () => ({ tint: RED, hudOnly: true }),
+  timeout: () => ({ tint: RED, hudOnly: true }),
+  nojump: () => ({ hudOnly: true }),
   stranded: () => ({ tint: RED }),
   checkpoint: () => ({ ring: 0.6, flash: 0.15 }),
 };
