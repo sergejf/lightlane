@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 9edfed514925 and the test command is green",
-    "instruction": "Group values that belong together into one named type. This concerns startApp (src/shell.ts:39). startApp holds 54 parameters, locals and closure `let`s (state, game, race, dare, copiedFor, voting, totals, rounds, matchLevel, opponent, newRecord, hintsShown, acc, last, lastContact, jumpLocked, credits, ...) that every inner function can read and write for the page's lifetime.",
+    "instruction": "Group values that belong together into one named type. This concerns startApp (src/shell.ts:39). startApp holds 54 parameters, locals and closure variables. The mutable ones (state, game, race, dare, copiedFor, voting, totals, rounds, matchLevel, opponent, newRecord, hintsShown, acc, last, lastContact, jumpLocked, credits, ...) can be read and written by every inner function for as long as the page lives.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -13,18 +13,20 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "const match = createMatch(level); match.roundEnded(game); match.score()",
+  "caller_before": "let totals, rounds, matchLevel, opponent; // written in dispatch and trackEnded, read in viewFor and hudLabel",
   "carried": 0,
-  "evidence": "startApp holds 54 parameters, locals and closure `let`s (state, game, race, dare, copiedFor, voting, totals, rounds, matchLevel, opponent, newRecord, hintsShown, acc, last, lastContact, jumpLocked, credits, ...) that every inner function can read and write for the page's lifetime.",
+  "due": false,
+  "evidence": "startApp holds 54 parameters, locals and closure variables. The mutable ones (state, game, race, dare, copiedFor, voting, totals, rounds, matchLevel, opponent, newRecord, hintsShown, acc, last, lastContact, jumpLocked, credits, ...) can be read and written by every inner function for as long as the page lives.",
   "facts": {
     "variables": 54
   },
   "fingerprint": "9edfed514925",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
-  "headline": "{names} juggles more things at once than a reader can track",
-  "last_seen": "2026-12-21T16:10:46Z",
+  "headline": "`startApp` juggles more things at once than a reader can track",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": true,
   "remedy": "Group values that belong together into one named type.",
@@ -39,7 +41,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Count the variables",
-  "what": "startApp",
+  "what": "the shared state of startApp",
   "where": [
     [
       "src/shell.ts",
@@ -47,5 +49,5 @@
       541
     ]
   ],
-  "who_pays": "Anyone changing one inner function has to check which of these shared variables it and its siblings read and write; the match bookkeeping alone (totals, rounds, matchLevel, opponent) is spread over dispatch, trackEnded and viewFor."
+  "who_pays": "Whoever adds state for a new mode or changes when a run resets has to search all 503 lines to learn who else writes it; `hintsShown = 0`, for one, is reset both in `dispatch` and in the R branch of `frame`."
 }

@@ -1,0 +1,71 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 1a355f483182 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns RIVALS, DEFAULTS, TRACK_COUNT, loadSave, LEVELS, createMatchScreen.setRival (src/save.ts:1, src/rivals.ts:1, src/sim/driver.ts:1, src/ui/matchScreen.ts:1). save.ts writes down for itself that there are five rivals (five pairs in DEFAULTS.vs, `<= 5`, `r.vs.length === 5`) and twelve tracks (`TRACK_COUNT = 12`), while the lists are RIVALS in rivals.ts, LEVELS in sim/driver.ts and TRACKS in tracks/index.ts. The match screen has the five once more, in `(n + 4) % 5 + 1`. Nothing links them.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "DEFAULTS.vs = RIVALS.map(() => [0, 0]); loadSave keeps the stored pairs and fills in the missing ones",
+  "caller_before": "r.vs.length === 5 && ...",
+  "carried": 0,
+  "due": false,
+  "evidence": "save.ts writes down for itself that there are five rivals (five pairs in DEFAULTS.vs, `<= 5`, `r.vs.length === 5`) and twelve tracks (`TRACK_COUNT = 12`), while the lists are RIVALS in rivals.ts, LEVELS in sim/driver.ts and TRACKS in tracks/index.ts. The match screen has the five once more, in `(n + 4) % 5 + 1`. Nothing links them.",
+  "facts": {},
+  "fingerprint": "1a355f483182",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know how many rivals and tracks there are, and nothing says so: `DEFAULTS`, `LEVELS`, `RIVALS`, `TRACK_COUNT` and 2 more",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/rivals.ts::RIVALS",
+    "src/save.ts::DEFAULTS",
+    "src/save.ts::TRACK_COUNT",
+    "src/save.ts::loadSave",
+    "src/sim/driver.ts::LEVELS",
+    "src/ui/matchScreen.ts::createMatchScreen.setRival"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "how many rivals and tracks there are",
+  "where": [
+    [
+      "src/save.ts",
+      1,
+      1
+    ],
+    [
+      "src/rivals.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/driver.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/matchScreen.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a sixth rival to RIVALS and LEVELS gets a build that compiles, but the match screen never offers the new rival, `save.vs[matchLevel - 1][w]++` in shell.ts throws at the end of a match reached through the `Next rival` button, and raising the 5 in `loadSave` without a conversion throws away every stored record."
+}

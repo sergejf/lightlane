@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 2fc7c7fa94e9 and the test command is green",
+    "instruction": "Where it cannot be made obvious, add the one comment that tells the reader what they cannot see. This concerns createApi.replaceKey, createApi.wish (src/online/api.ts:1). The comment that explains wish ('I'd play this': counted once) stands above replaceKey's own comment, so replaceKey carries two descriptions and wish, on the line after it, has none.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "The comment that explains wish ('I'd play this': counted once) stands above replaceKey's own comment, so replaceKey carries two descriptions and wish, on the line after it, has none.",
+  "facts": {},
+  "fingerprint": "2fc7c7fa94e9",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "A quick reading is not enough to understand `createApi.replaceKey` and `createApi.wish`",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Where it cannot be made obvious, add the one comment that tells the reader what they cannot see.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/online/api.ts::createApi.replaceKey",
+    "src/online/api.ts::createApi.wish"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "the comments on replaceKey and wish",
+  "where": [
+    [
+      "src/online/api.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever reads or hovers over replaceKey is told it registers interest in matches against a friend, and whoever calls wish is told nothing."
+}

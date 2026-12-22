@@ -1,0 +1,64 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 5c9a890dfa33 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns SCHEMA, TABLES, exportData, testApp (src/server/snapshot.ts:1, src/server/db.ts:1, src/server/testkit.ts:1). SCHEMA creates the tables, TABLES and the sql map in snapshot.ts list the ones to back up, and testApp lists the ones to empty. Nothing connects the lists: `daily` is left out of the export, while the comment calls a full export 'everything'.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "SCHEMA creates the tables, TABLES and the sql map in snapshot.ts list the ones to back up, and testApp lists the ones to empty. Nothing connects the lists: `daily` is left out of the export, while the comment calls a full export 'everything'.",
+  "facts": {},
+  "fingerprint": "5c9a890dfa33",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know Which tables the database has, and nothing says so: `SCHEMA`, `TABLES`, `exportData` and `testApp`",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/server/db.ts::SCHEMA",
+    "src/server/snapshot.ts::TABLES",
+    "src/server/snapshot.ts::exportData",
+    "src/server/testkit.ts::testApp"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "Which tables the database has",
+  "where": [
+    [
+      "src/server/snapshot.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/db.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/testkit.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a table to SCHEMA and does not know about snapshot.ts gets backups that silently lack it, and learns so when a backup is loaded; neither a type nor a test compares the lists."
+}

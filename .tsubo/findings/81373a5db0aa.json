@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 81373a5db0aa and the test command is green",
-    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns startApp.dispatch (src/shell.ts:172). dispatch nests conditions on state.screen, prev.screen, state.mode and state.round (`state.screen === 'playing' && prev.screen !== 'paused'`, then mode, then `state.round === 0`) and then opens and closes four screens and the vote box by further screen tests.",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns startApp.dispatch (src/shell.ts:172). dispatch nests conditions on state.screen, prev.screen, state.mode and state.round (`state.screen === 'playing' && prev.screen !== 'paused'`, then mode, then `state.round === 0`), and then opens and closes four screens and the vote box by further screen tests.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -13,18 +13,20 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "dispatch(a) // calls startRun(prev), recordMatch(), showScreen(state.screen)",
+  "caller_before": "dispatch(a) // decides and does everything inline",
   "carried": 0,
-  "evidence": "dispatch nests conditions on state.screen, prev.screen, state.mode and state.round (`state.screen === 'playing' && prev.screen !== 'paused'`, then mode, then `state.round === 0`) and then opens and closes four screens and the vote box by further screen tests.",
+  "due": false,
+  "evidence": "dispatch nests conditions on state.screen, prev.screen, state.mode and state.round (`state.screen === 'playing' && prev.screen !== 'paused'`, then mode, then `state.round === 0`), and then opens and closes four screens and the vote box by further screen tests.",
   "facts": {
     "complexity": 34
   },
   "fingerprint": "81373a5db0aa",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
-  "headline": "{names} has more paths through it than fit in your head",
-  "last_seen": "2026-12-21T16:10:46Z",
+  "headline": "`startApp.dispatch` has more paths through it than fit in your head",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": false,
   "remedy": "Extract the cohesive parts into well-named functions that can each be understood alone.",
@@ -39,7 +41,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Cyclomatic complexity above seven",
-  "what": "dispatch",
+  "what": "the conditions in dispatch",
   "where": [
     [
       "src/shell.ts",
@@ -47,5 +49,5 @@
       210
     ]
   ],
-  "who_pays": "A change to what happens when a run starts or a screen opens has to be checked against every combination of the earlier conditions, and the run-start block cannot be read or tested apart from the screen toggles."
+  "who_pays": "Whoever adds a mode or a screen has to work out which of the later screen tests also fire for the new pair of screens, for example whether the backdrop is swapped or a match result is counted twice."
 }

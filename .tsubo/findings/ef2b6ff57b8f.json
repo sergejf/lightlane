@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding ef2b6ff57b8f and the test command is green",
+    "instruction": "Group values that belong together into one named type. This concerns build (src/gen/generate.ts:27). The main loop of build carries last, greenEnd, green, gaps, zones, forks, out, pieces and hints from one turn to the next, next to the fixed total, limit, tail, gapBudget, cyanBudget, forksWanted, r, has and ctx.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "The main loop of build carries last, greenEnd, green, gaps, zones, forks, out, pieces and hints from one turn to the next, next to the fixed total, limit, tail, gapBudget, cyanBudget, forksWanted, r, has and ctx.",
+  "facts": {
+    "variables": 35
+  },
+  "fingerprint": "ef2b6ff57b8f",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`build` juggles more things at once than a reader can track",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Group values that belong together into one named type.",
+  "rule": "ctfiyh/count-the-variables",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.2.1 and §7.2.7",
+  "status": "open",
+  "symbols": [
+    "src/gen/generate.ts::build"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Count the variables",
+  "what": "the state of build's placing loop",
+  "where": [
+    [
+      "src/gen/generate.ts",
+      27,
+      89
+    ]
+  ],
+  "who_pays": "Whoever adds a piece with a budget of its own adds one more total, one more counter, one more filter line and one more update at the end, and has to see how all of them interact with the others in the loop."
+}

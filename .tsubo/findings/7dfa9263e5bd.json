@@ -1,0 +1,57 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 7dfa9263e5bd and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns provenSeconds, allowanceFactor (src/tracks/proof.ts:1, src/tracks/judge.ts:1). proof.ts opens with 'Test support ... Not used by the game', but judge.ts imports allowanceFactor from it to set the clock of uploaded tracks, and server/results.ts reaches it through provenSeconds.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "import { allowanceFactor } from './clock'",
+  "caller_before": "import { allowanceFactor } from './proof'",
+  "carried": 0,
+  "due": false,
+  "evidence": "proof.ts opens with 'Test support ... Not used by the game', but judge.ts imports allowanceFactor from it to set the clock of uploaded tracks, and server/results.ts reaches it through provenSeconds.",
+  "facts": {},
+  "fingerprint": "7dfa9263e5bd",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "A quick reading is not enough to understand `allowanceFactor` and `provenSeconds`",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/tracks/judge.ts::provenSeconds",
+    "src/tracks/proof.ts::allowanceFactor"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "a game rule in a file marked as test support",
+  "where": [
+    [
+      "src/tracks/proof.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/judge.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adjusts allowanceFactor to make the slow tests pass, trusting the header, changes the time limit of every track that players upload from then on."
+}

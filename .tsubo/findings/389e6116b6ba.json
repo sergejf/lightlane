@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 389e6116b6ba and the test command is green",
+    "instruction": "Rename it to say what it is, precisely enough to form a picture. This concerns challengeText (src/online/challenge.ts:1). In challengeText players and finished leave the sender out; in bragLine just below, and in the server's Posted that shell.ts passes on, players includes the player. copyChallenge in shell.ts therefore subtracts 1 and done by hand, while mineScreen.ts passes a track's figures as they are because those already leave the maker out.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "challengeText({ ..., otherFinishers: r.posted.finishers - done, otherPlayers: r.posted.players - 1 })",
+  "caller_before": "challengeText({ ..., finished: r.posted.finishers - done, players: r.posted.players - 1 })",
+  "carried": 0,
+  "due": false,
+  "evidence": "In challengeText players and finished leave the sender out; in bragLine just below, and in the server's Posted that shell.ts passes on, players includes the player. copyChallenge in shell.ts therefore subtracts 1 and done by hand, while mineScreen.ts passes a track's figures as they are because those already leave the maker out.",
+  "facts": {},
+  "fingerprint": "389e6116b6ba",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "The name does not say what it stands for: `challengeText`",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Rename it to say what it is, precisely enough to form a picture.",
+  "rule": "aposd/vague-name",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §14.3",
+  "status": "open",
+  "symbols": [
+    "src/online/challenge.ts::challengeText"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Vague name",
+  "what": "players and finished in challengeText",
+  "where": [
+    [
+      "src/online/challenge.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever builds a challenge from another answer of the API and passes players straight through compiles cleanly and sends a message that counts the sender among the others."
+}

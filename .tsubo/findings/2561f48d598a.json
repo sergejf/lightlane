@@ -1,0 +1,66 @@
+{
+  "about": [
+    "FFFFF",
+    "SSSSS"
+  ],
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 2561f48d598a and the test command is green",
+    "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns src/gen/check.ts, src/server/mine.ts (src/gen/check.ts:1, src/server/mine.ts:1). check.ts::body finds the road by trimming 'SSSSS' rows from the front and 'FFFFF' rows from the back; mine.ts builds BUILT by filtering those same two literals out of every built-in track. Neither uses a shared 'road without its zones' function, and judge.ts::uploadDef writes the same literals a third time when it adds the zones.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "blocks-this-change"
+  },
+  "caller_after": "roadOf(b.def.rows)",
+  "caller_before": "b.def.rows.filter(r => r !== 'SSSSS' && r !== 'FFFFF')",
+  "carried": 0,
+  "due": false,
+  "evidence": "check.ts::body finds the road by trimming 'SSSSS' rows from the front and 'FFFFF' rows from the back; mine.ts builds BUILT by filtering those same two literals out of every built-in track. Neither uses a shared 'road without its zones' function, and judge.ts::uploadDef writes the same literals a third time when it adds the zones.",
+  "facts": {
+    "shared": [
+      "FFFFF",
+      "SSSSS"
+    ]
+  },
+  "fingerprint": "2561f48d598a",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`src/gen/check.ts` and `src/server/mine.ts` both know how the start and finish zones are written in a track's rows",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
+  "rule": "aposd/information-leakage",
+  "seen_in_change": null,
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/gen/check.ts",
+    "src/server/mine.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "fact",
+  "title": "Information leakage",
+  "what": "how the start and finish zones are written in a track's rows",
+  "where": [
+    [
+      "src/gen/check.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes how a zone is written must find BUILT in the server too: if it is missed, the filter strips nothing, no upload matches a built-in track any more and copies of them are accepted, with no error."
+}

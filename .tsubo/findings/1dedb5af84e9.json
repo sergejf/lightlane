@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 1dedb5af84e9 and the test command is green",
+    "instruction": "Fold it into the module it serves. This concerns TRACKS, difficultyNow (src/tracks/index.ts:1). index.ts holds two lines: TRACKS is generated under another name, and difficultyNow(g) is difficultyOf(g.trackIndex). It is not the folder's entry point either: BUILTINS, the judge and the rest are imported from their own files.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "import { difficultyOf, TRACKS } from './tracks/generated'",
+  "caller_before": "import { difficultyNow, TRACKS } from './tracks/index'",
+  "carried": 0,
+  "due": false,
+  "evidence": "index.ts holds two lines: TRACKS is generated under another name, and difficultyNow(g) is difficultyOf(g.trackIndex). It is not the folder's entry point either: BUILTINS, the judge and the rest are imported from their own files.",
+  "facts": {},
+  "fingerprint": "1dedb5af84e9",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Almost nothing is hidden by `TRACKS` and `difficultyNow`",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Fold it into the module it serves.",
+  "rule": "aposd/shallow-module",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §4.5",
+  "status": "open",
+  "symbols": [
+    "src/tracks/index.ts::TRACKS",
+    "src/tracks/index.ts::difficultyNow"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Shallow module",
+  "what": "tracks/index.ts",
+  "where": [
+    [
+      "src/tracks/index.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A reader who follows TRACKS from shell.ts or main.ts opens index.ts only to be sent on to generated.ts, and has to find out that TRACKS, generated and the first twelve of BUILTINS are the same tracks."
+}

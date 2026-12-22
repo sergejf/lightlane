@@ -1,0 +1,57 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 6e6b9a7d43c5 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns FILE_BYTES, LIMITS (src/server/limits.ts:1, src/online/trackFile.ts:1). LIMITS.fileBytes is 64,000 and nothing reads it. The limit that is applied is FILE_BYTES in online/trackFile.ts, a separate 64,000 that the server uses through parseTrackFile.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "LIMITS.fileBytes is 64,000 and nothing reads it. The limit that is applied is FILE_BYTES in online/trackFile.ts, a separate 64,000 that the server uses through parseTrackFile.",
+  "facts": {},
+  "fingerprint": "6e6b9a7d43c5",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know The largest track file, and nothing says so: `FILE_BYTES` and `LIMITS`",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/online/trackFile.ts::FILE_BYTES",
+    "src/server/limits.ts::LIMITS"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "The largest track file",
+  "where": [
+    [
+      "src/server/limits.ts",
+      1,
+      1
+    ],
+    [
+      "src/online/trackFile.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever raises the limit where all the server's other limits are changes nothing, and finds out only when a larger file is still turned down."
+}

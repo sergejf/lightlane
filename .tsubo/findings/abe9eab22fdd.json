@@ -16,6 +16,7 @@
   "caller_after": "track('race_end', { ... }) // event typed as UsageEvent = 'screen' | 'race_end' | 'sound_on' | '$pageview'",
   "caller_before": "track('race_end', { ... })",
   "carried": 0,
+  "due": false,
   "evidence": "track is typed `(event: string, props?: Record<string, string | number | boolean>) => void`; with the name hidden nothing says it sends usage analytics, and the event names ('screen', 'race_end', 'sound_on', '$pageview') are free strings.",
   "facts": {
     "return_typed": false,
@@ -27,8 +28,9 @@
   "fingerprint": "abe9eab22fdd",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
-  "headline": "The signature of {names} says nothing once the name is covered",
-  "last_seen": "2026-12-21T16:10:46Z",
+  "headline": "The signature of `track` says nothing once the name is covered",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": true,
   "remedy": "Give parameters and the return value precise types (a domain type, not a string, dict or any).",
@@ -41,7 +43,7 @@
     "src/online/analytics.ts::track"
   ],
   "symptom": "cognitive-load",
-  "tier": "fact",
+  "tier": "judgment",
   "title": "X out names",
   "what": "the analytics track function",
   "where": [

@@ -1,0 +1,89 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding b88a29decac7 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns SIZE, Level, nextLevel, mineRoutes, needPlayer, playerRoutes, resultRoutes, statsRoutes, voteRoutes (src/server/db.ts:1, src/server/app.ts:1, src/server/mine.ts:1, src/server/players.ts:1). The size level is a bare number 0 to 3, and ten places in five files compare it with 1, 2 or 3 to decide whether their write is still allowed. The only explanation is the comment on nextLevel, and it is incomplete: it says level 1 means no new players, but mine.ts also refuses uploads and publishes at level 1.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "await d.room('track', 'ST1'); // one table says from which level each kind of write stops",
+  "caller_before": "if (await d.size() >= 1) throw new Refuse(503, 'full', 'ST1');",
+  "carried": 0,
+  "due": false,
+  "evidence": "The size level is a bare number 0 to 3, and ten places in five files compare it with 1, 2 or 3 to decide whether their write is still allowed. The only explanation is the comment on nextLevel, and it is incomplete: it says level 1 means no new players, but mine.ts also refuses uploads and publishes at level 1.",
+  "facts": {},
+  "fingerprint": "b88a29decac7",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know Which storage level stops which kind of write, and nothing says so: `Level`, `SIZE`, `mineRoutes`, `needPlayer` and 5 more",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/server/app.ts::SIZE",
+    "src/server/db.ts::Level",
+    "src/server/db.ts::nextLevel",
+    "src/server/mine.ts::mineRoutes",
+    "src/server/players.ts::needPlayer",
+    "src/server/players.ts::playerRoutes",
+    "src/server/results.ts::resultRoutes",
+    "src/server/stats.ts::statsRoutes",
+    "src/server/votes.ts::voteRoutes"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "Which storage level stops which kind of write",
+  "where": [
+    [
+      "src/server/db.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/app.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/players.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/results.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/stats.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/votes.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a level or moves one kind of write to another level must find and reinterpret every `await d.size() >= n`, and whoever adds a route has to guess the right number from its neighbours."
+}

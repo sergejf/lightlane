@@ -1,0 +1,57 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 35c96297ccc9 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns startApp, PASSED (src/smallScreen.ts:1, src/shell.ts:1). smallScreen.ts keeps `PASSED = 'lightlane.small'` private, and shell.ts reads the same entry with its own literal, `sessionStorage.getItem('lightlane.small') === '1'`, for the page-view count. The copy also lacks the try/catch that smallScreen.ts needs for browsers that block storage.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "guardSmallScreen(window, document.body, small => startApp(canvas, ui, params, small))",
+  "caller_before": "track('$pageview', { ..., small: sessionStorage.getItem('lightlane.small') === '1' })",
+  "carried": 0,
+  "due": false,
+  "evidence": "smallScreen.ts keeps `PASSED = 'lightlane.small'` private, and shell.ts reads the same entry with its own literal, `sessionStorage.getItem('lightlane.small') === '1'`, for the page-view count. The copy also lacks the try/catch that smallScreen.ts needs for browsers that block storage.",
+  "facts": {},
+  "fingerprint": "35c96297ccc9",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the key and value of the small-screen pass, and nothing says so: `PASSED` and `startApp`",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp",
+    "src/smallScreen.ts::PASSED"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the key and value of the small-screen pass",
+  "where": [
+    [
+      "src/smallScreen.ts",
+      1,
+      1
+    ],
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever renames the key or stores something other than '1' breaks the `small` figure in the usage counts without any error, and the handling of blocked storage has to be repeated wherever the entry is read."
+}

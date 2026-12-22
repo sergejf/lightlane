@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding d06171a86045 and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp (src/shell.ts:39). startApp is 503 lines: setup, the race and match helpers, dispatch, finishRace, trackEnded, settings, viewFor, frame and the start-up switches all live inside one closure sharing its variables.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp (src/shell.ts:39). startApp is 503 lines: setup, the race and match helpers, dispatch, finishRace, trackEnded, settings, viewFor, frame and the start-up switches all live inside one closure and share its variables.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -13,10 +13,11 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "startApp(canvas, ui, params) // wires createMatch(), createRaceSession(api, ...) and views.ts together",
+  "caller_before": "startApp(canvas, ui, params) // everything inside",
   "carried": 0,
-  "evidence": "startApp is 503 lines: setup, the race and match helpers, dispatch, finishRace, trackEnded, settings, viewFor, frame and the start-up switches all live inside one closure sharing its variables.",
+  "due": false,
+  "evidence": "startApp is 503 lines: setup, the race and match helpers, dispatch, finishRace, trackEnded, settings, viewFor, frame and the start-up switches all live inside one closure and share its variables.",
   "facts": {
     "lines": 503,
     "widest_line": 280
@@ -24,8 +25,9 @@
   "fingerprint": "d06171a86045",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
-  "headline": "{names} does not fit on one screen",
-  "last_seen": "2026-12-21T16:10:46Z",
+  "headline": "`startApp` does not fit on one screen",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": true,
   "remedy": "Extract the parts that have a clear description of their own.",
@@ -40,7 +42,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "The 80/24 rule",
-  "what": "startApp",
+  "what": "startApp as one function",
   "where": [
     [
       "src/shell.ts",
@@ -48,5 +50,5 @@
       541
     ]
   ],
-  "who_pays": "Every change to the shell means scrolling a 500-line function and tracking closure state defined hundreds of lines away (times, lastFrame and fps are declared after frame, which uses them)."
+  "who_pays": "Whoever changes one part, such as how a match is scored or how a race is posted, has to scroll the whole file to see which other inner functions touch the same variables, and none of it can be imported by a test."
 }

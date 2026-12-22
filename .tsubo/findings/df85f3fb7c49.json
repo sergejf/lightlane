@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding df85f3fb7c49 and the test command is green",
+    "instruction": "Change the interface so that the wrong call cannot be written: named or required arguments, distinct types, one call instead of a sequence. This concerns seedResult (src/server/testkit.ts:1). seedResult takes player, track, rows, ticks and minute as neighbouring plain numbers and then a flag, so hiding a result means passing a minute first: `seedResult(t.db, seen, track, 100, 950, 0, true)`. seedTrack in the same file already takes its rare settings as a named object.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "seedResult(t.db, { player: seen, track, rows: 100, ticks: 950, hidden: true })",
+  "caller_before": "seedResult(t.db, seen, track, 100, 950, 0, true)",
+  "carried": 0,
+  "due": false,
+  "evidence": "seedResult takes player, track, rows, ticks and minute as neighbouring plain numbers and then a flag, so hiding a result means passing a minute first: `seedResult(t.db, seen, track, 100, 950, 0, true)`. seedTrack in the same file already takes its rare settings as a named object.",
+  "facts": {},
+  "fingerprint": "df85f3fb7c49",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Easy to call wrongly without noticing: `seedResult`",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Change the interface so that the wrong call cannot be written: named or required arguments, distinct types, one call instead of a sequence.",
+  "rule": "ctfiyh/poka-yoke",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §8.1.1 and §8.1.2",
+  "status": "open",
+  "symbols": [
+    "src/server/testkit.ts::seedResult"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Affordance and poka-yoke",
+  "what": "Five numbers in a row",
+  "where": [
+    [
+      "src/server/testkit.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever writes a test and swaps rows and ticks gets a valid row with a wrong result and a test that fails, or passes, for the wrong reason; every reader has to count positions to know what 0, true means."
+}

@@ -1,0 +1,58 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding ecf25d19e127 and the test command is green",
+    "instruction": "Move the special case up into the code that owns that use case. This concerns build (src/gen/generate.ts:27). build is the generator for every track, yet it holds the control hints of one: three branches on o.hints with a piece name (green or fork, fork, gap) and their texts, found again by startsWith('This green') and startsWith('Space'). Only generated.ts sets hints, for i === 0, and generateTrack rejects attempts with fewer than five hints for the same track.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "blocks-this-change"
+  },
+  "caller_after": "generateTrack({ ... }), with generated.ts adding First Light's hints from the placed pieces",
+  "caller_before": "generateTrack({ ..., hints: i === 0 })",
+  "carried": 0,
+  "due": false,
+  "evidence": "build is the generator for every track, yet it holds the control hints of one: three branches on o.hints with a piece name (green or fork, fork, gap) and their texts, found again by startsWith('This green') and startsWith('Space'). Only generated.ts sets hints, for i === 0, and generateTrack rejects attempts with fewer than five hints for the same track.",
+  "facts": {
+    "compares_against": [
+      "fork",
+      "gap",
+      "green",
+      "mirror"
+    ]
+  },
+  "fingerprint": "ecf25d19e127",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`build` has a special case built in for the tutorial hints of the first track",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Move the special case up into the code that owns that use case.",
+  "rule": "aposd/special-general-mixture",
+  "seen_in_change": null,
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §9.4",
+  "status": "open",
+  "symbols": [
+    "src/gen/generate.ts::build"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Special-general mixture",
+  "what": "the tutorial hints of the first track",
+  "where": [
+    [
+      "src/gen/generate.ts",
+      27,
+      89
+    ]
+  ],
+  "who_pays": "Whoever rewords or adds a first-track hint edits the piece-placing loop shared by all thirteen built-in tracks, and has to keep the startsWith checks and the count of five in step with the texts."
+}

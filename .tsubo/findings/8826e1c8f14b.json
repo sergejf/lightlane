@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 8826e1c8f14b and the test command is green",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns keyBox.draw (src/ui/keyBox.ts:36). keyBox.draw holds the become, replace and main views as three branches, mixes in `shown`, `copied`, `fresh`, `busy`, `note` and `said` as inline conditions, and ends with a focus line that asks again which view it is and whether it is `fresh`.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "keyBox.draw holds the become, replace and main views as three branches, mixes in `shown`, `copied`, `fresh`, `busy`, `note` and `said` as inline conditions, and ends with a focus line that asks again which view it is and whether it is `fresh`.",
+  "facts": {
+    "complexity": 23
+  },
+  "fingerprint": "8826e1c8f14b",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`keyBox.draw` has more paths through it than fit in your head",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": false,
+  "remedy": "Extract the cohesive parts into well-named functions that can each be understood alone.",
+  "rule": "ctfiyh/cyclomatic-complexity",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.2",
+  "status": "open",
+  "symbols": [
+    "src/ui/keyBox.ts::keyBox.draw"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Cyclomatic complexity above seven",
+  "what": "three different boxes drawn by one function",
+  "where": [
+    [
+      "src/ui/keyBox.ts",
+      36,
+      73
+    ]
+  ],
+  "who_pays": "Whoever adds a way to hand over a key, such as a QR code, or changes the wording for a fresh browser has to follow six flags through the main branch and then fix the selector in the last line, which finds the button to focus by view and class name."
+}

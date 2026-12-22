@@ -1,0 +1,63 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 05074297b02c and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns parseParams, startApp.copyChallenge, createMineScreen.copy (src/ui/mineScreen.ts:1, src/params.ts:1, src/shell.ts:1). mineScreen.copy and shell.ts::copyChallenge each build `?t=<track>&by=<player>` from location, pass it to challengeText and put it on the clipboard with the same fallback for browsers without one; params.ts::parseParams reads the two names back. challenge.ts owns the message but takes the finished address as a string.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "challengeText({ ..., link: { track: t.id, by: data.player } })",
+  "caller_before": "challengeText({ ..., url: `${location.origin}${location.pathname}?t=${t.id}&by=${data!.player}` })",
+  "carried": 0,
+  "due": false,
+  "evidence": "mineScreen.copy and shell.ts::copyChallenge each build `?t=<track>&by=<player>` from location, pass it to challengeText and put it on the clipboard with the same fallback for browsers without one; params.ts::parseParams reads the two names back. challenge.ts owns the message but takes the finished address as a string.",
+  "facts": {},
+  "fingerprint": "05074297b02c",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the form of a challenge link, and how it is copied, and nothing says so: `createMineScreen.copy`, `parseParams` and `startApp.copyChallenge`",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/params.ts::parseParams",
+    "src/shell.ts::startApp.copyChallenge",
+    "src/ui/mineScreen.ts::createMineScreen.copy"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the form of a challenge link, and how it is copied",
+  "where": [
+    [
+      "src/ui/mineScreen.ts",
+      1,
+      1
+    ],
+    [
+      "src/params.ts",
+      1,
+      1
+    ],
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes the link, for example to a readable /t/name address, has to edit two writers and a reader in three files; if one writer is missed, the challenges sent from that button open without the challenge."
+}

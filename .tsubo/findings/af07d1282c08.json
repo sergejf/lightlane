@@ -1,0 +1,86 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding af07d1282c08 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns FAILS, Fail, Mine, Posted, Stats, TrackRow, Code, Mine, resultRoutes, statsRoutes, listed (src/online/api.ts:1, src/server/app.ts:1, src/server/mine.ts:1, src/server/results.ts:1). api.ts declares by hand what the server's routes answer (Mine, TrackRow, Posted, Stats) and casts the JSON to it, while server/mine.ts declares its own Mine and the other routes build untyped bodies. The failure codes are listed three times: Fail, FAILS and the server's Code. Only the comment on Mine points to the other side. The copies already differ: 'big' and 'nokey' are in Code but not in FAILS.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "the same call, with Posted and the codes imported by both the route and the page from one file",
+  "caller_before": "object(`/api/tracks/${id}/results`, ...) as Promise<Posted>",
+  "carried": 0,
+  "due": false,
+  "evidence": "api.ts declares by hand what the server's routes answer (Mine, TrackRow, Posted, Stats) and casts the JSON to it, while server/mine.ts declares its own Mine and the other routes build untyped bodies. The failure codes are listed three times: Fail, FAILS and the server's Code. Only the comment on Mine points to the other side. The copies already differ: 'big' and 'nokey' are in Code but not in FAILS.",
+  "facts": {},
+  "fingerprint": "af07d1282c08",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the shapes and failure codes of the server's answers, and nothing says so: `Code`, `FAILS`, `Fail`, `Posted` and 7 more",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/online/api.ts::FAILS",
+    "src/online/api.ts::Fail",
+    "src/online/api.ts::Mine",
+    "src/online/api.ts::Posted",
+    "src/online/api.ts::Stats",
+    "src/online/api.ts::TrackRow",
+    "src/server/app.ts::Code",
+    "src/server/mine.ts::Mine",
+    "src/server/results.ts::resultRoutes",
+    "src/server/stats.ts::statsRoutes",
+    "src/server/tracks.ts::listed"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the shapes and failure codes of the server's answers",
+  "where": [
+    [
+      "src/online/api.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/app.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/results.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/stats.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/tracks.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever renames or adds a field in a route gets no compile error in the page, which then shows undefined; a new refusal code missing from FAILS reaches the player as 'down'."
+}
