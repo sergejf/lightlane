@@ -17,6 +17,7 @@ import { createBot, driverInput, LEVELS } from './sim/driver';
 import { createGame, ended, matchWinner, nextArcade, raceResult, roundWinner, stepGame } from './sim/game';
 import { createRecorder, encodeReplay, quantise } from './sim/replay';
 import { parseTrack } from './sim/track';
+import { playsSmall } from './smallScreen';
 import { TUNING } from './sim/tuning';
 import { DT, type Game, type SimEvent, type Track } from './sim/types';
 import { difficultyNow, TRACKS } from './tracks/index';
@@ -37,7 +38,7 @@ const storage = (): Storage | null => {
 
 /** The game proper: menus, modes, HUD and saving around the sim. */
 export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Params): void {
-  track('$pageview', { $current_url: location.pathname, challenge: params.by > 0, small: sessionStorage.getItem('lightlane.small') === '1' });
+  track('$pageview', { $current_url: location.pathname, challenge: params.by > 0, small: playsSmall(window) });
   const T = TUNING;
   const tracks = TRACKS.map(parseTrack);
   const input = createInput(window);
