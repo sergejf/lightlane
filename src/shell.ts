@@ -1,4 +1,4 @@
-import { effects, initialApp, raceHome, transition, type Action, type AppState, type Effect, type Screen } from './app';
+import { effects, initialApp, runHome, transition, type Action, type AppState, type Effect, type Screen } from './app';
 import { createAudio } from './audio/audio';
 import { createInput } from './input/input';
 import { advance } from './loop';
@@ -334,7 +334,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let credits = false; // the title screen is showing its credits
   function showCredits(on: boolean) { credits = on; audio.blip('confirm'); const view = viewFor(); if (view) screens.show(on ? view : { ...view, focus: 8 }); }
 
-  const homeLabel = () => (raceHome(state) === 'mine' ? 'Back to My tracks' : 'Back to the tracks');
+  const homeLabel = () => ({ title: 'Back to the title', online: 'Back to the tracks', mine: 'Back to My tracks' })[runHome(state)];
   function viewFor(): ScreenView | null {
     const { screen } = state;
     if (isPage(screen)) return null;
@@ -384,7 +384,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       };
       case 'paused': return {
         title: 'PAUSED',
-        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode !== 'race' ? 'Back to the title' : homeLabel(), onPress: () => dispatch({ type: 'quit' }) }],
+        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: homeLabel(), onPress: () => dispatch({ type: 'quit' }) }],
       };
       case 'trackDone': {
         if (game.mode === 'arcade') return {

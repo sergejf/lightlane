@@ -1,4 +1,4 @@
-import { effects, initialApp, transition, type AppState, type Effect } from './app';
+import { effects, initialApp, runHome, transition, type AppState, type Effect } from './app';
 
 const run = (s: AppState, ...actions: Parameters<typeof transition>[1][]) => actions.reduce(transition, s);
 const done = (last = false) => ({ type: 'phase', phase: 'finished', last } as const);
@@ -123,3 +123,8 @@ test.each<[string, AppState, Parameters<typeof transition>[1], Effect[]]>([
   ['my tracks keeps the backdrop it has', title, { type: 'mine' }, ['screenView']],
   ['nothing happened', title, go, []],
 ])('effects: %s', (_, prev, action, want) => { expect(effects(prev, transition(prev, action))).toEqual(want); });
+test('a run goes back to where it was started from: the title, the tracks or My tracks', () => {
+  const race = run(initialApp(), { type: 'race' }, { type: 'start', ghost: false }), testing = run(initialApp(), { type: 'mine' }, { type: 'start', ghost: false });
+  expect([run(initialApp(), { type: 'arcade' }), race, testing].map(runHome)).toEqual(['title', 'online', 'mine']);
+  for (const s of [run(initialApp(), { type: 'arcade' }), race, testing]) expect(run(s, { type: 'pause' }, { type: 'quit' }).screen).toBe(runHome(s));
+});
