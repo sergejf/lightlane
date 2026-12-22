@@ -9,13 +9,12 @@ import { createApi, type Posted, type Result, type TrackLoad } from './online/ap
 import { bragLine, challengeText, dareOutcome, type Dare } from './online/challenge';
 import { better, shown, testLine } from './online/format';
 import { countryFromLanguage } from './online/countries';
-import { createGhost, type Ghost } from './online/ghost';
 import { holdKey, loadKey, newKey, settleKey, storeKey } from './online/identity';
 import { RIVALS } from './rivals';
+import { plainRun, raceRun, type RaceRun, type Run } from './run';
 import { loadSave, storeSave, soundHint } from './save';
 import { createBot, driverInput, LEVELS } from './sim/driver';
-import { createGame, ended, matchWinner, nextArcade, raceResult, roundWinner, stepGame } from './sim/game';
-import { createRecorder, encodeReplay, quantise } from './sim/replay';
+import { createGame, ended, matchWinner, nextArcade, raceResult, roundWinner } from './sim/game';
 import { parseTrack } from './sim/track';
 import { playsSmall } from './smallScreen';
 import { TUNING } from './sim/tuning';
@@ -55,13 +54,12 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   // a key replacement whose answer was lost: learn which key the server knows, and start again as that player if it is the new one
   void settleKey(storage(), key, async held => (await whoIs(held)).player !== null).then(k => { if (k !== key) location.reload(); });
 
-  /** The online race in hand: its track, the inputs being recorded, and what the server said about the run. */
+  /** The online race in hand: its track, the attempt at it, and what the server said about the run. */
   interface Race {
     load: TrackLoad; track: Track; rows: number; // rows = the track's length
     best: Result | null; // this player's best on the track, as far as this browser knows
-    recorder: ReturnType<typeof createRecorder>;
-    falls: number[]; // the rows where the ball fell in this run, for the track's statistics
-    record: Uint8Array | null; ghost: Ghost | null; // the record's replay, when racing against it, and the ball it drives
+    record: Uint8Array | null; // the record's replay, when it was asked for
+    run: RaceRun | null; // the attempt being driven, or the last one
     mine: Result | null; posted: Posted | null; status: string; // after the run: its result, the server's answer, and the line that says how posting went
   }
   let race: Race | null = null;
@@ -106,11 +104,11 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const TUNE_LEVEL = [0.17, 0.5, 0.83]; // a difficulty in the middle of each band, which is how the music picks its tune
 
   let state: AppState = initialApp();
-  let game: Game = attract(); // what is on screen: the run in progress, or the backdrop behind a menu
+  let run: Run = attract(), game = run.game; // what is on screen: the run in progress, or the backdrop behind a menu. Only begin() changes them
   let shownTrack = game.track;
   let totals: [number, number] = [0, 0];
   let rounds: (0 | 1 | -1)[] = []; // match: who took each round so far
-  let matchLevel = 3, opponent = driverInput; // match: the computer's level for this match, and its driver for this round
+  let matchLevel = 3; // match: the computer's level for this match
   let newRecord = false;
   let hintsShown = 0;
   let acc = 0, last = performance.now(), lastContact = 0;
@@ -127,8 +125,11 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   motion.addEventListener('change', applySettings);
 
   /** Behind the menus: the first track, driven by the computer. */
-  function attract(): Game {
-    return createGame('practice', tracks[0], 0, 1);
+  function attract(): Run {
+    return plain(createGame('practice', tracks[0], 0, 1));
+  }
+  function plain(g: Game, rival?: typeof driverInput): Run {
+    return plainRun(g, difficultyNow(g), T, rival);
   }
 
   function applySettings() {
@@ -180,24 +181,26 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   } satisfies Partial<Record<Screen, Page>>;
   const isPage = (s: Screen): s is keyof typeof pages => s in pages;
 
-  function begin(next: Game) { game = next; hintsShown = 0; acc = 0; }
-  function beginArcade(next: Game) { begin(next); save.reached = Math.max(save.reached, next.trackIndex); persist(); }
+  function begin(next: Run) { run = next; game = run.game; hintsShown = 0; }
+  function beginArcade(next: Game) { begin(plain(next)); save.reached = Math.max(save.reached, next.trackIndex); persist(); }
   const act: Record<Effect, () => void> = {
     screenView: () => track('screen', { screen: state.screen, mode: state.mode }),
     newMatch() { totals = [0, 0]; rounds = []; matchLevel = save.opponent; },
     newRun() {
-      if (state.mode === 'race') { restartRace(); begin(game); return; }
+      acc = 0;
+      if (state.mode === 'race') { restartRace(); return; }
       if (state.mode === 'arcade') { beginArcade(createGame('arcade', tracks[0], 0, 1)); return; }
-      opponent = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
-      begin(createGame('match', trackAt(state.track), state.track, 2));
+      const rival = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
+      const g = createGame('match', trackAt(state.track), state.track, 2), players = fetched.get(state.track);
+      begin(players ? plainRun(g, TUNE_LEVEL[players.tune], T, rival) : plain(g, rival));
     },
-    nextTrack: () => beginArcade(nextArcade(game, tracks)!), // there is one: after the last track comes the win
+    nextTrack() { acc = 0; beginArcade(nextArcade(game, tracks)!); }, // there is one: after the last track comes the win
     matchOver() {
       const w = matchWinner(rounds, totals);
       if (w !== -1) { save.vs[matchLevel - 1][w]++; persist(); }
       if (w === 0) { celebrate(ui, 'record', reducedNow(), 'YOU WIN'); audio.blip('record'); }
     },
-    menuBackdrop() { game = attract(); },
+    menuBackdrop: () => begin(attract()),
   };
 
   function dispatch(a: Action) {
@@ -234,34 +237,33 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     let track: Track;
     try { track = parseTrack(load.def); } catch { throw new Error('down'); } // never trust a payload to be a track
     return () => {
-      race = { load, track, rows: track.finishZ - track.startZ, best, recorder: createRecorder(), falls: [], record, ghost: null, mine: null, posted: null, status: '' };
+      race = { load, track, rows: track.finishZ - track.startZ, best, record, run: null, mine: null, posted: null, status: '' };
       dispatch({ type: 'start', ghost });
-      if (ghost && !race.ghost) hud.hint('No ghost for this track yet');
+      if (ghost && !run.ghost) hud.hint('No ghost for this track yet');
     };
   }
 
   function restartRace() {
     if (!race) return;
-    race.recorder = createRecorder();
-    race.falls = [];
     race.mine = race.posted = null;
     race.status = '';
-    race.ghost = race.record && state.ghost ? createGhost(race.load.def, race.record, T) : null;
-    game = createGame('race', race.track, 0, 1);
+    race.run = raceRun({ def: race.load.def, track: race.track, level: TUNE_LEVEL[race.load.tune], record: state.ghost ? race.record : null }, T);
+    begin(race.run);
   }
 
   /** The race ended: post the run if it beats what this browser knows of the player's best. The server replays it and answers with its own result. */
   function finishRace() {
     const r = race;
-    if (!r) return;
+    if (!r?.run) return;
+    const { falls, ghost, replay } = r.run;
     const mine = r.mine = raceResult(game);
     // every race on a public track is told to the server for the track's statistics, posted as a result or not. Not a private test, not a tuning session
-    const told = { rows: Math.max(0, Math.min(r.rows, Math.floor(mine.rows))), finished: mine.finished, falls: r.falls };
+    const told = { rows: Math.max(0, Math.min(r.rows, Math.floor(mine.rows))), finished: mine.finished, falls: [...falls] };
     const tell = () => { if (postable(params, import.meta.env.DEV) && !r.load.private) api.report(r.load.id, told); };
-    if (postable(params, import.meta.env.DEV)) track('race_end', { track: r.load.id, finished: told.finished, falls: told.falls.length, private: !!r.load.private, ghost: !!r.ghost });
+    if (postable(params, import.meta.env.DEV)) track('race_end', { track: r.load.id, finished: told.finished, falls: told.falls.length, private: !!r.load.private, ghost: !!ghost });
     if (!postable(params, import.meta.env.DEV) || mine.rows < 1 || !better(mine, r.best)) { r.status = r.best ? `Your best: ${shown(r.best, r.rows)}` : ''; tell(); return; }
     r.status = 'Checking your run…';
-    api.submit(r.load.id, encodeReplay(r.recorder.spans())).then(posted => {
+    api.submit(r.load.id, replay()).then(posted => {
       r.posted = posted;
       if (posted.improved) r.best = { rows: posted.rows, ticks: posted.ticks };
       r.status = posted.rank ? (posted.improved ? `Rank ${posted.rank}` : `Your best stays at rank ${posted.rank}`) : '';
@@ -471,17 +473,13 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     }
 
     if (state.screen === 'playing') {
-      if (restart && game.mode === 'race') { restartRace(); hintsShown = 0; audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
-      let controls = params.autopilot ? driverInput(game, 0, T) : input.read();
+      if (restart && race?.run === run) { restartRace(); audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
+      const controls = params.autopilot ? driverInput(game, 0, T) : input.read();
       if (!controls.jump) jumpLocked = false;
       if (jumpLocked) controls.jump = false;
-      if (game.mode === 'race') controls = quantise(controls); // what is recorded must be exactly what is played
       stepped = true;
       for (let n = 0; n < r.steps && state.screen === 'playing'; n++) {
-        if (game.mode === 'race') race?.recorder.push(controls);
-        stepGame(game, game.balls.length > 1 ? [controls, opponent(game, 1, T)] : [controls], T);
-        if (game.mode === 'race') race?.ghost?.follow(game.ticks);
-        if (game.mode === 'race' && race && race.falls.length < 40 && game.events.some(e => e.type === 'fall' && e.ball === 0)) race.falls.push(Math.max(0, Math.min(race.rows, Math.floor(game.balls[0].z - race.track.startZ))));
+        run.step(controls);
         const events = calm(game.events);
         renderer.handle(events);
         audio.handle(events, game);
@@ -491,20 +489,20 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         while (hintsShown < hints.length && game.balls[0].z >= hints[hintsShown].row) hud.hint(hints[hintsShown++].text);
         if (ended(game.phase)) trackEnded();
       }
-      audio.frame(game, T, game.mode === 'race' ? TUNE_LEVEL[race?.load.tune ?? 0] : fetched.has(game.trackIndex) ? TUNE_LEVEL[fetched.get(game.trackIndex)!.tune] : difficultyNow(game));
+      audio.frame(game, T, run.level);
     } else if (state.screen !== 'paused' && game.mode === 'practice' && state.screen !== 'trackDone') {
       // backdrop: the computer drives the first track round and round
       stepped = true;
       for (let n = 0; n < r.steps; n++) {
-        stepGame(game, [driverInput(game, 0, T)], T);
+        run.step(driverInput(game, 0, T));
         renderer.handle(game.events.filter(e => e.type === 'land'));
-        if (ended(game.phase)) game = attract();
+        if (ended(game.phase)) begin(attract());
       }
     }
 
     if (game.track !== shownTrack) { shownTrack = game.track; renderer.setTrack(shownTrack); }
-    renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }], game.mode === 'race' ? race?.ghost?.ball : undefined);
-    hud.update(game, T, hudLabel(), game.mode === 'race' ? race?.ghost?.ball.z : undefined);
+    renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }], run.ghost);
+    hud.update(game, T, hudLabel(), run.ghost?.z);
     if (fps) {
       times.push(now - lastFrame);
       if (times.length > 600) times.shift();
@@ -538,7 +536,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     dispatch({ type: 'arcade' });
     if (params.track > 0) { // jump straight to a later track with a fresh clock
       state = { ...state, track: params.track };
-      game = createGame('arcade', tracks[params.track], params.track, 1);
+      begin(plain(createGame('arcade', tracks[params.track], params.track, 1)));
     }
   } else if (params.mode === 'match') {
     dispatch({ type: 'match' });
