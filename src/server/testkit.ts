@@ -1,6 +1,6 @@
 // Test helpers only: the app over an in-memory Postgres, with a clock the test moves.
 import { createBot, EXPERT } from '../sim/driver';
-import { createGame, stepGame } from '../sim/game';
+import { createGame, ended, stepGame } from '../sim/game';
 import { createRecorder, decodeReplay, encodeReplay, maxTicks, quantise, runReplay, type Span } from '../sim/replay';
 import { parseTrack } from '../sim/track';
 import { BUILTINS } from '../tracks/builtin';
@@ -62,7 +62,7 @@ const driven = new Map<number, Span[]>();
 export function drive(index: number, ticks = Infinity): Uint8Array {
   if (!driven.has(index)) {
     const g = createGame('race', parseTrack(BUILTINS[index].def), 0, 1), bot = createBot(EXPERT), rec = createRecorder();
-    while (g.phase === 'ready' || g.phase === 'running') { const i = quantise(bot(g, 0, TUNING)); rec.push(i); stepGame(g, [i], TUNING); }
+    while (!ended(g.phase)) { const i = quantise(bot(g, 0, TUNING)); rec.push(i); stepGame(g, [i], TUNING); }
     driven.set(index, rec.spans());
   }
   const out: Span[] = [];

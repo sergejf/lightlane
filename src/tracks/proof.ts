@@ -1,6 +1,6 @@
 // Test support: runs computer players over a track and reports how they fared. Not used by the game.
 import { createBot, EXPERT, type Skill } from '../sim/driver';
-import { createGame, raceResult, stepGame } from '../sim/game';
+import { createGame, ended, raceResult, stepGame } from '../sim/game';
 import { parseTrack } from '../sim/track';
 import { TUNING } from '../sim/tuning';
 import type { Mode, TrackDef } from '../sim/types';
@@ -12,7 +12,7 @@ export function runBots(def: TrackDef, mode: Mode, skills: Skill[]): Run[] {
   const g = createGame(mode, parseTrack(def), 0, skills.length);
   const bots = skills.map(createBot);
   const runs = skills.map(() => ({ finished: false, time: 0, falls: 0, jumps: 0, distance: 0 }));
-  for (let n = 0; n < 120 * 400 && (g.phase === 'ready' || g.phase === 'running'); n++) {
+  for (let n = 0; n < 120 * 400 && !ended(g.phase); n++) {
     stepGame(g, bots.map((bot, i) => bot(g, i, TUNING)), TUNING);
     for (const e of g.events) {
       if (e.type === 'fall') runs[e.ball].falls++;
@@ -36,6 +36,6 @@ export function hashRows(rows: string[]): string {
 /** The expert driver's race on a track: the result a flawless computer player gets. */
 export function expertRace(def: TrackDef): { rows: number; ticks: number; finished: boolean } {
   const g = createGame('race', parseTrack(def), 0, 1), bot = createBot(EXPERT);
-  while (g.phase === 'ready' || g.phase === 'running') stepGame(g, [bot(g, 0, TUNING)], TUNING);
+  while (!ended(g.phase)) stepGame(g, [bot(g, 0, TUNING)], TUNING);
   return raceResult(g);
 }

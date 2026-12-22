@@ -251,7 +251,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     if (!r) return;
     const mine = r.mine = raceResult(game);
     // every race on a public track is told to the server for the track's statistics, posted as a result or not. Not a private test, not a tuning session
-    const told = { rows: Math.max(0, Math.min(r.rows, Math.floor(mine.rows))), finished: game.phase === 'finished', falls: r.falls };
+    const told = { rows: Math.max(0, Math.min(r.rows, Math.floor(mine.rows))), finished: mine.finished, falls: r.falls };
     const tell = () => { if (postable(params, import.meta.env.DEV) && !r.load.private) api.report(r.load.id, told); };
     if (postable(params, import.meta.env.DEV)) track('race_end', { track: r.load.id, finished: told.finished, falls: told.falls.length, private: !!r.load.private, ghost: !!r.ghost });
     if (!postable(params, import.meta.env.DEV) || mine.rows < 1 || !better(mine, r.best)) { r.status = r.best ? `Your best: ${shown(r.best, r.rows)}` : ''; tell(); return; }
@@ -492,7 +492,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       for (let n = 0; n < r.steps; n++) {
         stepGame(game, [driverInput(game, 0, T)], T);
         renderer.handle(game.events.filter(e => e.type === 'land'));
-        if (game.phase !== 'ready' && game.phase !== 'running') game = attract();
+        if (ended(game.phase)) game = attract();
       }
     }
 
