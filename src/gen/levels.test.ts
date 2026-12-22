@@ -27,3 +27,6 @@ test('difficulty is clamped and NaN counts as 0', () => {
   expect(levelAt(-3)).toEqual(levelAt(0)); expect(levelAt(9)).toEqual(levelAt(1)); expect(levelAt(NaN)).toEqual(levelAt(0));
 });
 test('bands', () => { expect([0, 0.33, 0.34, 0.66, 0.67, 1].map(bandOf)).toEqual(['low', 'low', 'medium', 'medium', 'high', 'high']); });
+test('the share of green falls as a track gets harder', () => {
+  expect([0, 0.25, 0.5, 0.75, 1].map(d => levelAt(d).greenShare)).toEqual([0.3, 0.25, 0.2, 0.16, 0.12]);
+});
