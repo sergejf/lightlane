@@ -22,7 +22,7 @@ export interface AppState {
 
 export const initialApp = (): AppState => ({ screen: 'title', mode: 'arcade', track: 0, picks: [], round: 0, ghost: false, testing: false });
 
-/** The screen a run was started from, and returns to. */
+/** Where leaving a run leads: from a race to the list it was started from, from a match or the tutorial to the title. */
 export const runHome = (s: AppState): 'title' | 'online' | 'mine' => (s.mode !== 'race' ? 'title' : s.testing ? 'mine' : 'online');
 const goHome = (s: AppState): AppState => { const screen = runHome(s); return screen === 'title' ? initialApp() : { ...s, screen }; };
 

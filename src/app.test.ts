@@ -123,8 +123,9 @@ test.each<[string, AppState, Parameters<typeof transition>[1], Effect[]]>([
   ['my tracks keeps the backdrop it has', title, { type: 'mine' }, ['screenView']],
   ['nothing happened', title, go, []],
 ])('effects: %s', (_, prev, action, want) => { expect(effects(prev, transition(prev, action))).toEqual(want); });
-test('a run goes back to where it was started from: the title, the tracks or My tracks', () => {
+test('leaving a run leads to the title, or from a race to the list it was started from', () => {
+  const arcade = run(initialApp(), { type: 'arcade' }), match = run(initialApp(), { type: 'match' }, { type: 'picks', tracks: [0, 4, 8] });
   const race = run(initialApp(), { type: 'race' }, { type: 'start', ghost: false }), testing = run(initialApp(), { type: 'mine' }, { type: 'start', ghost: false });
-  expect([run(initialApp(), { type: 'arcade' }), race, testing].map(runHome)).toEqual(['title', 'online', 'mine']);
-  for (const s of [run(initialApp(), { type: 'arcade' }), race, testing]) expect(run(s, { type: 'pause' }, { type: 'quit' }).screen).toBe(runHome(s));
+  expect([arcade, match, race, testing].map(runHome)).toEqual(['title', 'title', 'online', 'mine']);
+  for (const s of [arcade, match, race, testing]) expect(run(s, { type: 'pause' }, { type: 'quit' }).screen).toBe(runHome(s));
 });
