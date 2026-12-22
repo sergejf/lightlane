@@ -1,4 +1,4 @@
-import { better, gap, shown, fileName, starsText } from './format';
+import { better, gap, shown, fileName, starsText, testLine } from './format';
 
 test('a finished result is shown as a time, an unfinished one as rows', () => {
   expect(shown({ rows: 494, ticks: 4944 }, 494)).toBe('41.20 s');
@@ -28,4 +28,8 @@ test('a file name made from a track name holds nothing a file system minds', () 
   expect(fileName('Neon: Run!')).toBe('Neon_ Run_.json');
   expect(fileName('Zoë 99')).toBe('Zoë 99.json');
   expect(fileName('../..')).toBe('_____.json');
+});
+test('after a test run: whether the track can be published now, and if not, what is missing', () => {
+  expect([testLine(25, 100, false), testLine(24, 100, false)]).toEqual(['Test run saved: the track can be published.', 'Test run saved. Reach a quarter of the track to publish it.']);
+  expect([testLine(100, 100, true), testLine(99, 100, true)]).toEqual(['Test run saved: the track can be published.', 'Test run saved. Finish the track to publish it: the test drivers could not.']);
 });

@@ -13,7 +13,7 @@ export interface Mine {
 export interface MyTracks { player: number; places: number; tracks: Mine[] }
 /** The answer to an upload: the track, or why the file was turned down (stage 0 file, 1 rows, 2 no way through, 3 test drivers). */
 export type Checked = { ok: true; track: Mine } | { ok: false; stage: 0 | 1 | 2 | 3; reasons: string[] };
-export interface TrackLoad { id: number; name: string; band: 0 | 1 | 2; tune: 0 | 1 | 2; def: TrackDef; private?: boolean }
+export interface TrackLoad { id: number; name: string; band: 0 | 1 | 2; tune: 0 | 1 | 2; def: TrackDef; private?: boolean; unproven?: boolean }
 export interface BoardRow extends Result { name: string | null; country: string | null; at: string }
 export interface Board { top: BoardRow[]; you: (BoardRow & { rank: number }) | null }
 export interface Posted extends Result { finished: boolean; improved: boolean; rank: number; record: boolean; top10: boolean; named: boolean; canVote: boolean; vote: Vote | null; player: number; players: number; finishers: number }

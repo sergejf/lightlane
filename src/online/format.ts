@@ -4,6 +4,11 @@ import type { Result } from './api';
 export const shown = (r: Result, trackRows: number): string =>
   r.rows >= trackRows ? `${(r.ticks / 120).toFixed(2)} s` : `${r.rows} ${r.rows === 1 ? 'row' : 'rows'}`;
 
+/** What a maker hears after a test run: a quarter of the track opens publishing, or all of it when the test drivers could not finish it (`unproven`). */
+export const testLine = (best: number, trackRows: number, unproven: boolean): string =>
+  (unproven ? best >= trackRows : best * 4 >= trackRows) ? 'Test run saved: the track can be published.'
+    : `Test run saved. ${unproven ? 'Finish the track to publish it: the test drivers could not.' : 'Reach a quarter of the track to publish it.'}`;
+
 /** How far a result is behind the best one: time at equal distance, rows otherwise. Empty for the best itself. */
 export const gap = (r: Result, best: Result): string =>
   r.rows < best.rows ? `−${best.rows - r.rows} rows` : r.ticks > best.ticks ? `+${((r.ticks - best.ticks) / 120).toFixed(2)} s` : '';

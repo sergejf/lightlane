@@ -7,7 +7,7 @@ import { postable, type Params } from './params';
 import { track } from './online/analytics';
 import { createApi, type Posted, type Result, type TrackLoad } from './online/api';
 import { bragLine, challengeText, dareOutcome, type Dare } from './online/challenge';
-import { better, shown } from './online/format';
+import { better, shown, testLine } from './online/format';
 import { countryFromLanguage } from './online/countries';
 import { createGhost, type Ghost } from './online/ghost';
 import { holdKey, loadKey, newKey, settleKey, storeKey } from './online/identity';
@@ -261,7 +261,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       if (posted.improved) r.best = { rows: posted.rows, ticks: posted.ticks };
       r.status = posted.rank ? (posted.improved ? `Rank ${posted.rank}` : `Your best stays at rank ${posted.rank}`) : '';
       if (r.load.private) { // a private test: nobody to beat, and what matters is whether it opens publishing
-        r.status = !posted.rank ? '' : (r.best?.rows ?? 0) * 4 >= r.rows ? 'Test run saved: the track can be published.' : 'Test run saved. Reach a quarter of the track to publish it.';
+        r.status = !posted.rank ? '' : testLine(r.best?.rows ?? 0, r.rows, !!r.load.unproven);
         return;
       }
       const kind = posted.record ? 'record' : posted.top10 ? 'top10' : posted.improved ? 'best' : null;

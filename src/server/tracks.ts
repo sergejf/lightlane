@@ -93,7 +93,7 @@ export const trackRoutes = (d: Deps): Route[] => [
   }],
   ['GET', new RegExp(`^/api/tracks/${ID}$`), async (req, [id]) => {
     const t = await needTrack(d.db, id, await viewerOf(d, req));
-    return { status: 200, headers: { 'Cache-Control': t.private ? 'no-store' : 'public, max-age=86400' }, body: { id: t.id, name: t.name, band: t.band, tune: t.tune, sim: SIM_VERSION, def: trackDef(t), ...(t.private ? { private: true } : {}) } };
+    return { status: 200, headers: { 'Cache-Control': t.private ? 'no-store' : 'public, max-age=86400' }, body: { id: t.id, name: t.name, band: t.band, tune: t.tune, sim: SIM_VERSION, def: trackDef(t), ...(t.private ? { private: true, ...(t.expert_ticks === 0 ? { unproven: true } : {}) } : {}) } };
   }],
   ['GET', new RegExp(`^/api/tracks/${ID}/board$`), async (req, [id]) => {
     const t = await needTrack(d.db, id, await viewerOf(d, req));
