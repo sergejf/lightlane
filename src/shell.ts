@@ -11,10 +11,11 @@ import { better, shown, testLine } from './online/format';
 import { countryFromLanguage } from './online/countries';
 import { holdKey, loadKey, newKey, settleKey, storeKey } from './online/identity';
 import { RIVALS } from './rivals';
+import { createTutorial } from './modes/tutorial';
 import { plainRun, raceRun, type RaceRun, type Run } from './run';
 import { loadSave, storeSave } from './save';
 import { createBot, driverInput, LEVELS } from './sim/driver';
-import { createGame, ended, matchWinner, nextArcade, raceResult, roundWinner } from './sim/game';
+import { createGame, ended, matchWinner, raceResult, roundWinner } from './sim/game';
 import { parseTrack } from './sim/track';
 import { playsSmall } from './smallScreen';
 import { TUNING } from './sim/tuning';
@@ -110,7 +111,6 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let totals: [number, number] = [0, 0];
   let rounds: (0 | 1 | -1)[] = []; // match: who took each round so far
   let matchLevel = 3; // match: the computer's level for this match
-  let newRecord = false;
   let hintsShown = 0;
   let acc = 0, last = performance.now(), lastContact = 0;
   let jumpLocked = false; // the press that closed a menu (pad A) must not also spend a jump
@@ -140,6 +140,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const rivalName = () => RIVALS[matchLevel - 1].name;
   const hudLabel = () => (game.mode === 'race' ? game.track.name
     : state.mode === 'match' && game.mode === 'match' ? `Round ${state.round + 1} of 3 · You ${wins(0)} – ${wins(1)} ${rivalName()}` : trackLabel(game.trackIndex));
+  const tutorial = createTutorial({ tracks, T, save, persist, dispatch, recordSound: () => audio.blip('record') });
   const matchScreen = createMatchScreen(ui, tracks.map(t => ({ name: t.name, rows: t.finishZ - t.startZ })), {
     start: async picks => {
       for (const p of picks) {
@@ -171,19 +172,18 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const isPage = (s: Screen): s is keyof typeof pages => s in pages;
 
   function begin(next: Run) { run = next; game = run.game; hintsShown = 0; }
-  function beginArcade(next: Game) { begin(plain(next)); save.reached = Math.max(save.reached, next.trackIndex); persist(); }
   const act: Record<Effect, () => void> = {
     screenView: () => track('screen', { screen: state.screen, mode: state.mode }),
     newMatch() { totals = [0, 0]; rounds = []; matchLevel = save.opponent; },
     newRun() {
       acc = 0;
       if (state.mode === 'race') { restartRace(); return; }
-      if (state.mode === 'arcade') { beginArcade(createGame('arcade', tracks[0], 0, 1)); return; }
+      if (state.mode === 'arcade') { begin(tutorial.newRun(state)); return; }
       const rival = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
       const g = createGame('match', trackAt(state.track), state.track, 2), players = fetched.get(state.track);
       begin(players ? plainRun(g, TUNE_LEVEL[players.tune], T, rival) : plain(g, rival));
     },
-    nextTrack() { acc = 0; beginArcade(nextArcade(game, tracks)!); }, // there is one: after the last track comes the win
+    nextTrack() { acc = 0; begin(tutorial.next()); },
     matchOver() {
       const w = matchWinner(rounds, totals);
       if (w !== -1) { save.vs[matchLevel - 1][w]++; persist(); }
@@ -284,18 +284,15 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   /** The track just ended: remember what there is to remember, then let the flow move on. */
   function trackEnded() {
     const b = game.balls[0];
-    newRecord = false;
     if (game.mode === 'race') finishRace();
-    if (game.mode === 'arcade') {
-      if (game.score > save.bestScore) { save.bestScore = Math.round(game.score); newRecord = true; }
-    } else if (game.mode === 'match') {
+    if (game.mode === 'arcade') tutorial.ended();
+    if (game.mode === 'match') {
       const times: [number, number] = [b.finishTime ?? 99, game.balls[1].finishTime ?? 99];
       totals = [totals[0] + times[0], totals[1] + times[1]];
       rounds.push(roundWinner(times));
       if (rounds.at(-1) === 0) audio.blip('best');
     }
     persist();
-    if (newRecord) audio.blip('record');
     dispatch({ type: 'phase', phase: game.phase, last: game.trackIndex === tracks.length - 1 });
   }
 
@@ -320,11 +317,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       };
       case 'paused': return menus.paused(state);
       case 'trackDone': {
-        if (game.mode === 'arcade') return {
-          title: 'TRACK COMPLETE',
-          lines: [trackLabel(game.trackIndex), `Time left ${seconds(game.clock)}  ·  Jumps left ${b.jumpsLeft}`, `Score ${Math.round(game.score)}`],
-          buttons: [go],
-        };
+        if (game.mode === 'arcade') return tutorial.view(state);
         const times: [number, number] = [b.finishTime ?? 99, game.balls[1].finishTime ?? 99], took = rounds.at(-1) ?? -1;
         const time = (t: number) => (t >= 99 ? 'did not finish' : seconds(t));
         return {
@@ -338,16 +331,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           buttons: [{ ...go, label: state.round < 2 ? `Round ${state.round + 2}: ${trackLabel(state.picks[state.round + 1])}` : 'See the result' }],
         };
       }
-      case 'runOver': return {
-        title: game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
-        lines: [...(game.stranded ? ['No jumps left to cross the gap'] : []), `You reached ${trackLabel(game.trackIndex)}`, `Score ${Math.round(game.score)}`, newRecord ? 'New best score!' : `Best ${save.bestScore}`],
-        buttons: [go],
-      };
-      case 'win': return {
-        title: 'ALL TRACKS COMPLETE',
-        lines: [`Final score ${Math.round(game.score)}`, newRecord ? 'New best score!' : `Best ${save.bestScore}`],
-        buttons: [go],
-      };
+      case 'runOver':
+      case 'win': return tutorial.view(state);
       case 'matchResult': {
         const w = matchWinner(rounds, totals), [won, lost] = save.vs[matchLevel - 1], next = RIVALS[matchLevel];
         const again = (label: string, level: number) => ({ label, onPress: () => { save.opponent = level; persist(); dispatch({ type: 'rematch' }); } });
@@ -467,7 +452,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     dispatch({ type: 'arcade' });
     if (params.track > 0) { // jump straight to a later track with a fresh clock
       state = { ...state, track: params.track };
-      begin(plain(createGame('arcade', tracks[params.track], params.track, 1)));
+      begin(tutorial.startAt(params.track));
     }
   } else if (params.mode === 'match') {
     dispatch({ type: 'match' });
