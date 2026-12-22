@@ -86,12 +86,12 @@ export function createHud(root: HTMLElement): Hud {
       track.textContent = trackLabel;
       const check = g.track.checkpoints[g.nextCheck];
       const toGate = check ? Math.max(0, Math.ceil(check.row - b.z)) : 0;
-      info.textContent = g.mode !== 'race' ? '' : check ? `ROW ${g.score} · ${toGate} TO GATE` : `ROW ${g.score} / ${course}`;
+      info.textContent = g.goal.score !== 'rows' ? '' : check ? `ROW ${g.score} · ${toGate} TO GATE` : `ROW ${g.score} / ${course}`;
       info.classList.toggle('low', !!check && g.clock * T.cruiseMax < toGate); // the gate cannot be reached in the time left at cruising speed
 
       timeValue.textContent = g.clock.toFixed(2);
       time.classList.toggle('low', g.rules.countdown && g.clock < 5);
-      score.textContent = g.mode === 'arcade' ? `SCORE ${String(Math.round(g.score)).padStart(6, '0')}` : '';
+      score.textContent = g.goal.score === 'points' ? `SCORE ${String(Math.round(g.score)).padStart(6, '0')}` : '';
 
       const mode = b.warp ? 'warp' : b.speed > T.cruiseMax + 0.5 ? 'boost' : '';
       arc.setAttribute('stroke-dasharray', `${Math.max(0, Math.min(1, b.speed / T.warpCap)) * 100} 200`);

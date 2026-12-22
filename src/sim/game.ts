@@ -1,7 +1,7 @@
 import { launches, newBall, respawnSpot, stepBall } from './ball';
 import { collideBalls } from './collide';
 import type { Tuning } from './tuning';
-import { DT, type Ball, type Game, type Input, type Mode, type Rules, type Track } from './types';
+import { DT, type Ball, type Game, type Goal, type Input, type Mode, type Rules, type Track } from './types';
 
 const IDLE: Input = { throttle: 0, steer: 0, jump: false };
 
@@ -10,6 +10,13 @@ export function rulesFor(mode: Mode): Rules {
     ? { limitedJumps: true, warp: true, countdown: true, limit: 0 }
     : { limitedJumps: false, warp: true, countdown: false, limit: 99 };
 }
+
+const GOALS: Record<Mode, Goal> = {
+  arcade: { score: 'points', checkpoints: false },
+  race: { score: 'rows', checkpoints: true },
+  match: { score: 'none', checkpoints: false },
+  practice: { score: 'none', checkpoints: false },
+};
 
 /** The most time the clock can hold, so a fast start cannot buy a slow finish. */
 const MAX_CLOCK = 40;
@@ -21,7 +28,7 @@ export function createGame(mode: Mode, track: Track, trackIndex: number, ballCou
   const jumps = rules.limitedJumps ? Math.min(9, 7 + (carry?.jumps ?? 0)) : Infinity;
   const lanes = ballCount === 1 ? [2] : [1, 3];
   return {
-    mode, rules, track, trackIndex,
+    mode, rules, goal: GOALS[mode], track, trackIndex,
     balls: lanes.map(lane => newBall(track, lane, jumps)),
     clock: rules.countdown ? (carry?.clock ?? 0) + track.seconds : 0,
     score: carry?.score ?? 0,
@@ -45,7 +52,7 @@ function isStranded(g: Game, b: Ball, T: Tuning): boolean {
   const gap = [row, row + 1, row + 2].find(r => track.isGap(r));
   if (gap === undefined) return false;
   const check = track.checkpoints[g.nextCheck];
-  if (g.mode === 'race' && check && check.row <= gap) return false;
+  if (g.goal.checkpoints && check && check.row <= gap) return false;
   for (let r = Math.floor(respawnSpot(b, track, T)[1]); r < gap; r++) {
     if (LANES.some(lane => launches(track.tileAt(lane + 0.5, r + 0.5), g.rules))) return false;
   }
@@ -70,7 +77,7 @@ export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
 
   if (g.balls.length > 1) collideBalls(g.balls, T, g.events);
 
-  if (g.mode === 'race') {
+  if (g.goal.checkpoints) {
     const b = g.balls[0];
     for (let c = track.checkpoints[g.nextCheck]; c && b.z >= c.row; c = track.checkpoints[++g.nextCheck]) {
       g.clock = Math.min(MAX_CLOCK, g.clock + c.seconds);
@@ -84,7 +91,7 @@ export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
 
   g.elapsed += DT;
   g.ticks++;
-  if (g.mode === 'race') { // the score is the distance in rows from the start
+  if (g.goal.score === 'rows') {
     const rows = Math.min(Math.floor(g.balls[0].z), track.finishZ) - track.startZ;
     if (rows > g.score) { g.score = rows; g.reachedAt = g.ticks; }
   }
@@ -97,7 +104,7 @@ export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
     g.clock += DT;
   }
 
-  if (g.mode === 'arcade') {
+  if (g.goal.score === 'points') {
     const b = g.balls[0];
     const row = Math.min(Math.floor(b.z), track.finishZ - 1);
     if (row > g.maxRow) {
@@ -116,7 +123,7 @@ export function stepGame(g: Game, inputs: Input[], T: Tuning): void {
 
   if (g.balls.every(b => b.finishTime !== null)) {
     g.phase = 'finished';
-    if (g.mode === 'arcade') g.score += Math.round(100 * g.clock);
+    if (g.goal.score === 'points') g.score += Math.round(100 * g.clock);
   } else if (rules.countdown && g.clock <= 0) {
     g.clock = 0; g.phase = 'over';
     g.events.push({ type: 'timeout', ball: 0 });

@@ -15,6 +15,11 @@ export interface Track {
 export interface Input { throttle: number; steer: number; jump: boolean } // -1..1, -1..1, held
 export type Mode = 'arcade' | 'practice' | 'match' | 'race';
 export interface Rules { limitedJumps: boolean; warp: boolean; countdown: boolean; limit: number }
+/** What a mode counts, beside the Rules its balls follow. */
+export interface Goal {
+  score: 'rows' | 'points' | 'none'; // rows from the start; points for speed, with a time bonus at the finish; or nothing
+  checkpoints: boolean; // checkpoints add time and jumps
+}
 export interface Ball {
   x: number; y: number; z: number; px: number; py: number; pz: number; // p* = previous tick, for interpolation
   speed: number; vy: number; grounded: boolean; jumpHeld: boolean;
@@ -31,12 +36,12 @@ export type SimEventType = 'jump' | 'land' | 'fast' | 'slow' | 'bounce' | 'rever
   | 'stranded'; // the run ended: no jumps left at a gap across the whole track
 export interface SimEvent { type: SimEventType; ball: number; impact?: number; chain?: number }
 export interface Game {
-  mode: Mode; rules: Rules; track: Track; trackIndex: number; balls: Ball[];
+  mode: Mode; rules: Rules; goal: Goal; track: Track; trackIndex: number; balls: Ball[];
   clock: number; score: number; maxRow: number;
   nextCheck: number; // index of the next checkpoint to reach
   elapsed: number; // seconds since the clock started
   ticks: number; // whole ticks since the clock started
-  reachedAt: number; // race: the value of `ticks` when `score` last rose
+  reachedAt: number; // score in rows: the value of `ticks` when `score` last rose
   phase: 'ready' | 'running' | 'finished' | 'over';
   stranded: boolean; // over because the ball had no jumps left at a gap it could only jump
   events: SimEvent[]; // events of the last tick only
