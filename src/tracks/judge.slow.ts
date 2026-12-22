@@ -1,9 +1,10 @@
 // The judge against known tracks. Run with `npm run test:tracks`.
+import { roadOf } from '../sim/track';
 import { BUILTINS } from './builtin';
 import { pace } from './endurance';
 import { judgeTrack } from './judge';
 
-const body = (i: number) => BUILTINS[i].def.rows.filter(r => r !== 'SSSSS' && r !== 'FFFFF');
+const body = (i: number) => roadOf(BUILTINS[i].def.rows);
 test('the judge puts every built-in track in a band, and reports them', () => {
   const bands = BUILTINS.slice(0, 12).map((_, i) => { const v = judgeTrack(body(i)); return v.ok ? v.band : -1; });
   if (JSON.stringify(bands) !== JSON.stringify(BANDS)) throw new Error(JSON.stringify(bands));

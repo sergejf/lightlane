@@ -1,4 +1,5 @@
 import { cleanName, isReserved } from '../online/names';
+import { roadOf } from '../sim/track';
 import { BUILTINS } from '../tracks/builtin';
 import { parseTrackFile } from '../online/trackFile';
 import { checkpointCount, type Verdict } from '../tracks/judge';
@@ -8,10 +9,10 @@ import { DAY } from './limits';
 import { findPlayer, keyOf, needPlayer, type Player } from './players';
 import { placesOfTracks } from './tracks';
 
-/** One of a maker's tracks, as My tracks shows it. */
 // the built-in tracks as an uploaded file would hold them (no start or finish zone), by name
-const BUILT = new Map(BUILTINS.map(b => [b.def.rows.filter(r => r !== 'SSSSS' && r !== 'FFFFF').join('\n'), b.def.name]));
+const BUILT = new Map(BUILTINS.map(b => [roadOf(b.def.rows).join('\n'), b.def.name]));
 
+/** One of a maker's tracks, as My tracks shows it. */
 export interface Mine {
   id: number; name: string; tune: number; band: number; rows: number; checkpoints: number; seconds: number; predicted: number;
   private: boolean; hidden: boolean;

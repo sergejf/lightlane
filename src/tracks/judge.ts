@@ -3,7 +3,7 @@
 import { reachable } from '../gen/check';
 import { BEGINNER, createBot, EXPERT, INTERMEDIATE, type Skill } from '../sim/driver';
 import { createGame, ended, raceResult, stepGame } from '../sim/game';
-import { parseTrack } from '../sim/track';
+import { parseTrack, withZones, ZONE } from '../sim/track';
 import { TUNING } from '../sim/tuning';
 import type { TrackDef } from '../sim/types';
 import { CHECK_EVERY, pace } from './endurance';
@@ -15,13 +15,13 @@ export type Verdict =
 
 /** The difficulty number of each band, where the game's rules need one: the middle of the band. */
 export const D = [0.17, 0.5, 0.83];
-const ZONE = 3, LONG = 1000, TICK_CAP = 72_000;
+const LONG = 1000, TICK_CAP = 72_000;
 
 /** A player track as the game plays it: zones added, and past 1000 rows a checkpoint every 250. */
 export function uploadDef(name: string, rows: string[], band: 0 | 1 | 2, seconds: number): TrackDef {
   const checkpoints = [];
   if (rows.length > LONG) for (let row = ZONE + CHECK_EVERY; row < rows.length + ZONE; row += CHECK_EVERY) checkpoints.push({ row, seconds: Math.round(CHECK_EVERY / pace(D[band])) });
-  return { name, seconds, rows: [...Array<string>(ZONE).fill('SSSSS'), ...rows, ...Array<string>(ZONE).fill('FFFFF')], checkpoints };
+  return { name, seconds, rows: withZones(rows), checkpoints };
 }
 
 /** How many checkpoints a track of this many rows gets. */

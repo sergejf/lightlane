@@ -5,6 +5,7 @@ import { challengeText } from '../online/challenge';
 import { countryFromLanguage } from '../online/countries';
 import { fileName, shown, starsText } from '../online/format';
 import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
+import { roadOf } from '../sim/track';
 import { TILE_COLOR } from '../render/world';
 import { box, button, confirmBox, download, openAddTrack, refusalText, TUNE_NAMES, type Box } from './addTrack';
 import { createBackdrop, type Backdrop } from './backdrop';
@@ -268,7 +269,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     on.test(t.id, t.test).then(begin => begin(), () => { busy = false; say('The track could not be loaded. Try again in a moment.'); });
   }
   function save(t: Mine) {
-    api.track(t.id).then(load => { download(fileName(t.name), trackFileOf(load.def.rows.slice(3, -3))); say('Downloaded. The file can be uploaded again as it is.'); }, // the game added 3 start and 3 finish rows
+    api.track(t.id).then(load => { download(fileName(t.name), trackFileOf(roadOf(load.def.rows))); say('Downloaded. The file can be uploaded again as it is.'); },
       () => say('The track could not be downloaded. Try again in a moment.'));
   }
   function publish(t: Mine) {

@@ -1,3 +1,4 @@
+import { FINISH_ROW, START_ROW, ZONE } from '../sim/track';
 import type { TrackDef } from '../sim/types';
 import { checkTrack, reachable, sincePass, width } from './check';
 import { bandOf, levelAt, unitRows } from './levels';
@@ -40,8 +41,8 @@ export function build(o: GenOptions, attempt: number): { rows: string[]; pieces:
   }
   const forksWanted = Math.round(forkBudget);
 
-  const out = [...rep('SSSSS', 3), ...rep(CLEAN, 20)];
-  const tail = [...(has('W') ? warpRun(ctx(total)) : []), ...rep('.G.G.', 40), ...rep('FFFFF', 3)];
+  const out = [...rep(START_ROW, ZONE), ...rep(CLEAN, 20)];
+  const tail = [...(has('W') ? warpRun(ctx(total)) : []), ...rep('.G.G.', 40), ...rep(FINISH_ROW, ZONE)];
   const limit = total - tail.length;
   const pieces: { name: PieceName; row: number }[] = [];
   const hints = [{ row: 3, text: 'Hold ↑ to speed up' }, { row: 12, text: '← → to steer' }];
