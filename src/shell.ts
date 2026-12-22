@@ -1,4 +1,4 @@
-import { effects, initialApp, raceHome, transition, type Action, type AppState, type Effect } from './app';
+import { effects, initialApp, raceHome, transition, type Action, type AppState, type Effect, type Screen } from './app';
 import { createAudio } from './audio/audio';
 import { createInput } from './input/input';
 import { advance } from './loop';
@@ -170,6 +170,16 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     wish: () => api.wish(),
   });
 
+  /** The screens that cover the game: they draw themselves and take their own keys. */
+  interface Page { screen: { close(): void; key(code: string): boolean; readonly isOpen: boolean }; open(): void }
+  const pages = {
+    // opened on the track just raced, or on the one the link names; never on a private test track, which has no place in the public lists
+    online: { screen: tracksScreen, open: () => tracksScreen.open((race && !race.load.private ? race.load.id : undefined) ?? (params.t || undefined)) },
+    mine: { screen: mineScreen, open: () => mineScreen.open() },
+    matchPick: { screen: matchScreen, open: () => matchScreen.open() },
+  } satisfies Partial<Record<Screen, Page>>;
+  const isPage = (s: Screen): s is keyof typeof pages => s in pages;
+
   function begin(next: Game) { game = next; hintsShown = 0; acc = 0; }
   function beginArcade(next: Game) { begin(next); save.reached = Math.max(save.reached, next.trackIndex); persist(); }
   const act: Record<Effect, () => void> = {
@@ -201,11 +211,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     audio.setMenu(!playing && state.screen !== 'paused');
     hud.show(playing || state.screen === 'paused');
     screens.show(viewFor());
-    if (state.screen === 'matchPick') matchScreen.open(); else matchScreen.close();
     if (state.screen !== 'raceDone') { voting?.close(); voting = null; }
-    if (state.screen === 'mine') mineScreen.open(); else mineScreen.close();
-    // never opened on a private test track: it has no place in the public lists
-    if (state.screen === 'online') tracksScreen.open((race && !race.load.private ? race.load.id : undefined) ?? (params.t || undefined)); else tracksScreen.close();
+    for (const [name, page] of Object.entries(pages)) if (name === state.screen) page.open(); else page.screen.close();
   }
 
   /** Loads an online track and resolves to the call that starts racing it. `best` is the player's best there, if the tracks screen knows it. */
@@ -326,9 +333,11 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
   const homeLabel = () => (raceHome(state) === 'mine' ? 'Back to My tracks' : 'Back to the tracks');
   function viewFor(): ScreenView | null {
+    const { screen } = state;
+    if (isPage(screen)) return null;
     const go = { label: 'Continue', onPress: () => dispatch({ type: 'continue' }) };
     const b = game.balls[0];
-    switch (state.screen) {
+    switch (screen) {
       case 'playing': return null;
       case 'title': return credits ? {
         title: 'CREDITS',
@@ -365,7 +374,6 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           skip: () => { save.soundAsked = true; persist(); const view = viewFor(); if (view) screens.show(view); },
         } : undefined,
       };
-      case 'online': case 'mine': return null; // these screens draw themselves
       case 'raceDone': return {
         title: game.phase === 'finished' ? 'FINISHED' : game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
         lines: race ? [race.load.name, ...(game.stranded ? ['No jumps left to cross the gap'] : []), ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : []),
@@ -374,7 +382,6 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           ...(race && shareable(race) ? [{ label: copiedFor === race ? '✓ Challenge copied' : 'Copy challenge', sub: copiedFor === race ? 'Paste it in a message' : 'Dare a friend to beat you', onPress: () => copyChallenge(race!) }] : [])],
         focus: copiedFor === race && race ? 2 : 0,
       };
-      case 'matchPick': return null; // the match screen draws itself
       case 'paused': return {
         title: 'PAUSED',
         buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode !== 'race' ? 'Back to the title' : homeLabel(), onPress: () => dispatch({ type: 'quit' }) }],
@@ -445,7 +452,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     const r = advance(acc, (now - last) / 1000);
     acc = r.acc; last = now;
     let stepped = false; // a scene that is not being stepped is drawn at its last tick, or it jitters
-    const menu = tracksScreen.isOpen ? tracksScreen : matchScreen.isOpen ? matchScreen : mineScreen.isOpen ? mineScreen : null;
+    const menu = Object.values(pages).find(p => p.screen.isOpen)?.screen;
     if (menu) { // it covers the game and has its own backdrop: nothing to step or draw, only the gamepad to pass on
       for (const [pad, ...codes] of PAD_KEYS) if (input.pressed(pad)) codes.forEach(code => menu.key(code));
       requestAnimationFrame(frame);
