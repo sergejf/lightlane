@@ -181,3 +181,25 @@ test('a run of the old file is not saved when its maker put a new file in place 
   expect([await stored(t), await t.db.query('select 1 from ghost')]).toEqual([[], []]);
   expect((await t.call('GET', '/api/mine', { key: KEY_A })).body.tracks[0]).toMatchObject({ rows: 51, test: null, unproven: true, canPublish: false });
 });
+test.each([['the proof', /^update track set expert_ticks/], ['the ghost', /insert into ghost/]])('a new file put in place just before %s is written gets nothing from the old run', async (_, statement) => {
+  const { FLAT, seedKey, seedTrack } = await import('./testkit');
+  const { trackFileOf } = await import('../online/trackFile');
+  const { db } = await testApp();
+  let id = 0, swapped = false;
+  const t: TestApp = await testApp({
+    db: { query: async (sql, params) => {
+      if (!swapped && statement.test(sql)) {
+        swapped = true;
+        expect((await t.call('PUT', `/api/mine/${id}`, { key: KEY_A, json: { name: 'Swap', tune: 0, file: trackFileOf([...FLAT, '..R..']), force: true } })).status).toBe(200);
+      }
+      return db.query(sql, params);
+    } },
+    jobs: { run: async () => ({ rows: 50, ticks: 900, finished: true }), check: async () => ({ ok: true, band: 2, expertTicks: 0, predicted: 0, seconds: 17, checkpoints: 0 }) },
+  });
+  id = await seedTrack(db, await seedKey(db, KEY_A), 'Swap', { private: true });
+  await db.query('update track set expert_ticks = 0 where id = $1', [id]);
+  await post(t, id, drive(0, 600));
+  expect(swapped).toBe(true);
+  expect(await db.query('select expert_ticks, seconds, rows from track where id = $1', [id])).toEqual([{ expert_ticks: 0, seconds: 17, rows: 51 }]);
+  expect(await db.query('select 1 from ghost')).toEqual([]);
+});
