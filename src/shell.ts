@@ -10,12 +10,12 @@ import { bragLine, challengeText, dareOutcome, type Dare } from './online/challe
 import { better, shown, testLine } from './online/format';
 import { countryFromLanguage } from './online/countries';
 import { holdKey, loadKey, newKey, settleKey, storeKey } from './online/identity';
-import { RIVALS } from './rivals';
+import { createMatch } from './modes/match';
 import { createTutorial } from './modes/tutorial';
-import { plainRun, raceRun, type RaceRun, type Run } from './run';
+import { plainRun, raceRun, TUNE_LEVEL, type RaceRun, type Run } from './run';
 import { loadSave, storeSave } from './save';
-import { createBot, driverInput, LEVELS } from './sim/driver';
-import { createGame, ended, matchWinner, raceResult, roundWinner } from './sim/game';
+import { driverInput } from './sim/driver';
+import { createGame, ended, raceResult } from './sim/game';
 import { parseTrack } from './sim/track';
 import { playsSmall } from './smallScreen';
 import { TUNING } from './sim/tuning';
@@ -25,7 +25,7 @@ import { celebrate } from './ui/celebrate';
 import { createHud } from './ui/hud';
 import { askName } from './ui/nameBox';
 import { createScreens, type ScreenView } from './ui/screens';
-import { createMatchScreen, ONLINE } from './ui/matchScreen';
+import { createMatchScreen } from './ui/matchScreen';
 import { createMineScreen } from './ui/mineScreen';
 import { createMenus, homeLabel } from './ui/menus';
 import { voteBox } from './ui/voteBox';
@@ -82,7 +82,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     move: () => audio.blip('move'),
     reduced: menus.reduced,
     preview: tune => audio.preview(tune),
-    cheer: text => { celebrate(ui, 'record', menus.reduced(), text); audio.blip('record'); },
+    cheer: text => cheer('record', text),
     keys: {
       key: () => key,
       check: whoIs,
@@ -103,14 +103,10 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       },
     },
   });
-  const TUNE_LEVEL = [0.17, 0.5, 0.83]; // a difficulty in the middle of each band, which is how the music picks its tune
 
   let state: AppState = initialApp();
   let run: Run = attract(), game = run.game; // what is on screen: the run in progress, or the backdrop behind a menu. Only begin() changes them
   let shownTrack = game.track;
-  let totals: [number, number] = [0, 0];
-  let rounds: (0 | 1 | -1)[] = []; // match: who took each round so far
-  let matchLevel = 3; // match: the computer's level for this match
   let hintsShown = 0;
   let acc = 0, last = performance.now(), lastContact = 0;
   let jumpLocked = false; // the press that closed a menu (pad A) must not also spend a jump
@@ -131,32 +127,19 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     return plainRun(g, difficultyNow(g), T, rival);
   }
 
-  const seconds = (t: number) => `${t.toFixed(2)} s`;
-  // a match may be played on players' tracks: fetched when the match starts, and kept under the number the match screen picked them by
-  const fetched = new Map<number, { track: Track; tune: number }>();
-  const trackAt = (i: number): Track => tracks[i] ?? fetched.get(i)!.track;
-  const trackLabel = (i: number) => (i < tracks.length ? `${i + 1}. ${tracks[i].name}` : trackAt(i).name);
-  const wins = (who: 0 | 1) => rounds.filter(r => r === who).length;
-  const rivalName = () => RIVALS[matchLevel - 1].name;
-  const hudLabel = () => (game.mode === 'race' ? game.track.name
-    : state.mode === 'match' && game.mode === 'match' ? `Round ${state.round + 1} of 3 · You ${wins(0)} – ${wins(1)} ${rivalName()}` : trackLabel(game.trackIndex));
+  const cheer = (kind: 'best' | 'top10' | 'record', text?: string) => { celebrate(ui, kind, menus.reduced(), text); audio.blip(kind); };
   const tutorial = createTutorial({ tracks, T, save, persist, dispatch, recordSound: () => audio.blip('record') });
+  const match = createMatch({ tracks, T, api, save, persist, dispatch, cheerWin: () => cheer('record', 'YOU WIN'), roundWonSound: () => audio.blip('best') });
+  const hudLabel = () => (game.mode === 'race' ? game.track.name : game.mode === 'match' ? match.label(state) : game.mode === 'arcade' ? tutorial.label(state) : '');
   const matchScreen = createMatchScreen(ui, tracks.map(t => ({ name: t.name, rows: t.finishZ - t.startZ })), {
-    start: async picks => {
-      for (const p of picks) {
-        if (p < ONLINE || fetched.has(p)) continue;
-        const load = await api.track(p - ONLINE);
-        fetched.set(p, { track: parseTrack(load.def), tune: load.tune });
-      }
-      dispatch({ type: 'picks', tracks: picks });
-    },
+    start: async picks => { await match.load(picks); dispatch({ type: 'picks', tracks: picks }); },
     online: (band, list) => api.tracks(band, list, 0),
     back: () => dispatch({ type: 'quit' }),
     move: () => audio.blip('move'),
     reduced: menus.reduced,
-    rival: () => save.opponent,
-    setRival: n => { save.opponent = n; persist(); },
-    record: n => save.vs[n - 1],
+    rival: match.rival,
+    setRival: match.setRival,
+    record: match.record,
     wished: () => api.me().then(m => m.wish),
     wish: () => api.wish(),
   });
@@ -174,21 +157,15 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   function begin(next: Run) { run = next; game = run.game; hintsShown = 0; }
   const act: Record<Effect, () => void> = {
     screenView: () => track('screen', { screen: state.screen, mode: state.mode }),
-    newMatch() { totals = [0, 0]; rounds = []; matchLevel = save.opponent; },
+    newMatch() {}, // the match sees it by itself, from the round
     newRun() {
       acc = 0;
       if (state.mode === 'race') { restartRace(); return; }
       if (state.mode === 'arcade') { begin(tutorial.newRun(state)); return; }
-      const rival = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
-      const g = createGame('match', trackAt(state.track), state.track, 2), players = fetched.get(state.track);
-      begin(players ? plainRun(g, TUNE_LEVEL[players.tune], T, rival) : plain(g, rival));
+      begin(match.newRun(state));
     },
     nextTrack() { acc = 0; begin(tutorial.next()); },
-    matchOver() {
-      const w = matchWinner(rounds, totals);
-      if (w !== -1) { save.vs[matchLevel - 1][w]++; persist(); }
-      if (w === 0) { celebrate(ui, 'record', menus.reduced(), 'YOU WIN'); audio.blip('record'); }
-    },
+    matchOver: match.over,
     menuBackdrop: () => begin(attract()),
   };
 
@@ -261,7 +238,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         return;
       }
       const kind = posted.record ? 'record' : posted.top10 ? 'top10' : posted.improved ? 'best' : null;
-      if (kind && race === r) { celebrate(ui, kind, menus.reduced()); audio.blip(kind); }
+      if (kind && race === r) cheer(kind);
       // a top 10 deserves a name on it: ask, unless they already have one; declining leaves them Anonymous until the next top 10
       // then, if they drove enough of it to judge: how hard, how good. After the banner and the name box have had their moment; not if they already raced on.
       const still = () => race === r && r.posted === posted && state.screen === 'raceDone';
@@ -283,15 +260,9 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
   /** The track just ended: remember what there is to remember, then let the flow move on. */
   function trackEnded() {
-    const b = game.balls[0];
     if (game.mode === 'race') finishRace();
     if (game.mode === 'arcade') tutorial.ended();
-    if (game.mode === 'match') {
-      const times: [number, number] = [b.finishTime ?? 99, game.balls[1].finishTime ?? 99];
-      totals = [totals[0] + times[0], totals[1] + times[1]];
-      rounds.push(roundWinner(times));
-      if (rounds.at(-1) === 0) audio.blip('best');
-    }
+    if (game.mode === 'match') match.ended();
     persist();
     dispatch({ type: 'phase', phase: game.phase, last: game.trackIndex === tracks.length - 1 });
   }
@@ -302,8 +273,6 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   function viewFor(): ScreenView | null {
     const { screen } = state;
     if (isPage(screen)) return null;
-    const go = { label: 'Continue', onPress: () => dispatch({ type: 'continue' }) };
-    const b = game.balls[0];
     switch (screen) {
       case 'playing': return null;
       case 'title': return menus.title();
@@ -316,41 +285,10 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         focus: copiedFor === race && race ? 2 : 0,
       };
       case 'paused': return menus.paused(state);
-      case 'trackDone': {
-        if (game.mode === 'arcade') return tutorial.view(state);
-        const times: [number, number] = [b.finishTime ?? 99, game.balls[1].finishTime ?? 99], took = rounds.at(-1) ?? -1;
-        const time = (t: number) => (t >= 99 ? 'did not finish' : seconds(t));
-        return {
-          title: took === 0 ? 'ROUND WON' : took === 1 ? 'ROUND LOST' : 'ROUND TIED',
-          lines: [
-            `Round ${state.round + 1} of 3 · ${trackLabel(game.trackIndex)}`,
-            `You ${time(times[0])}  ·  ${rivalName()} ${time(times[1])}`,
-            ...(took !== -1 && times[0] < 99 && times[1] < 99 ? [`${took === 0 ? 'You were' : `${rivalName()} was`} ${seconds(Math.abs(times[0] - times[1]))} faster`] : []),
-            `Rounds: you ${wins(0)} – ${wins(1)} ${rivalName()}`,
-          ],
-          buttons: [{ ...go, label: state.round < 2 ? `Round ${state.round + 2}: ${trackLabel(state.picks[state.round + 1])}` : 'See the result' }],
-        };
-      }
+      case 'trackDone': return game.mode === 'arcade' ? tutorial.view(state) : match.view(state);
       case 'runOver':
       case 'win': return tutorial.view(state);
-      case 'matchResult': {
-        const w = matchWinner(rounds, totals), [won, lost] = save.vs[matchLevel - 1], next = RIVALS[matchLevel];
-        const again = (label: string, level: number) => ({ label, onPress: () => { save.opponent = level; persist(); dispatch({ type: 'rematch' }); } });
-        return {
-          title: w === 0 ? 'YOU WIN' : w === 1 ? `${rivalName().toUpperCase()} WINS` : 'A TIE',
-          lines: [
-            `Rounds: you ${wins(0)} – ${wins(1)} ${rivalName()}${wins(0) === wins(1) && w !== -1 ? ' (decided on total time)' : ''}`,
-            `Total time: you ${seconds(totals[0])}  ·  ${rivalName()} ${seconds(totals[1])}`,
-            `Your record against ${rivalName()}: ${won} won, ${lost} lost`,
-          ],
-          buttons: [
-            ...(w === 0 && next ? [again(`Next rival: ${next.name}  ▶`, matchLevel + 1)] : []),
-            again('Rematch', matchLevel),
-            { label: 'Change tracks or rival', onPress: () => dispatch({ type: 'match' }) },
-            { ...go, label: 'Back to the title' },
-          ],
-        };
-      }
+      case 'matchResult': return match.view(state);
     }
   }
 

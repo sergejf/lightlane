@@ -14,6 +14,9 @@ export interface Run {
 /** A race also records what is played, for the server to replay, and notes the rows where the ball fell. */
 export interface RaceRun extends Run { readonly falls: readonly number[]; replay(): Uint8Array }
 
+/** The level of a player's or online track, by its tune: a difficulty in the middle of each band, which is how the music picks its tune. */
+export const TUNE_LEVEL = [0.17, 0.5, 0.83];
+
 const MOST_FALLS = 40; // as many as the server takes in a report
 
 /** A run of the tutorial, a match (`rival` drives the second ball) or the backdrop. */
