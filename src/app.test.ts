@@ -1,4 +1,4 @@
-import { initialApp, transition, type AppState } from './app';
+import { effects, initialApp, transition, type AppState, type Effect } from './app';
 
 const run = (s: AppState, ...actions: Parameters<typeof transition>[1][]) => actions.reduce(transition, s);
 const done = (last = false) => ({ type: 'phase', phase: 'finished', last } as const);
@@ -104,3 +104,22 @@ test('my tracks: from the title or the tracks screen; a test race comes back to 
   expect(run(mine, { type: 'race' }).screen).toBe('online'); // on to the public tracks
   expect(run(initialApp(), { type: 'race' }, { type: 'start', ghost: false }, over, go).screen).toBe('online'); // an ordinary race still returns to the tracks
 });
+
+const start = { type: 'start', ghost: false } as const;
+const title = initialApp(), tut = run(title, { type: 'arcade' }), race = run(title, { type: 'race' }, start), pick = run(title, { type: 'match' });
+const m1 = run(pick, { type: 'picks', tracks: [2, 0, 5] }), m3 = run(m1, done(), go, done(), go);
+test.each<[string, AppState, Parameters<typeof transition>[1], Effect[]]>([
+  ['the tutorial starts', title, { type: 'arcade' }, ['screenView', 'newRun']],
+  ['its next track', run(tut, done()), go, ['screenView', 'nextTrack']],
+  ['pause', tut, { type: 'pause' }, []],
+  ['resume goes on with the same run', run(race, { type: 'pause' }), { type: 'resume' }, []],
+  ['a match starts', pick, { type: 'picks', tracks: [2, 0, 5] }, ['screenView', 'newMatch', 'newRun']],
+  ['its second round', run(m1, done()), go, ['screenView', 'newRun']],
+  ['its end', run(m3, done()), go, ['screenView', 'matchOver']],
+  ['a rematch', run(m3, done(), go), { type: 'rematch' }, ['screenView', 'newMatch', 'newRun']],
+  ['race again', run(race, over), start, ['screenView', 'newRun']],
+  ['back to the tracks', run(race, over), go, ['screenView', 'menuBackdrop']],
+  ['quit from pause is not counted as a screen seen', run(race, { type: 'pause' }), { type: 'quit' }, ['menuBackdrop']],
+  ['my tracks keeps the backdrop it has', title, { type: 'mine' }, ['screenView']],
+  ['nothing happened', title, go, []],
+])('effects: %s', (_, prev, action, want) => { expect(effects(prev, transition(prev, action))).toEqual(want); });

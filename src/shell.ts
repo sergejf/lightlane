@@ -1,4 +1,4 @@
-import { initialApp, transition, type Action, type AppState } from './app';
+import { effects, initialApp, raceHome, transition, type Action, type AppState, type Effect } from './app';
 import { createAudio } from './audio/audio';
 import { createInput } from './input/input';
 import { advance } from './loop';
@@ -170,34 +170,32 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     wish: () => api.wish(),
   });
 
+  function begin(next: Game) { game = next; hintsShown = 0; acc = 0; }
+  function beginArcade(next: Game) { begin(next); save.reached = Math.max(save.reached, next.trackIndex); persist(); }
+  const act: Record<Effect, () => void> = {
+    screenView: () => track('screen', { screen: state.screen, mode: state.mode }),
+    newMatch() { totals = [0, 0]; rounds = []; matchLevel = save.opponent; },
+    newRun() {
+      if (state.mode === 'race') { restartRace(); begin(game); return; }
+      if (state.mode === 'arcade') { beginArcade(createGame('arcade', tracks[0], 0, 1)); return; }
+      opponent = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
+      begin(createGame('match', trackAt(state.track), state.track, 2));
+    },
+    nextTrack: () => beginArcade(nextArcade(game, tracks)!), // there is one: after the last track comes the win
+    matchOver() {
+      const w = matchWinner(rounds, totals);
+      if (w !== -1) { save.vs[matchLevel - 1][w]++; persist(); }
+      if (w === 0) { celebrate(ui, 'record', reducedNow(), 'YOU WIN'); audio.blip('record'); }
+    },
+    menuBackdrop() { game = attract(); },
+  };
+
   function dispatch(a: Action) {
     const prev = state;
     state = transition(state, a);
     if (state === prev) return;
     if (a.type !== 'pause' && a.type !== 'phase') audio.blip('confirm');
-    if (state.screen !== prev.screen && state.screen !== 'paused' && prev.screen !== 'paused') track('screen', { screen: state.screen, mode: state.mode });
-
-    if (state.screen === 'playing' && prev.screen !== 'paused') {
-      if (state.mode === 'race') {
-        restartRace();
-      } else if (state.mode === 'arcade') {
-        game = (prev.screen === 'trackDone' && nextArcade(game, tracks)) || createGame('arcade', tracks[0], 0, 1);
-        save.reached = Math.max(save.reached, game.trackIndex);
-        persist();
-      } else {
-        if (state.mode === 'match' && state.round === 0) { totals = [0, 0]; rounds = []; matchLevel = save.opponent; }
-        opponent = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
-        game = createGame(state.mode, trackAt(state.track), state.track, state.mode === 'match' ? 2 : 1);
-      }
-      hintsShown = 0;
-      acc = 0;
-    }
-    if (state.screen === 'matchResult' && prev.screen !== 'matchResult') {
-      const w = matchWinner(rounds, totals);
-      if (w !== -1) { save.vs[matchLevel - 1][w]++; persist(); }
-      if (w === 0) { celebrate(ui, 'record', reducedNow(), 'YOU WIN'); audio.blip('record'); }
-    }
-    if ((state.screen === 'title' || state.screen === 'online') && prev.screen !== state.screen) game = attract();
+    for (const e of effects(prev, state)) act[e]();
     const playing = state.screen === 'playing';
     if (playing) jumpLocked = true;
     audio.setMenu(!playing && state.screen !== 'paused');
@@ -326,6 +324,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let credits = false; // the title screen is showing its credits
   function showCredits(on: boolean) { credits = on; audio.blip('confirm'); const view = viewFor(); if (view) screens.show(on ? view : { ...view, focus: 8 }); }
 
+  const homeLabel = () => (raceHome(state) === 'mine' ? 'Back to My tracks' : 'Back to the tracks');
   function viewFor(): ScreenView | null {
     const go = { label: 'Continue', onPress: () => dispatch({ type: 'continue' }) };
     const b = game.balls[0];
@@ -371,14 +370,14 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         title: game.phase === 'finished' ? 'FINISHED' : game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
         lines: race ? [race.load.name, ...(game.stranded ? ['No jumps left to cross the gap'] : []), ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : []),
           ...(dare?.track === race.load.id && race.mine ? [dareOutcome(dare, race.best ?? race.mine, race.rows)] : []), ...[brag(race)].filter(l => l !== null)] : [],
-        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: state.testing ? 'Back to My tracks' : 'Back to the tracks', onPress: () => dispatch({ type: 'continue' }) },
+        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: homeLabel(), onPress: () => dispatch({ type: 'continue' }) },
           ...(race && shareable(race) ? [{ label: copiedFor === race ? '✓ Challenge copied' : 'Copy challenge', sub: copiedFor === race ? 'Paste it in a message' : 'Dare a friend to beat you', onPress: () => copyChallenge(race!) }] : [])],
         focus: copiedFor === race && race ? 2 : 0,
       };
       case 'matchPick': return null; // the match screen draws itself
       case 'paused': return {
         title: 'PAUSED',
-        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode !== 'race' ? 'Back to the title' : state.testing ? 'Back to My tracks' : 'Back to the tracks', onPress: () => dispatch({ type: 'quit' }) }],
+        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode !== 'race' ? 'Back to the title' : homeLabel(), onPress: () => dispatch({ type: 'quit' }) }],
       };
       case 'trackDone': {
         if (game.mode === 'arcade') return {

@@ -1,5 +1,5 @@
 import { ended } from './sim/game';
-import type { Game } from './sim/types';
+import type { Game, Mode } from './sim/types';
 
 export type Screen = 'title' | 'online' | 'mine' | 'matchPick' | 'playing' | 'paused' | 'trackDone' | 'raceDone' | 'runOver' | 'win' | 'matchResult';
 export type Action =
@@ -12,7 +12,7 @@ export type Action =
 
 export interface AppState {
   screen: Screen;
-  mode: 'arcade' | 'match' | 'race'; // arcade is the Tutorial: the twelve tracks in a row, offline
+  mode: Exclude<Mode, 'practice'>; // arcade is the Tutorial: the twelve tracks in a row, offline
   track: number; // index of the track being played (tutorial and match)
   picks: number[]; // match: the three chosen tracks
   round: number; // match: 0..2
@@ -21,6 +21,9 @@ export interface AppState {
 }
 
 export const initialApp = (): AppState => ({ screen: 'title', mode: 'arcade', track: 0, picks: [], round: 0, ghost: false, testing: false });
+
+/** The screen a race was started from, and returns to. */
+export const raceHome = (s: AppState): 'mine' | 'online' => (s.testing ? 'mine' : 'online');
 
 /** Which screen follows which. Pure; an action that does not fit the current screen changes nothing. */
 export function transition(s: AppState, a: Action): AppState {
@@ -54,14 +57,14 @@ export function transition(s: AppState, a: Action): AppState {
     case 'paused':
       if (a.type === 'resume') return { ...s, screen: 'playing' };
       if (a.type !== 'quit') return s;
-      return s.mode === 'race' ? { ...s, screen: s.testing ? 'mine' : 'online' } : initialApp();
+      return s.mode === 'race' ? { ...s, screen: raceHome(s) } : initialApp();
     case 'trackDone':
       if (a.type !== 'continue') return s;
       if (s.mode === 'arcade') return { ...s, screen: 'playing', track: s.track + 1 };
       return s.round < 2 ? { ...s, screen: 'playing', round: s.round + 1, track: s.picks[s.round + 1] } : { ...s, screen: 'matchResult' };
     case 'raceDone':
       if (a.type === 'start') return { ...s, screen: 'playing', ghost: a.ghost };
-      return a.type === 'continue' ? { ...s, screen: s.testing ? 'mine' : 'online' } : s;
+      return a.type === 'continue' ? { ...s, screen: raceHome(s) } : s;
     case 'matchResult':
       if (a.type === 'rematch') return { ...s, screen: 'playing', track: s.picks[0], round: 0 };
       if (a.type === 'match') return { ...initialApp(), screen: 'matchPick', mode: 'match' };
@@ -70,4 +73,20 @@ export function transition(s: AppState, a: Action): AppState {
     case 'win':
       return a.type === 'continue' ? initialApp() : s;
   }
+}
+
+export type Effect = 'screenView' | 'newMatch' | 'newRun' | 'nextTrack' | 'matchOver' | 'menuBackdrop';
+/** What the step from one state to the next means for the game on screen, in the order to do it. */
+export function effects(prev: AppState, next: AppState): Effect[] {
+  const out: Effect[] = [];
+  if (next === prev) return out;
+  const moved = next.screen !== prev.screen;
+  if (moved && next.screen !== 'paused' && prev.screen !== 'paused') out.push('screenView');
+  if (next.screen === 'playing' && prev.screen !== 'paused') {
+    if (next.mode === 'match' && next.round === 0) out.push('newMatch');
+    out.push(next.mode === 'arcade' && prev.screen === 'trackDone' ? 'nextTrack' : 'newRun'); // the next track takes over time, jumps and score
+  }
+  if (moved && next.screen === 'matchResult') out.push('matchOver');
+  if (moved && (next.screen === 'title' || next.screen === 'online')) out.push('menuBackdrop');
+  return out;
 }
