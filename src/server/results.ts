@@ -36,7 +36,7 @@ export const resultRoutes = (d: Deps): Route[] => {
              where excluded.rows > result.rows or (excluded.rows = result.rows and excluded.ticks < result.ticks)
            returning rows`,
           [p.id, t.id, run.rows, run.ticks, SIM_VERSION, run.finished && run.ticks <= t.expert_ticks * 1.01, d.limits.results, d.limits.firstResultsPlayerDay]);
-        const [best] = await d.db.query<{ rows: number; ticks: number }>('select rows, ticks from result where player = $1 and track = $2', [p.id, t.id]);
+        const [best] = await d.db.query<{ rows: number; ticks: number; hidden: boolean }>('select rows, ticks, hidden from result where player = $1 and track = $2', [p.id, t.id]);
         if (!best) { // no row was made: a cap said no
           const [{ n }] = await d.db.query<{ n: number }>('select count(*)::int as n from result');
           throw n >= d.limits.results ? new Refuse(503, 'full', 'RS1') : new Refuse(429, 'slow', 'RS2');
@@ -49,7 +49,7 @@ export const resultRoutes = (d: Deps): Route[] => {
         answer.rank = await rankOf(d.db, t.id, p.id);
         const counts = await countsOf(d.db, t.id, t.rows);
         answer.players = counts.players; answer.finishers = counts.finished;
-        answer.canVote = !t.private && t.author !== p.id && best.rows * 4 >= t.rows; // the same rule the vote route applies
+        answer.canVote = !t.private && t.author !== p.id && best.rows * 4 >= t.rows && !best.hidden; // the same rule the vote route applies
         if (answer.canVote) answer.vote = (await d.db.query<{ stars: number; hard: number }>('select stars, hard from vote where player = $1 and track = $2', [p.id, t.id]))[0] ?? null;
         if (!kept) return { status: 200, body: answer };
         answer.improved = true;

@@ -138,3 +138,12 @@ test('a hidden track takes no place among the best, and shows no removal date', 
   expect(tracks.find(x => x.id === mine)).toMatchObject({ rank: 1 });
   expect(tracks.filter(x => x.id !== mine).map(x => [x.rank, x.removal])).toEqual([[null, null], [null, null]]);
 });
+test('a player whose result is hidden is not asked for a vote that would be refused', async () => {
+  const { drive } = await import('./testkit');
+  const t = await testApp();
+  const me = await seedKey(t.db, KEY_A);
+  const race = async () => (await t.call('POST', '/api/tracks/1/results', { key: KEY_A, bytes: drive(0) })).body.canVote;
+  expect(await race()).toBe(true);
+  await t.db.query('update result set hidden = true where player = $1', [me]);
+  expect([await race(), (await vote(t, 1, 5)).status]).toEqual([false, 403]);
+});
