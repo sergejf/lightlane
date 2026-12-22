@@ -1,4 +1,4 @@
-import { newBall } from './ball';
+import { launches, newBall } from './ball';
 import { flat, free, go, has, idle, limited, mk, rep, run, T, until } from './testkit';
 import type { Ball } from './types';
 
@@ -148,4 +148,7 @@ test('never respawns on a blue or white row, where a ball at rest would bounce o
   Object.assign(b, { x: 2.5, z: blue + 0.5 + T.respawnBack, safeX: 2.5, safeZ: blue + 0.5 + T.respawnBack, dead: 0.01, grounded: false });
   until(b, t, idle, 'respawn', free, 1);
   expect([t.tileAt(b.x, b.z), b.z]).toEqual(['normal', blue - 1.5]);
+});
+test('blue launches; white does so only where there is no warp', () => {
+  expect([launches('jump', limited), launches('warp', limited), launches('warp', free), launches('fast', free)]).toEqual([true, false, true, false]);
 });

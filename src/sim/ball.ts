@@ -1,5 +1,5 @@
 import type { Tuning } from './tuning';
-import { DT, type Ball, type Input, type Rules, type SimEvent, type Track } from './types';
+import { DT, type Ball, type Input, type Rules, type SimEvent, type Tile, type Track } from './types';
 
 export function newBall(track: Track, lane: number, jumps: number): Ball {
   const x = lane + 0.5, z = track.startZ / 2;
@@ -32,9 +32,7 @@ export function respawnSpot(b: Ball, track: Track, T: Tuning): [number, number] 
   const lanes = [0, 1, 2, 3, 4].sort((p, q) => Math.abs(p + 0.5 - b.safeX) - Math.abs(q + 0.5 - b.safeX));
   for (let row = Math.max(0, Math.floor(b.safeZ - T.respawnBack)); row >= 0; row--) {
     for (const lane of lanes) {
-      const tile = track.tileAt(lane + 0.5, row + 0.5);
-      // not blue or white either: a ball at rest there bounces on the spot and dribbles into the gap
-      if (tile !== 'hole' && tile !== 'throw' && tile !== 'jump' && tile !== 'warp') return [lane + 0.5, row + 0.5];
+      if (RESTS[track.tileAt(lane + 0.5, row + 0.5)]) return [lane + 0.5, row + 0.5];
     }
   }
   return [b.safeX, b.safeZ];
@@ -47,6 +45,18 @@ function launch(b: Ball, vy: number, T: Tuning) {
   b.vy = vy * Math.min(gain, T.chainMax);
   b.grounded = false;
 }
+
+/** Whether a tile throws the ball up as it lands: blue does, and so does white where the mode has no warp. */
+export const launches = (tile: Tile, rules: Rules): boolean => tile === 'jump' || (tile === 'warp' && !rules.warp);
+
+/**
+ * Where a fallen ball may be put back. A tile that moves a ball at rest is no place for one: on blue or white it bounces
+ * on the spot and dribbles into the gap.
+ */
+const RESTS: Record<Tile, boolean> = {
+  normal: true, fast: true, slow: true, reverse: true, start: true, finish: true,
+  hole: false, throw: false, jump: false, warp: false,
+};
 
 export function stepBall(b: Ball, i: number, track: Track, input: Input, rules: Rules, T: Tuning, events: SimEvent[]): void {
   // tile the ball stood on at the previous tick, to detect entering a new one
@@ -71,7 +81,7 @@ export function stepBall(b: Ball, i: number, track: Track, input: Input, rules: 
   if (b.grounded) {
     let tile = track.tileAt(b.x, b.z);
     if (tile === 'hole') return fall(b, i, T, events);
-    if (tile === 'warp' && !rules.warp) tile = 'jump';
+    if (launches(tile, rules)) tile = 'jump';
     b.safeX = Math.floor(b.x) + 0.5; b.safeZ = Math.floor(b.z) + 0.5;
     const entered = b.sinceLand === 0 || Math.floor(b.x) !== lastX || Math.floor(b.z) !== lastZ;
     if (b.sinceLand > T.chainWindow) b.chain = 0;
@@ -133,7 +143,7 @@ export function stepBall(b: Ball, i: number, track: Track, input: Input, rules: 
       if (tile === 'hole') return fall(b, i, T, events);
       const impact = Math.min(1.5, Math.max(0, -b.vy / T.jumpV));
       b.y = 0; b.vy = 0; b.grounded = true; b.sinceLand = 0;
-      if (tile === 'fast' || tile === 'jump' || (tile === 'warp' && !rules.warp)) b.chain++;
+      if (tile === 'fast' || launches(tile, rules)) b.chain++;
       events.push({ type: 'land', ball: i, impact, chain: b.chain });
     }
   }

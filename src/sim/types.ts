@@ -10,6 +10,7 @@ export interface Track {
   hints: { row: number; text: string }[];
   checkpoints: Checkpoint[];
   tileAt(x: number, z: number): Tile; // x outside 0..5 -> 'hole'; z < 0 -> 'start'; z >= length -> 'finish'
+  isGap(row: number): boolean; // no floor in any of the five lanes; false outside the track
 }
 export interface Input { throttle: number; steer: number; jump: boolean } // -1..1, -1..1, held
 export type Mode = 'arcade' | 'practice' | 'match' | 'race';

@@ -53,5 +53,6 @@ export function parseTrack(def: TrackDef): Track {
       if (z >= rows.length) return 'finish';
       return rows[Math.floor(z)][Math.floor(x)];
     },
+    isGap: row => all(row, 'hole'),
   };
 }

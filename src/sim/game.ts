@@ -1,4 +1,4 @@
-import { newBall, respawnSpot, stepBall } from './ball';
+import { launches, newBall, respawnSpot, stepBall } from './ball';
 import { collideBalls } from './collide';
 import type { Tuning } from './tuning';
 import { DT, type Ball, type Game, type Input, type Mode, type Rules, type Track } from './types';
@@ -36,18 +36,18 @@ export function createGame(mode: Mode, track: Track, trackIndex: number, ballCou
 const LANES = [0, 1, 2, 3, 4];
 /**
  * No jumps left and nothing but jumping would get the ball on: a gap across all five lanes is within two rows ahead
- * (or the ball just fell into it), and from where a fall would put it back there is no blue tile to launch it and no
+ * (or the ball just fell into it), and from where a fall would put it back there is no tile to launch it and no
  * checkpoint to hand it jumps. Without this the ball can only fall, come back and fall again until the clock runs out.
  */
 function isStranded(g: Game, b: Ball, T: Tuning): boolean {
   if (!g.rules.limitedJumps || b.jumpsLeft > 0 || b.finishTime !== null || !(b.grounded || b.dead > 0)) return false;
   const { track } = g, row = Math.floor(b.z);
-  const gap = [row, row + 1, row + 2].find(r => LANES.every(lane => track.tileAt(lane + 0.5, r + 0.5) === 'hole'));
+  const gap = [row, row + 1, row + 2].find(r => track.isGap(r));
   if (gap === undefined) return false;
   const check = track.checkpoints[g.nextCheck];
   if (g.mode === 'race' && check && check.row <= gap) return false;
   for (let r = Math.floor(respawnSpot(b, track, T)[1]); r < gap; r++) {
-    if (LANES.some(lane => track.tileAt(lane + 0.5, r + 0.5) === 'jump')) return false;
+    if (LANES.some(lane => launches(track.tileAt(lane + 0.5, r + 0.5), g.rules))) return false;
   }
   return true;
 }
