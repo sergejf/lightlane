@@ -2,6 +2,7 @@ import { checkTrack, reachable, width } from './check';
 import { build, generateTrack, shaped, type GenOptions } from './generate';
 import { bandOf, levelAt } from './levels';
 import { PIECES } from './pieces';
+import { controlHints } from '../tracks/hints';
 import { rng } from './rng';
 
 const opts = (d: number, seed = 1): GenOptions => ({ name: 't', seed, rows: Math.round(500 + 500 * d), difficulty: shaped(d) });
@@ -45,7 +46,7 @@ test('difficulty that rises along the track puts the holes at the end', () => {
   expect(holes(rows.slice(2000))).toBeGreaterThan(holes(rows.slice(0, 1000)) * 2);
 });
 test('hints mark the first green run and the first gap', () => {
-  const t = generateTrack({ ...opts(0), tiles: 'G', hints: true });
+  const t = generateTrack({ ...opts(0), tiles: 'G', hints: controlHints });
   expect(t.hints!.map(h => h.text)).toEqual(['Hold ↑ to speed up', '← → to steer', 'Stay on green to keep accelerating', 'This green ends in a hole: steer off it, or jump with Space', 'Space to jump the gap'].sort((a, b) => t.hints!.findIndex(h => h.text === a) - t.hints!.findIndex(h => h.text === b)));
   expect(t.hints).toHaveLength(5);
   const sting = t.hints!.find(h => h.text.startsWith('This green ends'))!.row;
