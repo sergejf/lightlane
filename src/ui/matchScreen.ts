@@ -2,7 +2,8 @@ import type { TrackList, TrackRow } from '../online/api';
 import { starsText } from '../online/format';
 import { RIVALS } from '../rivals';
 import { createBackdrop, type Backdrop } from './backdrop';
-import { flag } from './tracksScreen';
+import { button, h } from './dom';
+import { ACCENT, BANDS, flag } from './tracksScreen';
 import './tracks.css';
 
 export interface MatchScreen {
@@ -29,15 +30,6 @@ export interface MatchEvents {
   wished(): Promise<boolean>;
   /** Says it. Fails with a server refusal. */
   wish(): Promise<void>;
-}
-
-const BANDS = ['EASY', 'MEDIUM', 'HARD'], ACCENT = ['#2ff3ff', '#ffd23f', '#ff2d95'];
-type Child = Node | string | null;
-function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...children: Child[]): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  if (cls) el.className = cls;
-  el.append(...children.filter((c): c is Node | string => c !== null));
-  return el;
 }
 
 /** A player's track is picked by this much plus its id on the server; below it, a pick is a built-in track's number. */
@@ -75,13 +67,6 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
   };
   const names = new Map<number, string>(tracks.map((t, id) => [id, t.name]));
   const nameOf = (id: number) => names.get(id) ?? '';
-
-  function button(cls: string, onPress: () => void, ...children: Child[]): HTMLButtonElement {
-    const b = h('button', cls, ...children);
-    b.type = 'button';
-    b.addEventListener('click', onPress);
-    return b;
-  }
 
   function render() {
     section.style.setProperty('--accent', ACCENT[band]);

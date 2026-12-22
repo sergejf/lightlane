@@ -1,6 +1,7 @@
 import type { Stats } from '../online/api';
 import { summary } from '../online/stats';
-import { day, flag, h, type Child } from './tracksScreen';
+import { h, type Child } from './dom';
+import { day, flag } from './tracksScreen';
 
 const num = (n: number) => n.toLocaleString('en');
 const stat = (label: string, value: string) => h('div', 'stat', h('small', '', label), h('b', '', value));

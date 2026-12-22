@@ -4,6 +4,7 @@ import { COUNTRIES } from '../online/countries';
 import { dareLine, type Dare } from '../online/challenge';
 import { gap, shown, starsText } from '../online/format';
 import { createBackdrop, type Backdrop } from './backdrop';
+import { button, fill, h, type Child } from './dom';
 import './tracks.css';
 
 export interface TracksScreen {
@@ -28,17 +29,8 @@ export interface TracksEvents {
 }
 
 export const BANDS = ['EASY', 'MEDIUM', 'HARD'];
-const ACCENT = ['#2ff3ff', '#ffd23f', '#ff2d95'];
+export const ACCENT = ['#2ff3ff', '#ffd23f', '#ff2d95'];
 
-export type Child = Node | string | null;
-/** An element with a class and children. Text only ever goes in as text nodes: server strings are never parsed as markup. */
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...children: Child[]): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  if (cls) el.className = cls;
-  el.append(...children.filter((c): c is Node | string => c !== null));
-  return el;
-}
-export const fill = (el: HTMLElement, ...children: Child[]) => el.replaceChildren(...children.filter((c): c is Node | string => c !== null));
 /** A small flag: the country's, or the United Nations' for a player who gave none. */
 export const flag = (country: string | null, fallback: string | null = null): HTMLElement | null => {
   const code = country && COUNTRIES.includes(country) ? country : fallback;
@@ -69,12 +61,8 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
   const canvas = h('canvas', 'tracks-bg');
   const tabs = h('div', 'tabs'), table = h('div', 'table'), panel = h('div', 'panel'), main = h('main');
   const goName = h('b'), goSub = h('span'), footer = h('footer');
-  const back = h('button', 'back', 'Esc  Back');
-  back.type = 'button';
-  back.addEventListener('click', () => on.back());
-  const mineBtn = h('button', 'back mine', 'M  My tracks');
-  mineBtn.type = 'button';
-  mineBtn.addEventListener('click', () => { if (!busy) on.mine(); });
+  const back = button('back', () => on.back(), 'Esc  Back');
+  const mineBtn = button('back mine', () => { if (!busy) on.mine(); }, 'M  My tracks');
   const lists = h('div', 'lists');
   const section = h('section', 'tracks',
     canvas,
@@ -107,13 +95,6 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
       pages.set(key, { ...next, tracks, at: pin ? tracks.findIndex(t => t.id === pin.id) : page?.at ?? 0, loading: false });
       if (key === `${band}/${list}`) { render(); loadBoard(); }
     }, () => { first.delete(key); if (at !== visit) return; if (page) page.loading = false; else if (key === `${band}/${list}`) { failed = true; render(); } });
-  }
-
-  function button(cls: string, onPress: () => void, ...children: Child[]): HTMLButtonElement {
-    const b = h('button', cls, ...children);
-    b.type = 'button';
-    b.addEventListener('click', onPress);
-    return b;
   }
 
   function render() {

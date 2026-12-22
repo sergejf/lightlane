@@ -2,7 +2,8 @@ import type { Api, ApiError, Checked, Mine } from '../online/api';
 import { cleanName, isReserved } from '../online/names';
 import { limitText } from '../online/refusals';
 import { EXAMPLE_FILE, FILE_BYTES, parseTrackFile } from '../online/trackFile';
-import { BANDS, fill, h, type Child } from './tracksScreen';
+import { button, fill, h, type Child } from './dom';
+import { BANDS } from './tracksScreen';
 
 type Tick = 'ok' | 'bad' | 'wait';
 const CHECKS = ['File format', 'Rows and tiles', 'A way to the finish', 'Test drivers'];
@@ -32,13 +33,6 @@ export function download(name: string, text: string): void {
   a.href = url; a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-export function button(cls: string, onPress: () => void, ...children: Child[]): HTMLButtonElement {
-  const b = h('button', cls, ...children);
-  b.type = 'button';
-  b.addEventListener('click', onPress);
-  return b;
 }
 
 const STEP_NAMES = ['TRACK NAME', 'FILE', 'CHECK'];

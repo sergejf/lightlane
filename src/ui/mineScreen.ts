@@ -7,10 +7,11 @@ import { fileName, shown, starsText } from '../online/format';
 import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
 import { roadOf } from '../sim/track';
 import { TILE_COLOR } from '../render/world';
-import { box, button, confirmBox, download, openAddTrack, refusalText, TUNE_NAMES, type Box } from './addTrack';
+import { box, confirmBox, download, openAddTrack, refusalText, TUNE_NAMES, type Box } from './addTrack';
 import { createBackdrop, type Backdrop } from './backdrop';
+import { button, fill, h, type Child } from './dom';
 import { askName } from './nameBox';
-import { BANDS, boardTable, day, fill, flag, h, type Child } from './tracksScreen';
+import { BANDS, boardTable, day, flag } from './tracksScreen';
 import './tracks.css';
 
 export interface MineScreen { open(): void; close(): void; key(code: string): boolean; readonly isOpen: boolean }
