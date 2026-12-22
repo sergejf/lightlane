@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 5b7606ed2b4b and the test command is green",
+    "instruction": "Extract it once, provided the extracted piece has a simple signature. This concerns startApp.trackEnded, startApp.viewFor (src/shell.ts:1). trackEnded (line 295) and viewFor's trackDone case (line 388) both build `[b.finishTime ?? 99, game.balls[1].finishTime ?? 99]`, and viewFor then tests `t >= 99` and `times[0] < 99 && times[1] < 99` to mean 'did not finish'.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "done"
+  },
+  "caller_after": "const times = roundTimes(game);",
+  "caller_before": "const times: [number, number] = [b.finishTime ?? 99, game.balls[1].finishTime ?? 99];",
+  "carried": 0,
+  "closed": "2026-12-21T16:10:46Z",
+  "commit": null,
+  "evidence": "trackEnded (line 295) and viewFor's trackDone case (line 388) both build `[b.finishTime ?? 99, game.balls[1].finishTime ?? 99]`, and viewFor then tests `t >= 99` and `times[0] < 99 && times[1] < 99` to mean 'did not finish'.",
+  "facts": {},
+  "fingerprint": "5b7606ed2b4b",
+  "first_seen": "2026-12-21T16:02:41Z",
+  "fix": "local",
+  "headline": "{what} is written out in more than one place",
+  "last_seen": "2026-12-21T16:02:41Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Extract it once, provided the extracted piece has a simple signature.",
+  "rule": "aposd/repetition",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §9.3",
+  "status": "resolved",
+  "symbols": [
+    "src/shell.ts::startApp.trackEnded",
+    "src/shell.ts::startApp.viewFor"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Repetition",
+  "what": "a round's two finish times with 99 for 'did not finish'",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Changing the penalty time or how an unfinished round is scored means finding every 99 in shell.ts; missing one makes the round screen and the match totals disagree."
+}

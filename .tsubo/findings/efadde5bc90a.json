@@ -1,0 +1,64 @@
+{
+  "about": [
+    "hole"
+  ],
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding efadde5bc90a and the test command is green",
+    "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns src/sim/driver.ts, src/sim/game.ts (src/sim/driver.ts:1, src/sim/game.ts:1). gapAhead in driver.ts and isStranded in game.ts each test that all five lanes of a row are 'hole' with their own lane list and their own tileAt call, one sampling at z and the other at r + 0.5.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "blocks-this-change"
+  },
+  "caller_after": "track.isGap(z)",
+  "caller_before": "[0, 1, 2, 3, 4].every(lane => track.tileAt(lane + 0.5, z) === 'hole')",
+  "carried": 1,
+  "due": false,
+  "evidence": "gapAhead in driver.ts and isStranded in game.ts each test that all five lanes of a row are 'hole' with their own lane list and their own tileAt call, one sampling at z and the other at r + 0.5.",
+  "facts": {
+    "shared": [
+      "hole",
+      "jump"
+    ]
+  },
+  "fingerprint": "efadde5bc90a",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`src/sim/driver.ts` and `src/sim/game.ts` both know what counts as a gap across the whole track",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
+  "rule": "aposd/information-leakage",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/driver.ts",
+    "src/sim/game.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "fact",
+  "title": "Information leakage",
+  "what": "what counts as a gap across the whole track",
+  "where": [
+    [
+      "src/sim/driver.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes the number of lanes or what a ball falls through must edit both tests, or the computer player and the stranded rule disagree about where a gap is."
+}

@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 7fe6a8c5c9b3 and the test command is green",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns startApp.viewFor (src/shell.ts:328). viewFor's top level is a screen switch, but its raceDone, trackDone and matchResult cases each juggle several independent conditions at once (race, game.stranded, race.mine, race.status, dare, shareable(race), copiedFor; took, finish times under 99; w, next rival).",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "evidence": "viewFor's top level is a screen switch, but its raceDone, trackDone and matchResult cases each juggle several independent conditions at once (race, game.stranded, race.mine, race.status, dare, shareable(race), copiedFor; took, finish times under 99; w, next rival).",
+  "facts": {
+    "complexity": 53
+  },
+  "fingerprint": "7fe6a8c5c9b3",
+  "first_seen": "2026-12-21T16:02:41Z",
+  "fix": "local",
+  "headline": "{names} has more paths through it than fit in your head",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "ctfiyh",
+  "public": false,
+  "remedy": "Extract the cohesive parts into well-named functions that can each be understood alone.",
+  "rule": "ctfiyh/cyclomatic-complexity",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.2",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp.viewFor"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Cyclomatic complexity above seven",
+  "what": "viewFor",
+  "where": [
+    [
+      "src/shell.ts",
+      328,
+      430
+    ]
+  ],
+  "who_pays": "Changing one result screen means reading a dense conditional expression where every line depends on several pieces of state, and a missed case shows wrong text to the player."
+}

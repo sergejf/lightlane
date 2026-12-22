@@ -1,0 +1,49 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 6c4c3425afa0 and the test command is green",
+    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns createTracker (src/online/analytics.ts:12). createTracker has no comment of its own: nothing says that an undefined `key` or `quiet` makes it silent, that `visit` is the per-visit distinct id, or that an event is dropped whole and silently if any prop key matches /key|name|player/ or any string value is longer than 40 characters.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "evidence": "createTracker has no comment of its own: nothing says that an undefined `key` or `quiet` makes it silent, that `visit` is the per-visit distinct id, or that an event is dropped whole and silently if any prop key matches /key|name|player/ or any string value is longer than 40 characters.",
+  "facts": {},
+  "fingerprint": "6c4c3425afa0",
+  "first_seen": "2026-12-21T16:02:41Z",
+  "fix": "local",
+  "headline": "{names} does not say what it promises",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors.",
+  "rule": "aposd/missing-interface-comment",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 12, 13, 15",
+  "status": "open",
+  "symbols": [
+    "src/online/analytics.ts::createTracker"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Missing interface comment",
+  "what": "createTracker",
+  "where": [
+    [
+      "src/online/analytics.ts",
+      12,
+      22
+    ]
+  ],
+  "who_pays": "A caller adding a prop such as `trackName` or a long label loses the whole event without any sign, and only finds out from empty dashboards."
+}

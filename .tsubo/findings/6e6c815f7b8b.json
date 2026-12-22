@@ -1,0 +1,77 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 6e6c815f7b8b and the test command is green",
+    "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/server/mine.ts, src/server/stats.ts, src/server/tracks.ts, src/server/votes.ts (src/server/tracks.ts:33, src/server/tracks.ts:52, src/server/mine.ts:30, src/server/mine.ts:58, src/server/stats.ts:73, src/server/votes.ts:29). Results and votes of hidden players do not count. src/server/tracks.ts has this as VISIBLE but does not export it; the condition 'not hidden', with the join to the player that it needs, is typed out again in the queries of src/server/mine.ts, src/server/stats.ts, src/server/votes.ts and in FIGURES in tracks.ts itself.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "Results and votes of hidden players do not count. src/server/tracks.ts has this as VISIBLE but does not export it; the condition 'not hidden', with the join to the player that it needs, is typed out again in the queries of src/server/mine.ts, src/server/stats.ts, src/server/votes.ts and in FIGURES in tracks.ts itself.",
+  "facts": {},
+  "fingerprint": "6e6c815f7b8b",
+  "first_seen": "2026-12-22T00:55:04Z",
+  "fix": "interface",
+  "headline": "Several parts each have to know which results and votes count: `src/server/mine.ts`, `src/server/stats.ts`, `src/server/tracks.ts` and `src/server/votes.ts`",
+  "last_seen": "2026-12-22T00:55:04Z",
+  "level": "architecture",
+  "pack": "aposd",
+  "places": [
+    "src/server/tracks.ts:33",
+    "src/server/tracks.ts:52",
+    "src/server/mine.ts:30",
+    "src/server/mine.ts:58",
+    "src/server/stats.ts:73",
+    "src/server/votes.ts:29"
+  ],
+  "public": true,
+  "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+  "rule": "aposd/architecture-one-owner",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+  "status": "open",
+  "symbols": [
+    "src/server/mine.ts",
+    "src/server/stats.ts",
+    "src/server/tracks.ts",
+    "src/server/votes.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Architecture: decision with several owners",
+  "what": "which results and votes count",
+  "where": [
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/stats.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/tracks.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/votes.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds another reason for not counting someone, such as a flagged result, has to change about a dozen queries in four files; a missed one lets those results still earn a maker public places or move a track's rating."
+}

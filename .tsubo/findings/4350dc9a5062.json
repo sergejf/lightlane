@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 4350dc9a5062 and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns MAP (src/render/feedback.ts:1). MAP gives tick and timeout a red tint with the note 'shown by the HUD', but handle in renderer.ts skips both events before it uses the tint, so it never appears; feedback.test.ts still checks that both are visible.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "MAP gives tick and timeout a red tint with the note 'shown by the HUD', but handle in renderer.ts skips both events before it uses the tint, so it never appears; feedback.test.ts still checks that both are visible.",
+  "facts": {},
+  "fingerprint": "4350dc9a5062",
+  "first_seen": "2026-12-21T22:29:23Z",
+  "fix": "local",
+  "headline": "`MAP` does something a reader cannot see",
+  "last_seen": "2026-12-21T22:29:23Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/render/feedback.ts::MAP"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "the red tint of tick and timeout",
+  "where": [
+    [
+      "src/render/feedback.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes the colour or strength of these two entries sees no effect and no failing test, and has to trace the skip list in another file to learn why."
+}

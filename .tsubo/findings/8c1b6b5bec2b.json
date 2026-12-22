@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 8c1b6b5bec2b and the test command is green",
+    "instruction": "Extract it once, provided the extracted piece has a simple signature. This concerns EVENT_COLOR, TILE_COLOR (src/render/feedback.ts:1). EVENT_COLOR repeats six colours of TILE_COLOR in world.ts (fast, slow, jump as bounce, reverse, throw, warp) as literals; the cyan of reverse is written again as CYAN in feedback.ts and as 0x2ff3ff in the renderer's draw.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "fast: TILE_COLOR.fast, slow: TILE_COLOR.slow, bounce: TILE_COLOR.jump",
+  "caller_before": "fast: 0x3dff8f, slow: 0xff3b4e, bounce: 0x3aa0ff",
+  "carried": 0,
+  "due": false,
+  "evidence": "EVENT_COLOR repeats six colours of TILE_COLOR in world.ts (fast, slow, jump as bounce, reverse, throw, warp) as literals; the cyan of reverse is written again as CYAN in feedback.ts and as 0x2ff3ff in the renderer's draw.",
+  "facts": {},
+  "fingerprint": "8c1b6b5bec2b",
+  "first_seen": "2026-12-21T22:29:23Z",
+  "fix": "local",
+  "headline": "The colour of each tile kind is written out in more than one place",
+  "last_seen": "2026-12-21T22:29:23Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Extract it once, provided the extracted piece has a simple signature.",
+  "rule": "aposd/repetition",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §9.3",
+  "status": "open",
+  "symbols": [
+    "src/render/feedback.ts::EVENT_COLOR",
+    "src/render/world.ts::TILE_COLOR"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Repetition",
+  "what": "the colour of each tile kind",
+  "where": [
+    [
+      "src/render/feedback.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes a tile's colour has to find the copies too, or the sparks and the screen tint no longer match the tile that caused them."
+}

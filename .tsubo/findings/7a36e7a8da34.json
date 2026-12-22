@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 7a36e7a8da34 and the test command is green",
+    "instruction": "Follow the existing convention. This concerns collideBalls (src/sim/collide.ts:1). collideBalls writes the largest sideways knock (8), the sideways share of a glancing hit (0.02) and the impact scale (push * 2) as bare numbers, while the other collision values (restitution, knockDecay, knockGrip) are in TUNING with their units.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "Math.max(-T.knockMax, Math.min(T.knockMax, v))",
+  "caller_before": "Math.max(-8, Math.min(8, v))",
+  "carried": 0,
+  "due": false,
+  "evidence": "collideBalls writes the largest sideways knock (8), the sideways share of a glancing hit (0.02) and the impact scale (push * 2) as bare numbers, while the other collision values (restitution, knockDecay, knockGrip) are in TUNING with their units.",
+  "facts": {},
+  "fingerprint": "7a36e7a8da34",
+  "first_seen": "2026-12-21T22:23:06Z",
+  "fix": "local",
+  "headline": "`collideBalls` does collision constants outside the tuning table differently from the rest of the repo",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Follow the existing convention.",
+  "rule": "aposd/inconsistency",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 17",
+  "status": "open",
+  "symbols": [
+    "src/sim/collide.ts::collideBalls"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Inconsistency",
+  "what": "collision constants outside the tuning table",
+  "where": [
+    [
+      "src/sim/collide.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever tunes how hits feel cannot reach these with the ?tune=1 panel, which shows only what is in TUNING, and has to find unexplained numbers in the formula instead."
+}

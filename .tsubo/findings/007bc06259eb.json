@@ -1,0 +1,145 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 007bc06259eb and the test command is green",
+    "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/online/api.ts, src/server (src/server/app.ts:18, src/online/api.ts:28, src/server/mine.ts:15, src/online/api.ts:8, src/server/players.ts:7, src/online/identity.ts:2). The shapes of the answers are written by hand on both sides: Mine in src/server/mine.ts and again in src/online/api.ts, and the refusal codes as Code in src/server/app.ts and as Fail and FAILS in api.ts. The lists already differ: the server can refuse with 'nokey' and 'big', which api.ts does not know and shows as 'down'. The pattern of a player's key is written three times, in src/server/players.ts, src/online/identity.ts and src/online/keyText.ts. api.ts casts what arrives to its own types, so the compiler cannot notice a difference.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "import type { Mine, Code } from '../protocol'",
+  "caller_before": "export interface Mine { ... } // in both src/server/mine.ts and src/online/api.ts",
+  "carried": 0,
+  "due": false,
+  "evidence": "The shapes of the answers are written by hand on both sides: Mine in src/server/mine.ts and again in src/online/api.ts, and the refusal codes as Code in src/server/app.ts and as Fail and FAILS in api.ts. The lists already differ: the server can refuse with 'nokey' and 'big', which api.ts does not know and shows as 'down'. The pattern of a player's key is written three times, in src/server/players.ts, src/online/identity.ts and src/online/keyText.ts. api.ts casts what arrives to its own types, so the compiler cannot notice a difference.",
+  "facts": {},
+  "fingerprint": "007bc06259eb",
+  "first_seen": "2026-12-22T00:55:04Z",
+  "fix": "interface",
+  "headline": "Several parts each have to know what the page and the server send each other: `src/online/api.ts` and `src/server`",
+  "last_seen": "2026-12-22T00:55:04Z",
+  "level": "architecture",
+  "pack": "aposd",
+  "places": [
+    "src/server/app.ts:18",
+    "src/online/api.ts:28",
+    "src/server/mine.ts:15",
+    "src/online/api.ts:8",
+    "src/server/players.ts:7",
+    "src/online/identity.ts:2"
+  ],
+  "public": true,
+  "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+  "rule": "aposd/architecture-one-owner",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+  "status": "open",
+  "symbols": [
+    "src/online/api.ts",
+    "src/server"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Architecture: decision with several owners",
+  "what": "what the page and the server send each other",
+  "where": [
+    [
+      "src/online/api.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/app.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/cleanup.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/db.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/http.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/jobs.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/limits.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/main.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/players.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/results.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/routes.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/snapshot.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/stats.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/testkit.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/tracks.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/votes.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/worker.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a field or a refusal on the server gets no error when the page is not changed with it; the player sees a missing value or is told that the server is down."
+}

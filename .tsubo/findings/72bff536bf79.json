@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 72bff536bf79 and the test command is green",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns stepBall (src/sim/ball.ts:51). stepBall has a complexity of 48: death and respawn, early jump release, the effects of seven tile kinds mixed with warp and throttle, the choice between throw, bounce and jump, and landing are one function.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "stepBall has a complexity of 48: death and respawn, early jump release, the effects of seven tile kinds mixed with warp and throttle, the choice between throw, bounce and jump, and landing are one function.",
+  "facts": {
+    "complexity": 48
+  },
+  "fingerprint": "72bff536bf79",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`stepBall` has more paths through it than fit in your head",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Extract the cohesive parts into well-named functions that can each be understood alone.",
+  "rule": "ctfiyh/cyclomatic-complexity",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/ball.ts::stepBall"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Cyclomatic complexity above seven",
+  "what": "",
+  "where": [
+    [
+      "src/sim/ball.ts",
+      51,
+      140
+    ]
+  ],
+  "who_pays": "Whoever adds a tile or changes warp has to check the change against every other condition in the function, and a mistake also breaks the replay of stored results."
+}

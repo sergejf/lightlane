@@ -1,0 +1,28 @@
+{
+  "blocking": 0,
+  "by_rule": {
+    "aposd/architecture-deep-modules": 1,
+    "aposd/architecture-hub": 1,
+    "aposd/architecture-one-owner": 7,
+    "aposd/architecture-spread-decision": 1
+  },
+  "fixed": 0,
+  "mode": "architecture",
+  "open": 10,
+  "route_to": [],
+  "stamp": {
+    "base": null,
+    "change": null,
+    "head": "d445075c4f7bf8c6c4b7530eeda690e8d5cfd551",
+    "model": "claude-opus-5-6",
+    "packs": {
+      "aposd": "1.3.0+063b4593",
+      "cleanarch": "1.0.0+fd6a2a7d",
+      "ctfiyh": "1.2.1+303d5e51"
+    },
+    "time": "2026-12-22T00:55:04Z"
+  },
+  "tests": "green",
+  "verdict": "pass",
+  "version": "2.5.0"
+}

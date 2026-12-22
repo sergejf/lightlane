@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding c99f2b7510e5 and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns Track, track (src/online/analytics.ts:1). analytics.ts exports `track` and `Track` for usage counting, in a game whose central noun is the race track (sim/types `Track`); shell.ts imports both, and inside `prepareRace` a local `let track: Track` (the race track) shadows the imported analytics `track` function.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "usage('race_end', { track: r.load.id })",
+  "caller_before": "track('race_end', { track: r.load.id })",
+  "carried": 0,
+  "evidence": "analytics.ts exports `track` and `Track` for usage counting, in a game whose central noun is the race track (sim/types `Track`); shell.ts imports both, and inside `prepareRace` a local `let track: Track` (the race track) shadows the imported analytics `track` function.",
+  "facts": {},
+  "fingerprint": "c99f2b7510e5",
+  "first_seen": "2026-12-21T16:10:46Z",
+  "fix": "local",
+  "headline": "{names} does something a reader cannot see",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/online/analytics.ts::Track",
+    "src/online/analytics.ts::track"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "the analytics names track and Track",
+  "where": [
+    [
+      "src/online/analytics.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A reader of shell.ts has to work out which 'track' is meant at each use, and a future edit that calls track('...') inside prepareRace hits the local Track and fails to compile or, worse, is mistaken for a track operation."
+}

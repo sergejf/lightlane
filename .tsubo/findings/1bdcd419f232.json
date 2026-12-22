@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 1bdcd419f232 and the test command is green",
+    "instruction": "Refactor first, so the design is what it would have been with this feature known from the start, then add the feature. This concerns startApp.dispatch, startApp.finishRace, startApp.shareable (src/shell.ts:1). Racing a private test track from My tracks is handled by `r.load.private` checks scattered through the race code: a special branch and early return inside finishRace's submit callback, a guard in `tell`, a flag in the race_end event, a condition in shareable, and another in dispatch's tracksScreen.open.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "evidence": "Racing a private test track from My tracks is handled by `r.load.private` checks scattered through the race code: a special branch and early return inside finishRace's submit callback, a guard in `tell`, a flag in the race_end event, a condition in shareable, and another in dispatch's tracksScreen.open.",
+  "facts": {},
+  "fingerprint": "1bdcd419f232",
+  "first_seen": "2026-12-21T16:10:46Z",
+  "fix": "interface",
+  "headline": "{names} was extended by bolting on, not by redesign",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Refactor first, so the design is what it would have been with this feature known from the start, then add the feature.",
+  "rule": "aposd/tactical-patch",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 3 and §16.1",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp.dispatch",
+    "src/shell.ts::startApp.finishRace",
+    "src/shell.ts::startApp.shareable"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Tactical patch",
+  "what": "private test tracks",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Each new race feature must remember to ask whether it applies to private tests, and the race-result flow can no longer be described without 'except on a private track' at several points."
+}

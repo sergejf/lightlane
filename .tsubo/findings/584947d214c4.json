@@ -1,0 +1,55 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 584947d214c4 and the test command is green",
+    "instruction": "Redesign so the special case is an ordinary instance of the general mechanism (a rule table, a strategy, a parameter). This concerns isStranded (src/sim/game.ts:42). isStranded is a general test for a ball with no way across a gap, but it holds if (g.mode === 'race' && check && check.row <= gap) return false, because only race mode gives out jumps at checkpoints, in stepGame.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "isStranded is a general test for a ball with no way across a gap, but it holds if (g.mode === 'race' && check && check.row <= gap) return false, because only race mode gives out jumps at checkpoints, in stepGame.",
+  "facts": {
+    "compares_against": [
+      "jump",
+      "race"
+    ]
+  },
+  "fingerprint": "584947d214c4",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`isStranded` has a special case built in for race mode's checkpoint refill",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": false,
+  "remedy": "Redesign so the special case is an ordinary instance of the general mechanism (a rule table, a strategy, a parameter).",
+  "rule": "aposd/special-general-mixture",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §9.4",
+  "status": "open",
+  "symbols": [
+    "src/sim/game.ts::isStranded"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Special-general mixture",
+  "what": "race mode's checkpoint refill",
+  "where": [
+    [
+      "src/sim/game.ts",
+      42,
+      53
+    ]
+  ],
+  "who_pays": "Whoever gives another mode checkpoints that refill jumps must also find this line, or that mode ends runs as stranded just before the refill."
+}

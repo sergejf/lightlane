@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding ae4493822514 and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns Rules.limit (src/sim/types.ts:1). Rules is { limitedJumps, warp, countdown, limit } with no comment; limit is the clock ceiling in seconds for modes without a countdown (99, and also the 'did not finish' time), but next to limitedJumps it reads as a jump limit.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "Rules is { limitedJumps, warp, countdown, limit } with no comment; limit is the clock ceiling in seconds for modes without a countdown (99, and also the 'did not finish' time), but next to limitedJumps it reads as a jump limit.",
+  "facts": {},
+  "fingerprint": "ae4493822514",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`Rules.limit` does something a reader cannot see",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/types.ts::Rules.limit"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "Rules.limit",
+  "where": [
+    [
+      "src/sim/types.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A reader configuring a new mode is likely to set limit as a number of jumps, ending runs at that many seconds instead."
+}

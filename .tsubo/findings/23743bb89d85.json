@@ -1,0 +1,151 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 23743bb89d85 and the test command is green",
+    "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/server, src/shell.ts, src/ui/mineScreen.ts (src/server/mine.ts:44, src/server/mine.ts:154, src/shell.ts:263, src/ui/mineScreen.ts:194, src/ui/mineScreen.ts:31, src/server/votes.ts:22). A track may be published once its maker has driven a quarter of it, or all of it if the test drivers could not finish. src/server/mine.ts writes this three times (canPublish, the publish route, the difficulty route), and src/shell.ts and src/ui/mineScreen.ts work it out again from the row numbers. The same quarter decides who may vote, in src/server/votes.ts and src/server/results.ts. The goals for another public place (25 players, 10 votes, 3.5 stars) and the 6 months and 100 best that keep a track are also typed twice, in the server and in mineScreen.ts. They already disagree: shell.ts forgets the second half of the rule and tells the maker of a track the drivers could not finish that it can be published after a quarter, which the server then refuses.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "posted.canPublish ? 'the track can be published' : ...",
+  "caller_before": "(r.best?.rows ?? 0) * 4 >= r.rows ? 'the track can be published' : ...",
+  "carried": 0,
+  "due": false,
+  "evidence": "A track may be published once its maker has driven a quarter of it, or all of it if the test drivers could not finish. src/server/mine.ts writes this three times (canPublish, the publish route, the difficulty route), and src/shell.ts and src/ui/mineScreen.ts work it out again from the row numbers. The same quarter decides who may vote, in src/server/votes.ts and src/server/results.ts. The goals for another public place (25 players, 10 votes, 3.5 stars) and the 6 months and 100 best that keep a track are also typed twice, in the server and in mineScreen.ts. They already disagree: shell.ts forgets the second half of the rule and tells the maker of a track the drivers could not finish that it can be published after a quarter, which the server then refuses.",
+  "facts": {},
+  "fingerprint": "23743bb89d85",
+  "first_seen": "2026-12-22T00:55:04Z",
+  "fix": "interface",
+  "headline": "Several parts each have to know the rules for publishing a track and keeping it: `src/server`, `src/shell.ts` and `src/ui/mineScreen.ts`",
+  "last_seen": "2026-12-22T00:55:04Z",
+  "level": "architecture",
+  "pack": "aposd",
+  "places": [
+    "src/server/mine.ts:44",
+    "src/server/mine.ts:154",
+    "src/shell.ts:263",
+    "src/ui/mineScreen.ts:194",
+    "src/ui/mineScreen.ts:31",
+    "src/server/votes.ts:22"
+  ],
+  "public": true,
+  "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+  "rule": "aposd/architecture-one-owner",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+  "status": "open",
+  "symbols": [
+    "src/server",
+    "src/shell.ts",
+    "src/ui/mineScreen.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Architecture: decision with several owners",
+  "what": "the rules for publishing a track and keeping it",
+  "where": [
+    [
+      "src/server/app.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/cleanup.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/db.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/http.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/jobs.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/limits.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/main.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/players.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/results.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/routes.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/snapshot.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/stats.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/testkit.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/tracks.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/votes.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/worker.ts",
+      1,
+      1
+    ],
+    [
+      "src/shell.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/mineScreen.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes what it takes to publish, vote or keep a track has to find the server routes, their SQL and two screens, or makers are promised something the server refuses, as happens today."
+}

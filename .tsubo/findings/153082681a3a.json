@@ -1,0 +1,62 @@
+{
+  "action": {
+    "assignee": "tsubo",
+    "done_when": "`tsubo.py check` no longer raises finding 153082681a3a and the test command is green",
+    "instruction": "Move the special case up into the code that owns that use case. This concerns startApp.frame (src/shell.ts:444). `frame` is the general step-and-draw loop, but it carries eight separate `game.mode === 'race'` branches for one use case: the R restart, quantising controls, pushing to `race.recorder`, following the ghost, collecting `race.falls`, picking the tune, and passing the ghost ball to the renderer and HUD.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "tsubo",
+    "trigger": "blocks-this-change"
+  },
+  "caller_after": "race?.tick(game, controls);",
+  "caller_before": "if (game.mode === 'race') race?.recorder.push(controls); ... if (game.mode === 'race') race?.ghost?.follow(game.ticks);",
+  "carried": 0,
+  "evidence": "`frame` is the general step-and-draw loop, but it carries eight separate `game.mode === 'race'` branches for one use case: the R restart, quantising controls, pushing to `race.recorder`, following the ghost, collecting `race.falls`, picking the tune, and passing the ghost ball to the renderer and HUD.",
+  "facts": {
+    "compares_against": [
+      "checkpoint",
+      "fall",
+      "nojump",
+      "paused",
+      "playing",
+      "practice",
+      "race",
+      "ready",
+      "running",
+      "trackDone"
+    ]
+  },
+  "fingerprint": "153082681a3a",
+  "first_seen": "2026-12-21T16:10:46Z",
+  "fix": "local",
+  "headline": "{names} has a special case built in for {what}",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "aposd",
+  "public": false,
+  "remedy": "Move the special case up into the code that owns that use case.",
+  "rule": "aposd/special-general-mixture",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §9.4",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp.frame"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Special-general mixture",
+  "what": "the online race inside the frame loop",
+  "where": [
+    [
+      "src/shell.ts",
+      444,
+      511
+    ]
+  ],
+  "who_pays": "Each new race feature adds another mode check inside the hottest, longest function of the shell, and a change to how races record or replay has to be threaded through the general loop rather than made in one place."
+}

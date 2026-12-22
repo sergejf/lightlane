@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 9edfed514925 and the test command is green",
+    "instruction": "Group values that belong together into one named type. This concerns startApp (src/shell.ts:39). startApp holds 54 parameters, locals and closure `let`s (state, game, race, dare, copiedFor, voting, totals, rounds, matchLevel, opponent, newRecord, hintsShown, acc, last, lastContact, jumpLocked, credits, ...) that every inner function can read and write for the page's lifetime.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "evidence": "startApp holds 54 parameters, locals and closure `let`s (state, game, race, dare, copiedFor, voting, totals, rounds, matchLevel, opponent, newRecord, hintsShown, acc, last, lastContact, jumpLocked, credits, ...) that every inner function can read and write for the page's lifetime.",
+  "facts": {
+    "variables": 54
+  },
+  "fingerprint": "9edfed514925",
+  "first_seen": "2026-12-21T16:02:41Z",
+  "fix": "local",
+  "headline": "{names} juggles more things at once than a reader can track",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Group values that belong together into one named type.",
+  "rule": "ctfiyh/count-the-variables",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.2.1 and §7.2.7",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Count the variables",
+  "what": "startApp",
+  "where": [
+    [
+      "src/shell.ts",
+      39,
+      541
+    ]
+  ],
+  "who_pays": "Anyone changing one inner function has to check which of these shared variables it and its siblings read and write; the match bookkeeping alone (totals, rounds, matchLevel, opponent) is spread over dispatch, trackEnded and viewFor."
+}

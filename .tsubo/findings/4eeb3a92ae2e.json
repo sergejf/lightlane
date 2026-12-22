@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 4eeb3a92ae2e and the test command is green",
+    "instruction": "Replace branching with data: a lookup table or a polymorphic type. This concerns createRenderer.handle (src/render/renderer.ts:132). handle has a complexity of 17: an early exit for undrawn balls, a skip list, conditions on the event type, on the feedback fields and on whether the ball is already reversed all follow each other in one loop.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "handle has a complexity of 17: an early exit for undrawn balls, a skip list, conditions on the event type, on the feedback fields and on whether the ball is already reversed all follow each other in one loop.",
+  "facts": {
+    "complexity": 17
+  },
+  "fingerprint": "4eeb3a92ae2e",
+  "first_seen": "2026-12-21T22:29:23Z",
+  "fix": "local",
+  "headline": "`createRenderer.handle` has more paths through it than fit in your head",
+  "last_seen": "2026-12-21T22:29:23Z",
+  "pack": "ctfiyh",
+  "public": false,
+  "remedy": "Replace branching with data: a lookup table or a polymorphic type.",
+  "rule": "ctfiyh/cyclomatic-complexity",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.2",
+  "status": "open",
+  "symbols": [
+    "src/render/renderer.ts::createRenderer.handle"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Cyclomatic complexity above seven",
+  "what": "",
+  "where": [
+    [
+      "src/render/renderer.ts",
+      132,
+      146
+    ]
+  ],
+  "who_pays": "Whoever adds an event has to work through every condition to know which of ring, tint, flash, shake and streak it will really get."
+}

@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 7d1d80a58479 and the test command is green",
+    "instruction": "Group values that belong together into one named type. This concerns createRenderer (src/render/renderer.ts:29). createRenderer keeps about twenty names alive for its inner functions, among them four arrays with one entry per ball (balls, positions, rush, fx) that draw fills, handle changes and scenePass.render reads.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "createRenderer keeps about twenty names alive for its inner functions, among them four arrays with one entry per ball (balls, positions, rush, fx) that draw fills, handle changes and scenePass.render reads.",
+  "facts": {
+    "variables": 20
+  },
+  "fingerprint": "7d1d80a58479",
+  "first_seen": "2026-12-21T22:29:23Z",
+  "fix": "local",
+  "headline": "`createRenderer` juggles more things at once than a reader can track",
+  "last_seen": "2026-12-21T22:29:23Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Group values that belong together into one named type.",
+  "rule": "ctfiyh/count-the-variables",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.2.1 and §7.2.7",
+  "status": "open",
+  "symbols": [
+    "src/render/renderer.ts::createRenderer"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Count the variables",
+  "what": "",
+  "where": [
+    [
+      "src/render/renderer.ts",
+      29,
+      150
+    ]
+  ],
+  "who_pays": "Whoever adds something per ball has to keep four parallel arrays in step across three functions and know which of them may still be empty."
+}

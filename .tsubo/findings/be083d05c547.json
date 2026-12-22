@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding be083d05c547 and the test command is green",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp.finishRace (src/shell.ts:248). finishRace is 38 lines with nested promise callbacks that read and set r.status, r.best, r.posted, voting and timers, with separate paths for unpostable runs, private tests, celebrations, the name box and the vote box.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "evidence": "finishRace is 38 lines with nested promise callbacks that read and set r.status, r.best, r.posted, voting and timers, with separate paths for unpostable runs, private tests, celebrations, the name box and the vote box.",
+  "facts": {
+    "lines": 38,
+    "widest_line": 185
+  },
+  "fingerprint": "be083d05c547",
+  "first_seen": "2026-12-21T16:02:41Z",
+  "fix": "local",
+  "headline": "{names} does not fit on one screen",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "ctfiyh",
+  "public": false,
+  "remedy": "Extract the parts that have a clear description of their own.",
+  "rule": "ctfiyh/eighty-twenty-four",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.3",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp.finishRace"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "The 80/24 rule",
+  "what": "finishRace",
+  "where": [
+    [
+      "src/shell.ts",
+      248,
+      285
+    ]
+  ],
+  "who_pays": "Changing what happens after a race (a new message, a new prompt) means tracing r.status through four assignments across nested callbacks and timeouts."
+}

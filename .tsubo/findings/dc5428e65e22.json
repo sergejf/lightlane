@@ -1,0 +1,70 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding dc5428e65e22 and the test command is green",
+    "instruction": "Move each feature's decisions into the module that owns the feature, and leave only the wiring here. This concerns src/shell.ts (src/shell.ts:248, src/shell.ts:288, src/shell.ts:187, src/shell.ts:328, src/shell.ts:91, src/shell.ts:105). startApp in src/shell.ts connects the parts, but also decides what belongs to single features: when a race is posted and what the player is told about it (finishRace), how a match is scored and recorded (dispatch, trackEnded), the text of every result screen (viewFor), how a player's secret key is replaced, which music level goes with a difficulty, and how a challenge link is made. All of it shares one set of variables inside one function, and there is no test file for it.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "startApp in src/shell.ts connects the parts, but also decides what belongs to single features: when a race is posted and what the player is told about it (finishRace), how a match is scored and recorded (dispatch, trackEnded), the text of every result screen (viewFor), how a player's secret key is replaced, which music level goes with a difficulty, and how a challenge link is made. All of it shares one set of variables inside one function, and there is no test file for it.",
+  "facts": {
+    "imports": {
+      "src": 5,
+      "src/audio": 1,
+      "src/input": 1,
+      "src/online": 8,
+      "src/render": 1,
+      "src/sim": 6,
+      "src/tracks": 1,
+      "src/ui": 9
+    }
+  },
+  "fingerprint": "dc5428e65e22",
+  "first_seen": "2026-12-22T00:55:04Z",
+  "fix": "interface",
+  "headline": "Almost everything runs through `src/shell.ts`",
+  "last_seen": "2026-12-22T00:55:04Z",
+  "level": "architecture",
+  "pack": "aposd",
+  "places": [
+    "src/shell.ts:248",
+    "src/shell.ts:288",
+    "src/shell.ts:187",
+    "src/shell.ts:328",
+    "src/shell.ts:91",
+    "src/shell.ts:105"
+  ],
+  "public": true,
+  "remedy": "Move each feature's decisions into the module that owns the feature, and leave only the wiring here.",
+  "rule": "aposd/architecture-hub",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 2",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Architecture: everything runs through one file",
+  "what": "",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      516
+    ]
+  ],
+  "who_pays": "Whoever changes the online race, the match, the key replacement or a result screen edits the same 500-line function, has to work out which shared variables the other features rely on, and has no test to say what broke."
+}

@@ -1,0 +1,65 @@
+{
+  "about": [
+    "finished"
+  ],
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 88ae8e34094c and the test command is green",
+    "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns src/shell.ts, src/sim/game.ts (src/shell.ts:1, src/sim/game.ts:1). sim/game.ts exports ended(phase) and raceResult(g).finished, but shell.ts frame still spells the first as game.phase !== 'ready' && game.phase !== 'running' for the backdrop, and finishRace recomputes finished: game.phase === 'finished' although it already holds raceResult(game).",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "blocks-this-change"
+  },
+  "caller_after": "if (ended(game.phase)) game = attract();",
+  "caller_before": "if (game.phase !== 'ready' && game.phase !== 'running') game = attract();",
+  "carried": 1,
+  "due": false,
+  "evidence": "sim/game.ts exports ended(phase) and raceResult(g).finished, but shell.ts frame still spells the first as game.phase !== 'ready' && game.phase !== 'running' for the backdrop, and finishRace recomputes finished: game.phase === 'finished' although it already holds raceResult(game).",
+  "facts": {
+    "shared": [
+      "arcade",
+      "finished",
+      "race"
+    ]
+  },
+  "fingerprint": "88ae8e34094c",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`src/shell.ts` and `src/sim/game.ts` both know which phases mean a track has ended or was finished",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
+  "rule": "aposd/information-leakage",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts",
+    "src/sim/game.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "fact",
+  "title": "Information leakage",
+  "what": "which phases mean a track has ended or was finished",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a phase or changes what counts as finished must also find these two conditions in shell.ts, or the backdrop restarts at the wrong time and the server is told a different result from the one shown."
+}

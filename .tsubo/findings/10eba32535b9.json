@@ -1,0 +1,70 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 10eba32535b9 and the test command is green",
+    "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/rivals.ts, src/save.ts, src/sim/driver.ts (src/rivals.ts:2, src/sim/driver.ts:24, src/save.ts:16, src/save.ts:36, src/save.ts:38). The five match opponents are two lists that have to be kept in step by position: names in src/rivals.ts and skills as LEVELS in src/sim/driver.ts. src/save.ts has the number five again in its defaults and in the checks on a stored game.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "The five match opponents are two lists that have to be kept in step by position: names in src/rivals.ts and skills as LEVELS in src/sim/driver.ts. src/save.ts has the number five again in its defaults and in the checks on a stored game.",
+  "facts": {},
+  "fingerprint": "10eba32535b9",
+  "first_seen": "2026-12-22T00:55:04Z",
+  "fix": "interface",
+  "headline": "Several parts each have to know how many rivals there are and in which order: `src/rivals.ts`, `src/save.ts` and `src/sim/driver.ts`",
+  "last_seen": "2026-12-22T00:55:04Z",
+  "level": "architecture",
+  "pack": "aposd",
+  "places": [
+    "src/rivals.ts:2",
+    "src/sim/driver.ts:24",
+    "src/save.ts:16",
+    "src/save.ts:36",
+    "src/save.ts:38"
+  ],
+  "public": true,
+  "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+  "rule": "aposd/architecture-one-owner",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+  "status": "open",
+  "symbols": [
+    "src/rivals.ts",
+    "src/save.ts",
+    "src/sim/driver.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Architecture: decision with several owners",
+  "what": "how many rivals there are and in which order",
+  "where": [
+    [
+      "src/rivals.ts",
+      1,
+      1
+    ],
+    [
+      "src/save.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/driver.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a sixth rival has to edit three files; if save.ts is missed, choosing the new rival is not remembered, and if its length check is raised without converting old saves, players lose their record of wins and losses."
+}

@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 1d6eb3b12e65 and the test command is green",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns createWorld (src/render/world.ts:46). createWorld is 96 lines that build four independent things, the tiles, the stars, the striped sun and the dust, with the tile state declared at the top and used again only after all the scenery.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "createWorld is 96 lines that build four independent things, the tiles, the stars, the striped sun and the dust, with the tile state declared at the top and used again only after all the scenery.",
+  "facts": {
+    "lines": 96,
+    "widest_line": 242
+  },
+  "fingerprint": "1d6eb3b12e65",
+  "first_seen": "2026-12-21T22:29:23Z",
+  "fix": "local",
+  "headline": "`createWorld` does not fit on one screen",
+  "last_seen": "2026-12-21T22:29:23Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Extract the parts that have a clear description of their own.",
+  "rule": "ctfiyh/eighty-twenty-four",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.3",
+  "status": "open",
+  "symbols": [
+    "src/render/world.ts::createWorld"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "The 80/24 rule",
+  "what": "",
+  "where": [
+    [
+      "src/render/world.ts",
+      46,
+      141
+    ]
+  ],
+  "who_pays": "Whoever changes how tiles are drawn has to read past the sky, sun and dust code to connect tiles, index and pulses with setTrack and pulse."
+}

@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding edc0cd6dea5e and the test command is green",
+    "instruction": "Hold it in a context object owned by the top level and reached by the code that needs it. This concerns createBot, decide, driverInput, rollout (src/sim/driver.ts:1). driverInput, rollout and the function createBot returns accept T only to hand it to decide or stepBall; every caller in the repo passes the same TUNING object.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "driverInput, rollout and the function createBot returns accept T only to hand it to decide or stepBall; every caller in the repo passes the same TUNING object.",
+  "facts": {},
+  "fingerprint": "edc0cd6dea5e",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "interface",
+  "headline": "The tuning object T is threaded through `createBot`, `decide`, `driverInput` and `rollout` without being used",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Hold it in a context object owned by the top level and reached by the code that needs it.",
+  "rule": "aposd/pass-through-variable",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §7.5",
+  "status": "open",
+  "symbols": [
+    "src/sim/driver.ts::createBot",
+    "src/sim/driver.ts::decide",
+    "src/sim/driver.ts::driverInput",
+    "src/sim/driver.ts::rollout"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Pass-through variable",
+  "what": "the tuning object T",
+  "where": [
+    [
+      "src/sim/driver.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Each new helper on the path to stepBall must grow a T parameter and each caller must thread it, though no caller ever passes anything but TUNING."
+}

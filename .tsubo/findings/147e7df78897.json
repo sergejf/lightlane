@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 147e7df78897 and the test command is green",
+    "instruction": "Extract it once, provided the extracted piece has a simple signature. This concerns createRenderer.draw, createHud.update (src/render/renderer.ts:1). The renderer's draw colours the gate with g.clock * TUNING.cruiseMax < check.row - g.balls[0].z and hud.ts update colours its text with g.clock * T.cruiseMax < toGate, where toGate is rounded up, so the two already differ slightly.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "lateForGate(g, T)",
+  "caller_before": "g.clock * TUNING.cruiseMax < check.row - g.balls[0].z",
+  "carried": 0,
+  "due": false,
+  "evidence": "The renderer's draw colours the gate with g.clock * TUNING.cruiseMax < check.row - g.balls[0].z and hud.ts update colours its text with g.clock * T.cruiseMax < toGate, where toGate is rounded up, so the two already differ slightly.",
+  "facts": {},
+  "fingerprint": "147e7df78897",
+  "first_seen": "2026-12-21T22:29:23Z",
+  "fix": "local",
+  "headline": "The test for being late for a gate is written out in more than one place",
+  "last_seen": "2026-12-21T22:29:23Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Extract it once, provided the extracted piece has a simple signature.",
+  "rule": "aposd/repetition",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §9.3",
+  "status": "open",
+  "symbols": [
+    "src/render/renderer.ts::createRenderer.draw",
+    "src/ui/hud.ts::createHud.update"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Repetition",
+  "what": "the test for being late for a gate",
+  "where": [
+    [
+      "src/render/renderer.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes when a player counts as late has to edit both, or the gate says HURRY while the HUD does not."
+}

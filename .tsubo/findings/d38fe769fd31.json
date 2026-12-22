@@ -1,0 +1,143 @@
+{
+  "about": [
+    "ready",
+    "running"
+  ],
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding d38fe769fd31 and the test command is green",
+    "instruction": "Let the module that owns the decision answer the question its users are really asking, such as is_open(order) instead of comparing states, and use that everywhere. This concerns the whole codebase (src/sim/game.ts:56, src/sim/replay.ts:63, src/online/ghost.ts:25, src/tracks/judge.ts:35, src/tracks/proof.ts:15, src/shell.ts:494). src/sim/game.ts has ended(phase), which src/app.ts and one place in src/shell.ts use. Six files still work it out themselves by comparing the phase with 'ready' and 'running': src/online/ghost.ts, src/tracks/judge.ts, src/tracks/proof.ts, src/sim/replay.ts, src/server/testkit.ts and the backdrop in src/shell.ts.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "while (!ended(g.phase)) stepGame(...)",
+  "caller_before": "while (g.phase === 'ready' || g.phase === 'running') stepGame(...)",
+  "carried": 0,
+  "due": false,
+  "evidence": "src/sim/game.ts has ended(phase), which src/app.ts and one place in src/shell.ts use. Six files still work it out themselves by comparing the phase with 'ready' and 'running': src/online/ghost.ts, src/tracks/judge.ts, src/tracks/proof.ts, src/sim/replay.ts, src/server/testkit.ts and the backdrop in src/shell.ts.",
+  "facts": {
+    "shared": [
+      "fall",
+      "ready",
+      "running"
+    ],
+    "spelled_out_in": {
+      "fall": [
+        "src/audio/audio.ts",
+        "src/shell.ts",
+        "src/sim/driver.ts",
+        "src/tracks/judge.ts",
+        "src/tracks/proof.ts"
+      ],
+      "ready": [
+        "src/online/ghost.ts",
+        "src/server/testkit.ts",
+        "src/shell.ts",
+        "src/sim/game.ts",
+        "src/sim/replay.ts",
+        "src/tracks/judge.ts",
+        "src/tracks/proof.ts"
+      ],
+      "running": [
+        "src/audio/audio.ts",
+        "src/online/ghost.ts",
+        "src/server/testkit.ts",
+        "src/shell.ts",
+        "src/sim/game.ts",
+        "src/sim/replay.ts",
+        "src/tracks/judge.ts",
+        "src/tracks/proof.ts",
+        "src/ui/hud.ts"
+      ]
+    }
+  },
+  "fingerprint": "d38fe769fd31",
+  "first_seen": "2026-12-22T00:55:04Z",
+  "fix": "interface",
+  "headline": "Which phases mean that a run is still going is worked out separately in many modules",
+  "last_seen": "2026-12-22T00:55:04Z",
+  "level": "architecture",
+  "pack": "aposd",
+  "places": [
+    "src/sim/game.ts:56",
+    "src/sim/replay.ts:63",
+    "src/online/ghost.ts:25",
+    "src/tracks/judge.ts:35",
+    "src/tracks/proof.ts:15",
+    "src/shell.ts:494"
+  ],
+  "public": true,
+  "remedy": "Let the module that owns the decision answer the question its users are really asking, such as is_open(order) instead of comparing states, and use that everywhere.",
+  "rule": "aposd/architecture-spread-decision",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "the whole codebase"
+  ],
+  "symptom": "change-amplification",
+  "tier": "fact",
+  "title": "Architecture: decision spread over many modules",
+  "what": "which phases mean that a run is still going",
+  "where": [
+    [
+      "src/audio/audio.ts",
+      1,
+      148
+    ],
+    [
+      "src/online/ghost.ts",
+      1,
+      34
+    ],
+    [
+      "src/server/testkit.ts",
+      1,
+      87
+    ],
+    [
+      "src/shell.ts",
+      1,
+      516
+    ],
+    [
+      "src/sim/driver.ts",
+      1,
+      114
+    ],
+    [
+      "src/sim/game.ts",
+      1,
+      130
+    ],
+    [
+      "src/sim/replay.ts",
+      1,
+      59
+    ],
+    [
+      "src/tracks/judge.ts",
+      1,
+      74
+    ],
+    [
+      "src/tracks/proof.ts",
+      1,
+      36
+    ],
+    [
+      "src/ui/hud.ts",
+      1,
+      115
+    ]
+  ],
+  "who_pays": "Whoever adds a phase, such as a countdown before the start, has to find all six: the server's replay, the ghost and the track judge would otherwise stop early and give results that differ from the game the player saw."
+}

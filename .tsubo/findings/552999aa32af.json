@@ -1,0 +1,123 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 552999aa32af and the test command is green",
+    "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/gen/check.ts, src/online/trackFile.ts, src/sim, src/tracks/playable.ts, src/ui/mineScreen.ts (src/sim/track.ts:3, src/online/trackFile.ts:5, src/gen/check.ts:4, src/gen/check.ts:128, src/tracks/playable.ts:10, src/ui/mineScreen.ts:36). src/sim/track.ts knows which letter is which tile but keeps the table to itself. src/online/trackFile.ts has its own list of allowed letters, src/ui/mineScreen.ts its own legend, and src/gen/check.ts (twice) and src/tracks/playable.ts each say again that a space and P cannot be stood on.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "import { TILE_LETTERS, isFloor } from '../sim/track'",
+  "caller_before": "const TILES = '.GRBCPW ';",
+  "carried": 0,
+  "due": false,
+  "evidence": "src/sim/track.ts knows which letter is which tile but keeps the table to itself. src/online/trackFile.ts has its own list of allowed letters, src/ui/mineScreen.ts its own legend, and src/gen/check.ts (twice) and src/tracks/playable.ts each say again that a space and P cannot be stood on.",
+  "facts": {},
+  "fingerprint": "552999aa32af",
+  "first_seen": "2026-12-22T00:55:04Z",
+  "fix": "interface",
+  "headline": "Several parts each have to know the letters of a track and which of them are floor: `src/gen/check.ts`, `src/online/trackFile.ts`, `src/sim`, `src/tracks/playable.ts` and 1 more",
+  "last_seen": "2026-12-22T00:55:04Z",
+  "level": "architecture",
+  "pack": "aposd",
+  "places": [
+    "src/sim/track.ts:3",
+    "src/online/trackFile.ts:5",
+    "src/gen/check.ts:4",
+    "src/gen/check.ts:128",
+    "src/tracks/playable.ts:10",
+    "src/ui/mineScreen.ts:36"
+  ],
+  "public": true,
+  "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+  "rule": "aposd/architecture-one-owner",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+  "status": "open",
+  "symbols": [
+    "src/gen/check.ts",
+    "src/online/trackFile.ts",
+    "src/sim",
+    "src/tracks/playable.ts",
+    "src/ui/mineScreen.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Architecture: decision with several owners",
+  "what": "the letters of a track and which of them are floor",
+  "where": [
+    [
+      "src/gen/check.ts",
+      1,
+      1
+    ],
+    [
+      "src/online/trackFile.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/ball.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/collide.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/driver.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/replay.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/testkit.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/track.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/tuning.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/types.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/playable.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/mineScreen.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a kind of tile has to edit five files besides the physics; a missed one means that uploads with the new letter are refused, or that the route check takes a tile nobody can stand on for ordinary floor."
+}

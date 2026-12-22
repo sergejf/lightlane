@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding afbc74bb3907 and the test command is green",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns stepGame (src/sim/game.ts:58). stepGame is 73 lines that change g in stages (step, collide, checkpoints, start, clock, scores, finishes, ending), where later stages depend on the phase, clock and finishTime that earlier ones set.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "stepGame is 73 lines that change g in stages (step, collide, checkpoints, start, clock, scores, finishes, ending), where later stages depend on the phase, clock and finishTime that earlier ones set.",
+  "facts": {
+    "lines": 73,
+    "widest_line": 118
+  },
+  "fingerprint": "afbc74bb3907",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`stepGame` does not fit on one screen",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Extract the parts that have a clear description of their own.",
+  "rule": "ctfiyh/eighty-twenty-four",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.3",
+  "status": "open",
+  "symbols": [
+    "src/sim/game.ts::stepGame"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "The 80/24 rule",
+  "what": "",
+  "where": [
+    [
+      "src/sim/game.ts",
+      58,
+      130
+    ]
+  ],
+  "who_pays": "Whoever changes scoring has to read the whole function to learn whether the clock and the phase have already moved for this tick."
+}

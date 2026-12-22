@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding ea8170ada64c and the test command is green",
+    "instruction": "Extract a stretch that uses its own few variables. This concerns collideBalls (src/sim/collide.ts:5). Inside the inner loop of collideBalls a, b, dx, dy, dz, flat, nx, nz, push, side, closing and impulse are live together, next to min, T and events.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "Inside the inner loop of collideBalls a, b, dx, dy, dz, flat, nx, nz, push, side, closing and impulse are live together, next to min, T and events.",
+  "facts": {
+    "variables": 19
+  },
+  "fingerprint": "ea8170ada64c",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`collideBalls` juggles more things at once than a reader can track",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Extract a stretch that uses its own few variables.",
+  "rule": "ctfiyh/count-the-variables",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.2.1 and §7.2.7",
+  "status": "open",
+  "symbols": [
+    "src/sim/collide.ts::collideBalls"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Count the variables",
+  "what": "",
+  "where": [
+    [
+      "src/sim/collide.ts",
+      5,
+      31
+    ]
+  ],
+  "who_pays": "Whoever changes the sideways knock has to work out which of a dozen short names the forward impulse further down still needs."
+}

@@ -1,0 +1,57 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 902212d16072 and the test command is green",
+    "instruction": "Move the work its users repeat into the module, so that the common use is one short call. This concerns src/online/identity.ts (src/shell.ts:91, src/shell.ts:55, src/online/identity.ts:38, src/online/identity.ts:51). src/online/identity.ts offers single steps (newKey, holdKey, storeKey, settleKey) and leaves the order to its user. To replace a key, src/shell.ts has to make one, hold it aside, ask the server, let go of it only if the server really refused, store it and let go again, and call settleKey at the next start. The reasons for this order are in comments in both files.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "const { key, kept } = await replaceKey(storage(), random, api.replaceKey)",
+  "caller_before": "holdKey(...); await api.replaceKey(next); storeKey(...); holdKey(storage(), null)",
+  "carried": 0,
+  "due": false,
+  "evidence": "src/online/identity.ts offers single steps (newKey, holdKey, storeKey, settleKey) and leaves the order to its user. To replace a key, src/shell.ts has to make one, hold it aside, ask the server, let go of it only if the server really refused, store it and let go again, and call settleKey at the next start. The reasons for this order are in comments in both files.",
+  "facts": {},
+  "fingerprint": "902212d16072",
+  "first_seen": "2026-12-22T00:55:04Z",
+  "fix": "interface",
+  "headline": "`src/online/identity.ts` asks its users to know nearly as much as it hides",
+  "last_seen": "2026-12-22T00:55:04Z",
+  "level": "architecture",
+  "pack": "aposd",
+  "places": [
+    "src/shell.ts:91",
+    "src/shell.ts:55",
+    "src/online/identity.ts:38",
+    "src/online/identity.ts:51"
+  ],
+  "public": true,
+  "remedy": "Move the work its users repeat into the module, so that the common use is one short call.",
+  "rule": "aposd/architecture-deep-modules",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 4",
+  "status": "open",
+  "symbols": [
+    "src/online/identity.ts"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Architecture: shallow module",
+  "what": "",
+  "where": [
+    [
+      "src/online/identity.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever touches the key replacement has to know the whole protocol from two files, and a step in the wrong order locks a player out of their tracks and results for good, since there is no other way to log in."
+}

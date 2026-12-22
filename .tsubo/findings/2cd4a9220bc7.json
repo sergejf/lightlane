@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 2cd4a9220bc7 and the test command is green",
+    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns createRenderer (src/render/renderer.ts:29). createRenderer and the Renderer it returns leave out what a caller must know: that alpha is the 0..1 fraction between the last two ticks, that draw takes the whole game but does not notice a new track until setTrack is called, and that handle drops the events of a ball that has not been drawn yet.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "createRenderer and the Renderer it returns leave out what a caller must know: that alpha is the 0..1 fraction between the last two ticks, that draw takes the whole game but does not notice a new track until setTrack is called, and that handle drops the events of a ball that has not been drawn yet.",
+  "facts": {},
+  "fingerprint": "2cd4a9220bc7",
+  "first_seen": "2026-12-21T22:29:23Z",
+  "fix": "local",
+  "headline": "`createRenderer` does not say what it promises",
+  "last_seen": "2026-12-21T22:29:23Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors.",
+  "rule": "aposd/missing-interface-comment",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 12, 13, 15",
+  "status": "open",
+  "symbols": [
+    "src/render/renderer.ts::createRenderer"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Missing interface comment",
+  "what": "",
+  "where": [
+    [
+      "src/render/renderer.ts",
+      29,
+      150
+    ]
+  ],
+  "who_pays": "Whoever calls the renderer from another screen has to read its 120 lines to learn the order of calls, or gets the old track under the new game without an error."
+}

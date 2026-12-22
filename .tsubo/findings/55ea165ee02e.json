@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 55ea165ee02e and the test command is green",
+    "instruction": "Group values that belong together into one named type. This concerns rollout (src/sim/driver.ts:39). rollout takes eight parameters and keeps b, jumps, bad, k and e live in its loop; the plan (lane, jump) and the context (track, rules, T) all arrive separately although a Plan type exists.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "rollout(g, i, T, { lane, jump }, ticks)",
+  "caller_before": "rollout(b, g.track, g.rules, T, lane, jump, ticks, scratch)",
+  "carried": 0,
+  "due": false,
+  "evidence": "rollout takes eight parameters and keeps b, jumps, bad, k and e live in its loop; the plan (lane, jump) and the context (track, rules, T) all arrive separately although a Plan type exists.",
+  "facts": {
+    "variables": 13
+  },
+  "fingerprint": "55ea165ee02e",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`rollout` juggles more things at once than a reader can track",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "ctfiyh",
+  "public": false,
+  "remedy": "Group values that belong together into one named type.",
+  "rule": "ctfiyh/count-the-variables",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.2.1 and §7.2.7",
+  "status": "open",
+  "symbols": [
+    "src/sim/driver.ts::rollout"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Count the variables",
+  "what": "",
+  "where": [
+    [
+      "src/sim/driver.ts",
+      39,
+      55
+    ]
+  ],
+  "who_pays": "Whoever changes how the bot judges a plan has to keep thirteen values in mind, and decide has to line up eight positional arguments."
+}

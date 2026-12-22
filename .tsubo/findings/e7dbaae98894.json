@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding e7dbaae98894 and the test command is green",
+    "instruction": "Group values that belong together into one named type. This concerns until (src/sim/testkit.ts:24). until in testkit.ts takes six parameters (b, track, input, type, rules, maxSeconds) and keeps events and n live in its loop.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "until in testkit.ts takes six parameters (b, track, input, type, rules, maxSeconds) and keeps events and n live in its loop.",
+  "facts": {
+    "variables": 8
+  },
+  "fingerprint": "e7dbaae98894",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`until` juggles more things at once than a reader can track",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Group values that belong together into one named type.",
+  "rule": "ctfiyh/count-the-variables",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.2.1 and §7.2.7",
+  "status": "open",
+  "symbols": [
+    "src/sim/testkit.ts::until"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Count the variables",
+  "what": "",
+  "where": [
+    [
+      "src/sim/testkit.ts",
+      24,
+      31
+    ]
+  ],
+  "who_pays": "A test author who only wants a longer time limit has to spell out the rules argument first to reach the sixth position."
+}

@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 5297dd3e072e and the test command is green",
+    "instruction": "Extract it once, provided the extracted piece has a simple signature. This concerns createGhost, runReplay (src/sim/replay.ts:1). runReplay in replay.ts and createGhost in online/ghost.ts both build { throttle: s.throttle / 8, steer: s.steer / 8, jump: s.jump } from a Span, repeating the scale that eighths and quantise define in replay.ts.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "stepGame(g, [inputOf(s)], T)",
+  "caller_before": "stepGame(g, [{ throttle: s.throttle / 8, steer: s.steer / 8, jump: s.jump }], T)",
+  "carried": 0,
+  "due": false,
+  "evidence": "runReplay in replay.ts and createGhost in online/ghost.ts both build { throttle: s.throttle / 8, steer: s.steer / 8, jump: s.jump } from a Span, repeating the scale that eighths and quantise define in replay.ts.",
+  "facts": {},
+  "fingerprint": "5297dd3e072e",
+  "first_seen": "2026-12-21T22:23:06Z",
+  "fix": "local",
+  "headline": "Turning a recorded span back into an input is written out in more than one place",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Extract it once, provided the extracted piece has a simple signature.",
+  "rule": "aposd/repetition",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §9.3",
+  "status": "open",
+  "symbols": [
+    "src/online/ghost.ts::createGhost",
+    "src/sim/replay.ts::runReplay"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Repetition",
+  "what": "turning a recorded span back into an input",
+  "where": [
+    [
+      "src/sim/replay.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes the recording scale has to edit the ghost as well, or ghosts drive a different line from the run the server verified."
+}

@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding d06171a86045 and the test command is green",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp (src/shell.ts:39). startApp is 503 lines: setup, the race and match helpers, dispatch, finishRace, trackEnded, settings, viewFor, frame and the start-up switches all live inside one closure sharing its variables.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "evidence": "startApp is 503 lines: setup, the race and match helpers, dispatch, finishRace, trackEnded, settings, viewFor, frame and the start-up switches all live inside one closure sharing its variables.",
+  "facts": {
+    "lines": 503,
+    "widest_line": 280
+  },
+  "fingerprint": "d06171a86045",
+  "first_seen": "2026-12-21T16:02:41Z",
+  "fix": "local",
+  "headline": "{names} does not fit on one screen",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Extract the parts that have a clear description of their own.",
+  "rule": "ctfiyh/eighty-twenty-four",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.3",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "The 80/24 rule",
+  "what": "startApp",
+  "where": [
+    [
+      "src/shell.ts",
+      39,
+      541
+    ]
+  ],
+  "who_pays": "Every change to the shell means scrolling a 500-line function and tracking closure state defined hundreds of lines away (times, lastFrame and fps are declared after frame, which uses them)."
+}

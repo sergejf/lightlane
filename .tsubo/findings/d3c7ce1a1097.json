@@ -1,0 +1,54 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding d3c7ce1a1097 and the test command is green",
+    "instruction": "Rename it to say what it is, precisely enough to form a picture. This concerns run (src/sim/testkit.ts:18). testkit.ts exports run(b, track, input, seconds, rules), which steps the physics of one ball for some seconds; elsewhere in the code a run is a player's whole attempt (the Run type in proof.ts) and runReplay plays a whole game.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "stepBallFor(b, flat, go, 1)",
+  "caller_before": "run(b, flat, go, 1)",
+  "carried": 0,
+  "due": false,
+  "evidence": "testkit.ts exports run(b, track, input, seconds, rules), which steps the physics of one ball for some seconds; elsewhere in the code a run is a player's whole attempt (the Run type in proof.ts) and runReplay plays a whole game.",
+  "facts": {
+    "vague": [
+      "run"
+    ]
+  },
+  "fingerprint": "d3c7ce1a1097",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`run` uses a name that could mean anything",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Rename it to say what it is, precisely enough to form a picture.",
+  "rule": "aposd/vague-name",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §14.3",
+  "status": "open",
+  "symbols": [
+    "src/sim/testkit.ts::run"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Vague name",
+  "what": "",
+  "where": [
+    [
+      "src/sim/testkit.ts",
+      18,
+      22
+    ]
+  ],
+  "who_pays": "A reader of the physics tests has to open the test kit to see that run(...) moves a single ball without clock, score or phases."
+}

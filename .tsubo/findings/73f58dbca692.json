@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 73f58dbca692 and the test command is green",
+    "instruction": "Extract it once, provided the extracted piece has a simple signature. This concerns createBallView.update, createRenderer.draw, createRenderer.handle, createWorld.setTrack (src/render/renderer.ts:1). The step from simulation to scene position (x minus 2.5, z negated) is written out in ballView.update, for the ghost in the renderer's draw, backwards in handle (at.x + 2.5, -at.z) and as cell.x - 2 in world.setTrack; only a comment in world.ts states the rule.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "toScene(ghost, alpha, ghostBall.position)",
+  "caller_before": "mix(ghost.px, ghost.x) - 2.5, ..., -mix(ghost.pz, ghost.z)",
+  "carried": 0,
+  "due": false,
+  "evidence": "The step from simulation to scene position (x minus 2.5, z negated) is written out in ballView.update, for the ghost in the renderer's draw, backwards in handle (at.x + 2.5, -at.z) and as cell.x - 2 in world.setTrack; only a comment in world.ts states the rule.",
+  "facts": {},
+  "fingerprint": "73f58dbca692",
+  "first_seen": "2026-12-21T22:29:23Z",
+  "fix": "local",
+  "headline": "The conversion from track to scene coordinates is written out in more than one place",
+  "last_seen": "2026-12-21T22:29:23Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Extract it once, provided the extracted piece has a simple signature.",
+  "rule": "aposd/repetition",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §9.3",
+  "status": "open",
+  "symbols": [
+    "src/render/ballView.ts::createBallView.update",
+    "src/render/renderer.ts::createRenderer.draw",
+    "src/render/renderer.ts::createRenderer.handle",
+    "src/render/world.ts::createWorld.setTrack"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Repetition",
+  "what": "the conversion from track to scene coordinates",
+  "where": [
+    [
+      "src/render/renderer.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes the track width or where the scene is centred has to find four expressions that look different, or balls, ghost, tiles and pulses no longer line up."
+}

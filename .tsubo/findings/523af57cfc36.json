@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 523af57cfc36 and the test command is green",
+    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns parseTrack (src/sim/track.ts:7). parseTrack(def) has no comment: it throws Error for rows that are not five wide, unknown letters, missing start or finish zones and misplaced checkpoints, and the letters it accepts are only in the private TILES map.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "parseTrack(def) has no comment: it throws Error for rows that are not five wide, unknown letters, missing start or finish zones and misplaced checkpoints, and the letters it accepts are only in the private TILES map.",
+  "facts": {},
+  "fingerprint": "523af57cfc36",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`parseTrack` does not say what it promises",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors.",
+  "rule": "aposd/missing-interface-comment",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 12, 13, 15",
+  "status": "open",
+  "symbols": [
+    "src/sim/track.ts::parseTrack"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Missing interface comment",
+  "what": "",
+  "where": [
+    [
+      "src/sim/track.ts",
+      7,
+      43
+    ]
+  ],
+  "who_pays": "Callers that take tracks from outside, such as prepareRace in the shell, have to read the body to learn that they must catch, and track authors to learn the letters."
+}

@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding a59bd1ebfc6a and the test command is green",
+    "instruction": "Extract it once, provided the extracted piece has a simple signature. This concerns createGame, stepGame (src/sim/game.ts:1). The jump cap is a bare Math.min(9, ...) twice in game.ts, in createGame for carried jumps and in stepGame's checkpoint refill; ui/hud.ts draws the same nine as Array.from({ length: 9 }).",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "Math.min(MAX_JUMPS, b.jumpsLeft + 2)",
+  "caller_before": "Math.min(9, b.jumpsLeft + 2)",
+  "carried": 0,
+  "due": false,
+  "evidence": "The jump cap is a bare Math.min(9, ...) twice in game.ts, in createGame for carried jumps and in stepGame's checkpoint refill; ui/hud.ts draws the same nine as Array.from({ length: 9 }).",
+  "facts": {},
+  "fingerprint": "a59bd1ebfc6a",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "The cap of nine jumps is written out in more than one place",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Extract it once, provided the extracted piece has a simple signature.",
+  "rule": "aposd/repetition",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §9.3",
+  "status": "open",
+  "symbols": [
+    "src/sim/game.ts::createGame",
+    "src/sim/game.ts::stepGame"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Repetition",
+  "what": "the cap of nine jumps",
+  "where": [
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Changing the cap means finding every literal 9, and missing one lets checkpoints or carries exceed the new limit."
+}

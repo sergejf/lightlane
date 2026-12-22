@@ -1,0 +1,49 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 11ed52a5757c and the test command is green",
+    "instruction": "Express it in the type or the name, then remove the comment. This concerns Race.rows (src/shell.ts:1). The Race field is declared `rows: number; // rows = the track's length`, and code then compares it with result rows reached, as in `r.best.rows >= r.rows`, where the same word means two different things.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "r.best.rows >= r.length",
+  "caller_before": "r.best.rows >= r.rows",
+  "carried": 0,
+  "evidence": "The Race field is declared `rows: number; // rows = the track's length`, and code then compares it with result rows reached, as in `r.best.rows >= r.rows`, where the same word means two different things.",
+  "facts": {},
+  "fingerprint": "11ed52a5757c",
+  "first_seen": "2026-12-21T16:10:46Z",
+  "fix": "local",
+  "headline": "A comment on {names} says what a name or a type could say",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Express it in the type or the name, then remove the comment.",
+  "rule": "ctfiyh/hierarchy-of-communication",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §8.1.4 and §8.1.7",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::Race.rows"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Hierarchy of communication",
+  "what": "Race.rows",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Readers of finishRace, copyChallenge and brag must keep checking which 'rows' is the track length and which is the distance reached, which makes a wrong comparison easy to write."
+}

@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 469827b47bbc and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns startApp.prepareRace, startApp.shareable (src/shell.ts:1). The JSDoc 'Loads an online track and resolves to the call that starts racing it. `best` is ...' at line 212 is attached to the `shareable` const at line 214, not to prepareRace at line 226, which has none.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "done"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "closed": "2026-12-21T16:10:46Z",
+  "commit": null,
+  "evidence": "The JSDoc 'Loads an online track and resolves to the call that starts racing it. `best` is ...' at line 212 is attached to the `shareable` const at line 214, not to prepareRace at line 226, which has none.",
+  "facts": {},
+  "fingerprint": "469827b47bbc",
+  "first_seen": "2026-12-21T16:02:41Z",
+  "fix": "local",
+  "headline": "{names} does something a reader cannot see",
+  "last_seen": "2026-12-21T16:02:41Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "resolved",
+  "symbols": [
+    "src/shell.ts::startApp.prepareRace",
+    "src/shell.ts::startApp.shareable"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "prepareRace's doc comment sitting on shareable",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Editor hovers on shareable show a description of a different function, and prepareRace's callers (tracksScreen, mineScreen, the ?t= start) get no description at all."
+}

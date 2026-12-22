@@ -1,0 +1,49 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 51554f20606f and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns startApp.shareable (src/shell.ts:1). The JSDoc `/** Loads an online track and resolves to the call that starts racing it. ... */` sits directly above `const shareable = ...` (line 212), while `prepareRace`, which it describes, starts 14 lines later with no comment.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "evidence": "The JSDoc `/** Loads an online track and resolves to the call that starts racing it. ... */` sits directly above `const shareable = ...` (line 212), while `prepareRace`, which it describes, starts 14 lines later with no comment.",
+  "facts": {},
+  "fingerprint": "51554f20606f",
+  "first_seen": "2026-12-21T16:10:46Z",
+  "fix": "local",
+  "headline": "{names} does something a reader cannot see",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp.shareable"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "the misplaced prepareRace doc comment",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Editor hovers and readers attach the wrong contract to shareable, and prepareRace's contract (resolves to a starter, `best` from the tracks screen) is effectively undocumented."
+}

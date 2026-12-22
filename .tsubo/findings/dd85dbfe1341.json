@@ -1,0 +1,49 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding dd85dbfe1341 and the test command is green",
+    "instruction": "Express it in the type or the name, then remove the comment. This concerns AppState.mode (src/app.ts:1). AppState.mode carries the comment `// arcade is the Tutorial: the twelve tracks in a row, offline`; the mode is called 'arcade' in code while the player sees 'Tutorial' (shell's title button dispatches `{ type: 'arcade' }` under the label 'Tutorial').",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "if (s.mode === 'tutorial') ...",
+  "caller_before": "if (s.mode === 'arcade') ...",
+  "carried": 0,
+  "evidence": "AppState.mode carries the comment `// arcade is the Tutorial: the twelve tracks in a row, offline`; the mode is called 'arcade' in code while the player sees 'Tutorial' (shell's title button dispatches `{ type: 'arcade' }` under the label 'Tutorial').",
+  "facts": {},
+  "fingerprint": "dd85dbfe1341",
+  "first_seen": "2026-12-21T16:10:46Z",
+  "fix": "local",
+  "headline": "A comment on {names} says what a name or a type could say",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Express it in the type or the name, then remove the comment.",
+  "rule": "ctfiyh/hierarchy-of-communication",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §8.1.4 and §8.1.7",
+  "status": "open",
+  "symbols": [
+    "src/app.ts::AppState.mode"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Hierarchy of communication",
+  "what": "the 'arcade' mode name",
+  "where": [
+    [
+      "src/app.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Every reader of `mode === 'arcade'` checks in app.ts, shell.ts, game.ts and hud.ts has to remember the translation, and a new contributor looking for the tutorial code will not find it by name."
+}

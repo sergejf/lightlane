@@ -1,0 +1,64 @@
+{
+  "about": [
+    "jump"
+  ],
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 97ab2dc9f8c7 and the test command is green",
+    "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns src/sim/ball.ts, src/sim/game.ts (src/sim/ball.ts:1, src/sim/game.ts:1). isStranded in game.ts looks for a 'jump' tile between the respawn spot and the gap, but what launches a ball is decided in ball.ts stepBall, which also treats 'warp' as 'jump' when rules.warp is off. The two agree today only because rulesFor always sets warp: true.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "blocks-this-change"
+  },
+  "caller_after": "launches(track.tileAt(lane + 0.5, r + 0.5), rules)",
+  "caller_before": "track.tileAt(lane + 0.5, r + 0.5) === 'jump'",
+  "carried": 1,
+  "due": false,
+  "evidence": "isStranded in game.ts looks for a 'jump' tile between the respawn spot and the gap, but what launches a ball is decided in ball.ts stepBall, which also treats 'warp' as 'jump' when rules.warp is off. The two agree today only because rulesFor always sets warp: true.",
+  "facts": {
+    "shared": [
+      "hole",
+      "jump"
+    ]
+  },
+  "fingerprint": "97ab2dc9f8c7",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`src/sim/ball.ts` and `src/sim/game.ts` both know which tiles launch a ball",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
+  "rule": "aposd/information-leakage",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/ball.ts",
+    "src/sim/game.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "fact",
+  "title": "Information leakage",
+  "what": "which tiles launch a ball",
+  "where": [
+    [
+      "src/sim/ball.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a launching tile or turns warp off for a mode must also edit isStranded, or the game ends a run as stranded although a tile would have carried the ball over the gap."
+}

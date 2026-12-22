@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding fc6d1dca0460 and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns Ball.finishTime, roundWinner, rulesFor, stepGame (src/sim/game.ts:1). When a match hits its limit, stepGame sets b.finishTime ??= rules.limit (99 from rulesFor), so a finishTime that is not null does not mean the ball finished. Only roundWinner's comment says that 99 means 'did not finish', and shell.ts hard-codes it as ?? 99, t >= 99 and times[0] < 99 in trackEnded and viewFor.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "const times = matchTimes(game); // each a number or DNF",
+  "caller_before": "const times = [b.finishTime ?? 99, game.balls[1].finishTime ?? 99];",
+  "carried": 0,
+  "due": false,
+  "evidence": "When a match hits its limit, stepGame sets b.finishTime ??= rules.limit (99 from rulesFor), so a finishTime that is not null does not mean the ball finished. Only roundWinner's comment says that 99 means 'did not finish', and shell.ts hard-codes it as ?? 99, t >= 99 and times[0] < 99 in trackEnded and viewFor.",
+  "facts": {},
+  "fingerprint": "fc6d1dca0460",
+  "first_seen": "2026-12-21T16:10:46Z",
+  "fix": "local",
+  "headline": "`Ball.finishTime`, `roundWinner`, `rulesFor` and `stepGame` does something a reader cannot see",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/game.ts::Ball.finishTime",
+    "src/sim/game.ts::roundWinner",
+    "src/sim/game.ts::rulesFor",
+    "src/sim/game.ts::stepGame"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "finishTime 99 as 'did not finish'",
+  "where": [
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Anyone reading finishTime as 'finished at' gets match results wrong, and changing the match limit in rulesFor silently breaks shell's 'did not finish' text."
+}

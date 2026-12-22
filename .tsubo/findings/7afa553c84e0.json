@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 7afa553c84e0 and the test command is green",
+    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns newBall (src/sim/ball.ts:4). newBall(track, lane, jumps) has no comment: nothing says that lane is a 0-based index of the five lanes, that the ball is placed halfway through the start zone, or that jumps may be Infinity for unlimited.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "newBall(track, lane, jumps) has no comment: nothing says that lane is a 0-based index of the five lanes, that the ball is placed halfway through the start zone, or that jumps may be Infinity for unlimited.",
+  "facts": {},
+  "fingerprint": "7afa553c84e0",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`newBall` does not say what it promises",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors.",
+  "rule": "aposd/missing-interface-comment",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 12, 13, 15",
+  "status": "open",
+  "symbols": [
+    "src/sim/ball.ts::newBall"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Missing interface comment",
+  "what": "",
+  "where": [
+    [
+      "src/sim/ball.ts",
+      4,
+      13
+    ]
+  ],
+  "who_pays": "Callers such as createGame and the ball tests have to read the body to know which lane number and which jump count to pass."
+}

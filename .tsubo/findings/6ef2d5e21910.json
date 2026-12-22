@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 6ef2d5e21910 and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns startApp.finishRace, startApp.prepareRace, startApp.replace (src/shell.ts:1). shell.ts branches on error message text defined in online/api.ts: `(e as Error).message !== 'down'` in replace, `e.message === 'bad'` in finishRace, and prepareRace turns a parse failure into `throw new Error('down')` so callers treat it as a network failure.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "if (!(e instanceof ApiError && e.code === 'down')) holdKey(storage(), null);",
+  "caller_before": "if ((e as Error).message !== 'down') holdKey(storage(), null);",
+  "carried": 0,
+  "evidence": "shell.ts branches on error message text defined in online/api.ts: `(e as Error).message !== 'down'` in replace, `e.message === 'bad'` in finishRace, and prepareRace turns a parse failure into `throw new Error('down')` so callers treat it as a network failure.",
+  "facts": {},
+  "fingerprint": "6ef2d5e21910",
+  "first_seen": "2026-12-21T16:02:41Z",
+  "fix": "local",
+  "headline": "{names} does something a reader cannot see",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp.finishRace",
+    "src/shell.ts::startApp.prepareRace",
+    "src/shell.ts::startApp.replace"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "error kinds passed as message strings",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A rename of a failure code in api.ts silently changes shell behaviour (a refused key replacement stops releasing the held key) with no compiler error, and a reader of shell.ts cannot tell which strings exist."
+}

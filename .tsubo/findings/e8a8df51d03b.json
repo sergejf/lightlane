@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding e8a8df51d03b and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns rollout (src/sim/driver.ts:1). rollout's parameter HORIZON is upper-case like a module constant and counts ticks, while Skill.horizon and decide's horizon, one line away, count seconds.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "rollout(b, g.track, g.rules, T, lane, jump, horizonTicks, scratch)",
+  "caller_before": "rollout(b, g.track, g.rules, T, lane, jump, ticks, scratch)",
+  "carried": 0,
+  "due": false,
+  "evidence": "rollout's parameter HORIZON is upper-case like a module constant and counts ticks, while Skill.horizon and decide's horizon, one line away, count seconds.",
+  "facts": {},
+  "fingerprint": "e8a8df51d03b",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`rollout` does something a reader cannot see",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/driver.ts::rollout"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "rollout's HORIZON parameter",
+  "where": [
+    [
+      "src/sim/driver.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A reader editing the look-ahead takes HORIZON for a constant or for seconds and scales it wrongly by a factor of 120."
+}

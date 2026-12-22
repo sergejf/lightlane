@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 81373a5db0aa and the test command is green",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns startApp.dispatch (src/shell.ts:172). dispatch nests conditions on state.screen, prev.screen, state.mode and state.round (`state.screen === 'playing' && prev.screen !== 'paused'`, then mode, then `state.round === 0`) and then opens and closes four screens and the vote box by further screen tests.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "evidence": "dispatch nests conditions on state.screen, prev.screen, state.mode and state.round (`state.screen === 'playing' && prev.screen !== 'paused'`, then mode, then `state.round === 0`) and then opens and closes four screens and the vote box by further screen tests.",
+  "facts": {
+    "complexity": 34
+  },
+  "fingerprint": "81373a5db0aa",
+  "first_seen": "2026-12-21T16:02:41Z",
+  "fix": "local",
+  "headline": "{names} has more paths through it than fit in your head",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "ctfiyh",
+  "public": false,
+  "remedy": "Extract the cohesive parts into well-named functions that can each be understood alone.",
+  "rule": "ctfiyh/cyclomatic-complexity",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.2",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp.dispatch"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Cyclomatic complexity above seven",
+  "what": "dispatch",
+  "where": [
+    [
+      "src/shell.ts",
+      172,
+      210
+    ]
+  ],
+  "who_pays": "A change to what happens when a run starts or a screen opens has to be checked against every combination of the earlier conditions, and the run-start block cannot be read or tested apart from the screen toggles."
+}

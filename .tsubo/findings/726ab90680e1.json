@@ -1,0 +1,75 @@
+{
+  "action": {
+    "assignee": "design",
+    "done_when": "`tsubo.py check` no longer raises finding 726ab90680e1 and the test command is green",
+    "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns src/app.ts, src/shell.ts (src/app.ts:1, src/shell.ts:1). app.ts `transition` decides which screen follows which, but shell.ts `dispatch` re-derives what each transition meant from (prev.screen, state.screen, mode) pairs, e.g. `state.screen === 'playing' && prev.screen !== 'paused'` starts a run and `prev.screen === 'trackDone'` means the next tutorial track; `viewFor` repeats the race return destination (`state.testing ? 'Back to My tracks' : ...`) that `transition` encodes as `s.testing ? 'mine' : 'online'`.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "design",
+    "trigger": "blocks-this-change"
+  },
+  "caller_after": "const { state: next, effect } = transition(state, a); if (effect === 'startRun') { ... }",
+  "caller_before": "state = transition(state, a); if (state.screen === 'playing' && prev.screen !== 'paused') { ... }",
+  "carried": 0,
+  "evidence": "app.ts `transition` decides which screen follows which, but shell.ts `dispatch` re-derives what each transition meant from (prev.screen, state.screen, mode) pairs, e.g. `state.screen === 'playing' && prev.screen !== 'paused'` starts a run and `prev.screen === 'trackDone'` means the next tutorial track; `viewFor` repeats the race return destination (`state.testing ? 'Back to My tracks' : ...`) that `transition` encodes as `s.testing ? 'mine' : 'online'`.",
+  "facts": {
+    "shared": [
+      "arcade",
+      "finished",
+      "match",
+      "matchPick",
+      "matchResult",
+      "mine",
+      "online",
+      "pause",
+      "paused",
+      "phase",
+      "playing",
+      "race",
+      "raceDone",
+      "runOver",
+      "title",
+      "trackDone",
+      "win"
+    ]
+  },
+  "fingerprint": "726ab90680e1",
+  "first_seen": "2026-12-21T16:10:46Z",
+  "fix": "interface",
+  "headline": "{names} both know {what}",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
+  "rule": "aposd/information-leakage",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/app.ts",
+    "src/shell.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "fact",
+  "title": "Information leakage",
+  "what": "the screen flow",
+  "where": [
+    [
+      "src/app.ts",
+      1,
+      1
+    ],
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Anyone who adds or reroutes a screen (say a pause that quits a race to the title) must change transition and then find every prev/state comparison in dispatch and every button label in viewFor, with no compiler help, or runs start or fail to start on the wrong edges."
+}

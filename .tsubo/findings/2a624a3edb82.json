@@ -1,0 +1,69 @@
+{
+  "about": [
+    "hole",
+    "jump",
+    "throw",
+    "warp"
+  ],
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 2a624a3edb82 and the test command is green",
+    "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns respawnSpot, stepBall (src/sim/ball.ts:31, src/sim/ball.ts:51). respawnSpot excludes 'hole', 'throw', 'jump' and 'warp' because stepBall drops, throws or launches a ball standing on them; the two lists are written separately in ball.ts and tied together only by a comment.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "blocks-this-change"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "respawnSpot excludes 'hole', 'throw', 'jump' and 'warp' because stepBall drops, throws or launches a ball standing on them; the two lists are written separately in ball.ts and tied together only by a comment.",
+  "facts": {
+    "shared": [
+      "hole",
+      "jump",
+      "throw",
+      "warp"
+    ]
+  },
+  "fingerprint": "2a624a3edb82",
+  "first_seen": "2026-12-21T22:23:06Z",
+  "fix": "local",
+  "headline": "`respawnSpot` and `stepBall` both know which tiles move a ball that rests on them",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
+  "rule": "aposd/information-leakage",
+  "seen_in_change": null,
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/ball.ts::respawnSpot",
+    "src/sim/ball.ts::stepBall"
+  ],
+  "symptom": "change-amplification",
+  "tier": "fact",
+  "title": "Information leakage",
+  "what": "which tiles move a ball that rests on them",
+  "where": [
+    [
+      "src/sim/ball.ts",
+      31,
+      41
+    ],
+    [
+      "src/sim/ball.ts",
+      51,
+      140
+    ]
+  ],
+  "who_pays": "Whoever adds a tile that moves a resting ball to stepBall must remember respawnSpot too, or a fallen ball is put back on that tile and falls again."
+}

@@ -1,0 +1,157 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding fb21c957ca2f and the test command is green",
+    "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/server, src/tracks/endurance.ts, src/tracks/judge.ts, src/tracks/proof.ts (src/tracks/judge.ts:18, src/server/results.ts:47, src/server/mine.ts:42, src/tracks/judge.ts:77, src/tracks/endurance.ts:7, src/tracks/proof.ts:1). src/tracks/judge.ts holds most of this rule, but takes the checkpoint distance and the pace from the file about the Endurance track (src/tracks/endurance.ts) and the time allowance from src/tracks/proof.ts, whose first line says it is test support that the game does not use, although the server runs it. The limit of 1000 rows is LONG in judge.ts and a bare number in the SQL of src/server/results.ts; the predicted time (expert time times 1.2) is worked out in judge.ts and again in src/server/mine.ts.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "src/tracks/judge.ts holds most of this rule, but takes the checkpoint distance and the pace from the file about the Endurance track (src/tracks/endurance.ts) and the time allowance from src/tracks/proof.ts, whose first line says it is test support that the game does not use, although the server runs it. The limit of 1000 rows is LONG in judge.ts and a bare number in the SQL of src/server/results.ts; the predicted time (expert time times 1.2) is worked out in judge.ts and again in src/server/mine.ts.",
+  "facts": {},
+  "fingerprint": "fb21c957ca2f",
+  "first_seen": "2026-12-22T00:55:04Z",
+  "fix": "interface",
+  "headline": "Several parts each have to know how a track gets its clock and checkpoints: `src/server`, `src/tracks/endurance.ts`, `src/tracks/judge.ts` and `src/tracks/proof.ts`",
+  "last_seen": "2026-12-22T00:55:04Z",
+  "level": "architecture",
+  "pack": "aposd",
+  "places": [
+    "src/tracks/judge.ts:18",
+    "src/server/results.ts:47",
+    "src/server/mine.ts:42",
+    "src/tracks/judge.ts:77",
+    "src/tracks/endurance.ts:7",
+    "src/tracks/proof.ts:1"
+  ],
+  "public": true,
+  "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+  "rule": "aposd/architecture-one-owner",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+  "status": "open",
+  "symbols": [
+    "src/server",
+    "src/tracks/endurance.ts",
+    "src/tracks/judge.ts",
+    "src/tracks/proof.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Architecture: decision with several owners",
+  "what": "how a track gets its clock and checkpoints",
+  "where": [
+    [
+      "src/server/app.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/cleanup.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/db.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/http.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/jobs.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/limits.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/main.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/players.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/results.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/routes.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/snapshot.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/stats.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/testkit.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/tracks.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/votes.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/worker.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/endurance.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/judge.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/proof.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever makes checkpoints closer together or gives long tracks another clock has to find five files, one of them labelled as test code; if the SQL is missed, a long track that the drivers could not finish gets the wrong clock once its maker finishes it."
+}

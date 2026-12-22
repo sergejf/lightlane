@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 5a47eb4aeaf5 and the test command is green",
+    "instruction": "Reorganise around knowledge: one module owns each decision and offers every operation that depends on it. This concerns startApp.dispatch, startApp.trackEnded, startApp.viewFor (src/shell.ts:1). The match state (totals, rounds, matchLevel, opponent) is reset in dispatch when round 0 starts, accumulated in trackEnded when a round ends, turned into a winner and saved in dispatch on matchResult, and read again in viewFor and hudLabel: split by when things happen, all sharing the raw arrays.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "evidence": "The match state (totals, rounds, matchLevel, opponent) is reset in dispatch when round 0 starts, accumulated in trackEnded when a round ends, turned into a winner and saved in dispatch on matchResult, and read again in viewFor and hudLabel: split by when things happen, all sharing the raw arrays.",
+  "facts": {},
+  "fingerprint": "5a47eb4aeaf5",
+  "first_seen": "2026-12-21T16:10:46Z",
+  "fix": "interface",
+  "headline": "{names} are split by order of execution, not by what each one knows",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Reorganise around knowledge: one module owns each decision and offers every operation that depends on it.",
+  "rule": "aposd/temporal-decomposition",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.3",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp.dispatch",
+    "src/shell.ts::startApp.trackEnded",
+    "src/shell.ts::startApp.viewFor"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Temporal decomposition",
+  "what": "the match's running score",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Changing how a match is scored (say best of five, or points per round) means editing four functions in step and keeping their shared assumptions about rounds and totals in sync."
+}

@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding afb04c1e4920 and the test command is green",
+    "instruction": "Follow the existing convention. This concerns runReplay (src/sim/replay.ts:1). game.ts exports ended(phase) for this test and stepGame uses it, but runReplay still spells it as g.phase !== 'ready' && g.phase !== 'running'.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "if (ended(g.phase)) return raceResult(g);",
+  "caller_before": "if (g.phase !== 'ready' && g.phase !== 'running') return raceResult(g);",
+  "carried": 0,
+  "due": false,
+  "evidence": "game.ts exports ended(phase) for this test and stepGame uses it, but runReplay still spells it as g.phase !== 'ready' && g.phase !== 'running'.",
+  "facts": {},
+  "fingerprint": "afb04c1e4920",
+  "first_seen": "2026-12-21T22:23:06Z",
+  "fix": "local",
+  "headline": "`runReplay` does the test for an ended track differently from the rest of the repo",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Follow the existing convention.",
+  "rule": "aposd/inconsistency",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 17",
+  "status": "open",
+  "symbols": [
+    "src/sim/replay.ts::runReplay"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Inconsistency",
+  "what": "the test for an ended track",
+  "where": [
+    [
+      "src/sim/replay.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a phase has to find this copy as well, or the server's replay stops at a different tick from the game the player saw and rejects or misreports the result."
+}

@@ -1,0 +1,55 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding abe9eab22fdd and the test command is green",
+    "instruction": "Give parameters and the return value precise types (a domain type, not a string, dict or any). This concerns track (src/online/analytics.ts:26). track is typed `(event: string, props?: Record<string, string | number | boolean>) => void`; with the name hidden nothing says it sends usage analytics, and the event names ('screen', 'race_end', 'sound_on', '$pageview') are free strings.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "track('race_end', { ... }) // event typed as UsageEvent = 'screen' | 'race_end' | 'sound_on' | '$pageview'",
+  "caller_before": "track('race_end', { ... })",
+  "carried": 0,
+  "evidence": "track is typed `(event: string, props?: Record<string, string | number | boolean>) => void`; with the name hidden nothing says it sends usage analytics, and the event names ('screen', 'race_end', 'sound_on', '$pageview') are free strings.",
+  "facts": {
+    "return_typed": false,
+    "untyped_parameters": [
+      "event",
+      "props"
+    ]
+  },
+  "fingerprint": "abe9eab22fdd",
+  "first_seen": "2026-12-21T16:02:41Z",
+  "fix": "local",
+  "headline": "The signature of {names} says nothing once the name is covered",
+  "last_seen": "2026-12-21T16:10:46Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Give parameters and the return value precise types (a domain type, not a string, dict or any).",
+  "rule": "ctfiyh/x-out-names",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §8.1.5",
+  "status": "open",
+  "symbols": [
+    "src/online/analytics.ts::track"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "X out names",
+  "what": "the analytics track function",
+  "where": [
+    [
+      "src/online/analytics.ts",
+      26,
+      34
+    ]
+  ],
+  "who_pays": "Callers in shell.ts can misspell an event name or send a forbidden prop and nothing catches it; a reader of a call site needs the name to know this is analytics and not a game-track operation."
+}

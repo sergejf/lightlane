@@ -1,0 +1,59 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 9b06d5fb7463 and the test command is green",
+    "instruction": "Redesign so the special case is an ordinary instance of the general mechanism (a rule table, a strategy, a parameter). This concerns createRenderer.handle (src/render/renderer.ts:132). feedback.ts has a table that says what each event looks like, but handle in renderer.ts adds its own cases on top: it skips tick, timeout and nojump, weakens the pulse for 'fast' to 0.75, and gives 'reverse' its own tint strength and a once-only rule.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "world.pulse(x, z, f.pulse)",
+  "caller_before": "world.pulse(at.x + 2.5, -at.z, e.type === 'fast' ? 0.75 : 1)",
+  "carried": 0,
+  "due": false,
+  "evidence": "feedback.ts has a table that says what each event looks like, but handle in renderer.ts adds its own cases on top: it skips tick, timeout and nojump, weakens the pulse for 'fast' to 0.75, and gives 'reverse' its own tint strength and a once-only rule.",
+  "facts": {
+    "compares_against": [
+      "fast",
+      "land",
+      "nojump",
+      "reverse",
+      "tick",
+      "timeout"
+    ]
+  },
+  "fingerprint": "9b06d5fb7463",
+  "first_seen": "2026-12-21T22:29:23Z",
+  "fix": "local",
+  "headline": "`createRenderer.handle` has a special case built in for the exceptions for single events",
+  "last_seen": "2026-12-21T22:29:23Z",
+  "pack": "aposd",
+  "public": false,
+  "remedy": "Redesign so the special case is an ordinary instance of the general mechanism (a rule table, a strategy, a parameter).",
+  "rule": "aposd/special-general-mixture",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §9.4",
+  "status": "open",
+  "symbols": [
+    "src/render/renderer.ts::createRenderer.handle"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Special-general mixture",
+  "what": "the exceptions for single events",
+  "where": [
+    [
+      "src/render/renderer.ts",
+      132,
+      146
+    ]
+  ],
+  "who_pays": "Whoever changes how an event looks edits the table in feedback.ts and then finds that the renderer overrides it for five of the event types."
+}

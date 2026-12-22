@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 1d0c4dfc080e and the test command is green",
+    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns stepGame (src/sim/game.ts:58). stepGame has no comment: that it advances g in place by one tick, that inputs[i] drives ball i and a missing entry idles, and that g.events is replaced on each call has to be read out of the body or types.ts.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "stepGame has no comment: that it advances g in place by one tick, that inputs[i] drives ball i and a missing entry idles, and that g.events is replaced on each call has to be read out of the body or types.ts.",
+  "facts": {},
+  "fingerprint": "1d0c4dfc080e",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`stepGame` does not say what it promises",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors.",
+  "rule": "aposd/missing-interface-comment",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 12, 13, 15",
+  "status": "open",
+  "symbols": [
+    "src/sim/game.ts::stepGame"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Missing interface comment",
+  "what": "",
+  "where": [
+    [
+      "src/sim/game.ts",
+      58,
+      130
+    ]
+  ],
+  "who_pays": "Every loop that drives a game (shell, ghost, replay, judge, proof) must know to read g.events after each single call, and one that steps twice before reading loses events without an error."
+}

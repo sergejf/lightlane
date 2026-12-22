@@ -1,0 +1,104 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 020d116e65a8 and the test command is green",
+    "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/gen/check.ts, src/sim (src/gen/check.ts:132, src/gen/check.ts:136, src/gen/check.ts:151, src/sim/tuning.ts:7, src/sim/ball.ts:31). The physics decide this through src/sim/tuning.ts (jump speed, gravity, respawnBack: 6) and respawnSpot in src/sim/ball.ts. reachable in src/gen/check.ts, which decides whether an uploaded track is possible at all, has it again as fixed numbers: up to 3 rows for a jump, up to 5 from blue, and a return 6 rows back to the nearest lane that is not blue or white.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "The physics decide this through src/sim/tuning.ts (jump speed, gravity, respawnBack: 6) and respawnSpot in src/sim/ball.ts. reachable in src/gen/check.ts, which decides whether an uploaded track is possible at all, has it again as fixed numbers: up to 3 rows for a jump, up to 5 from blue, and a return 6 rows back to the nearest lane that is not blue or white.",
+  "facts": {},
+  "fingerprint": "020d116e65a8",
+  "first_seen": "2026-12-22T00:55:04Z",
+  "fix": "interface",
+  "headline": "Several parts each have to know how far the ball can jump and where it comes back: `src/gen/check.ts` and `src/sim`",
+  "last_seen": "2026-12-22T00:55:04Z",
+  "level": "architecture",
+  "pack": "aposd",
+  "places": [
+    "src/gen/check.ts:132",
+    "src/gen/check.ts:136",
+    "src/gen/check.ts:151",
+    "src/sim/tuning.ts:7",
+    "src/sim/ball.ts:31"
+  ],
+  "public": true,
+  "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+  "rule": "aposd/architecture-one-owner",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+  "status": "open",
+  "symbols": [
+    "src/gen/check.ts",
+    "src/sim"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Architecture: decision with several owners",
+  "what": "how far the ball can jump and where it comes back",
+  "where": [
+    [
+      "src/gen/check.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/ball.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/collide.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/driver.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/replay.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/testkit.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/track.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/tuning.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/types.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever retunes the jump or the respawn distance changes the game but not the check, so the server turns down tracks that can be finished, or lets through a gap nobody can jump until the test drivers fail on it, and the reason given to the maker is wrong."
+}

@@ -1,0 +1,26 @@
+# tsubo configuration for this repository. Everything here is optional.
+
+# Rule packs, highest precedence first. Where the books disagree, a rule gives way to
+# any pack listed before its own (see the [[yields]] entries in the rule files).
+packs = ["aposd", "ctfiyh", "cleanarch"]
+
+# Packs on probation: their rules are reported but can never block a change.
+probation = ["ctfiyh", "cleanarch"]
+
+# Whether tsubo may repair blocking findings itself in build mode.
+repair = true
+
+# Command that must stay green. Empty means: discover it from the repo.
+test_cmd = ""
+
+# Which of your factory's agents plays each role. The orchestrator may reassign any action.
+[roles]
+tsubo = "tsubo"
+build = "build"
+design = "design"
+plan = "plan"
+human = "human"
+
+# Per-rule overrides: "off", "advisory" or "blocking".
+[rules]
+# "ctfiyh/eighty-twenty-four" = "off"

@@ -1,0 +1,50 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 2bc910ac442c and the test command is green",
+    "instruction": "Follow the existing convention. This concerns GATE_NEAR (src/render/gates.ts:1). GATE_NEAR reads location.search itself when gates.ts is loaded, while every other switch for reviewers goes through parseParams in params.ts, is part of Params and counts only as =1; ?gatenear works with any value and is not in the README.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "createRenderer(canvas, { gateNear: params.gateNear })",
+  "caller_before": "const row = check ? (GATE_NEAR ? ... : check.row) : null",
+  "carried": 0,
+  "due": false,
+  "evidence": "GATE_NEAR reads location.search itself when gates.ts is loaded, while every other switch for reviewers goes through parseParams in params.ts, is part of Params and counts only as =1; ?gatenear works with any value and is not in the README.",
+  "facts": {},
+  "fingerprint": "2bc910ac442c",
+  "first_seen": "2026-12-21T22:29:23Z",
+  "fix": "local",
+  "headline": "`GATE_NEAR` does how a URL switch is read differently from the rest of the repo",
+  "last_seen": "2026-12-21T22:29:23Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Follow the existing convention.",
+  "rule": "aposd/inconsistency",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 17",
+  "status": "open",
+  "symbols": [
+    "src/render/gates.ts::GATE_NEAR"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Inconsistency",
+  "what": "how a URL switch is read",
+  "where": [
+    [
+      "src/render/gates.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever looks for the available switches in params.ts or the README misses this one, and a test that imports the renderer needs a browser location."
+}

@@ -1,0 +1,57 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding c83ef07cad85 and the test command is green",
+    "instruction": "Redesign so the special case is an ordinary instance of the general mechanism (a rule table, a strategy, a parameter). This concerns stepGame (src/sim/game.ts:58). rulesFor(mode) already turns a mode into a Rules object, yet stepGame branches on g.mode === 'race' for checkpoints and row score and on g.mode === 'arcade' for speed-weighted score and the time bonus.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "blocks-this-change"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 1,
+  "due": false,
+  "evidence": "rulesFor(mode) already turns a mode into a Rules object, yet stepGame branches on g.mode === 'race' for checkpoints and row score and on g.mode === 'arcade' for speed-weighted score and the time bonus.",
+  "facts": {
+    "compares_against": [
+      "arcade",
+      "race",
+      "ready",
+      "running"
+    ]
+  },
+  "fingerprint": "c83ef07cad85",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`stepGame` has a special case built in for the race and arcade scoring rules",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Redesign so the special case is an ordinary instance of the general mechanism (a rule table, a strategy, a parameter).",
+  "rule": "aposd/special-general-mixture",
+  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §9.4",
+  "status": "open",
+  "symbols": [
+    "src/sim/game.ts::stepGame"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Special-general mixture",
+  "what": "the race and arcade scoring rules",
+  "where": [
+    [
+      "src/sim/game.ts",
+      58,
+      130
+    ]
+  ],
+  "who_pays": "Whoever adds or changes a mode has to edit rulesFor and find four separate branches in a 73-line step function."
+}

@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding dcb21a9d86b0 and the test command is green",
+    "instruction": "Extract a stretch that uses its own few variables. This concerns decodeReplay (src/sim/replay.ts:39). decodeReplay keeps bytes, maxTicks, bad, spans, total, at, count, throttle and steer live in its decode loop.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "decodeReplay keeps bytes, maxTicks, bad, spans, total, at, count, throttle and steer live in its decode loop.",
+  "facts": {
+    "variables": 9
+  },
+  "fingerprint": "dcb21a9d86b0",
+  "first_seen": "2026-12-21T15:58:53Z",
+  "fix": "local",
+  "headline": "`decodeReplay` juggles more things at once than a reader can track",
+  "last_seen": "2026-12-21T22:23:06Z",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Extract a stretch that uses its own few variables.",
+  "rule": "ctfiyh/count-the-variables",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.2.1 and §7.2.7",
+  "status": "open",
+  "symbols": [
+    "src/sim/replay.ts::decodeReplay"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Count the variables",
+  "what": "",
+  "where": [
+    [
+      "src/sim/replay.ts",
+      39,
+      51
+    ]
+  ],
+  "who_pays": "Whoever changes the replay byte layout has to follow the offsets, the range checks and the running total at the same time."
+}
