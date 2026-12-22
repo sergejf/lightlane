@@ -432,6 +432,29 @@ test('the track of the address arrives late, while another is being raced: the r
   expect(posts(g)).toEqual([]);
 });
 
+test('a ghost race asked for, left while it loads, and answered later: the hint goes by the run on screen', async () => {
+  const track = { body: { id: 7, name: 'Neon', band: 0, tune: 1, def: ONLINE_TRACK } };
+  const ghost = { body: encodeReplay([{ count: 600, throttle: 1, steer: 0, jump: false }]) };
+  const leave = async () => {
+    let give!: () => void;
+    const slow = new Promise<typeof track>(done => { give = () => done(track); });
+    let n = 0;
+    const g = await openGame({ search: '?t=7', routes: { 'GET /api/tracks/7': () => (n++ ? track : slow), 'GET /api/tracks/7/ghost': ghost } });
+    await g.pass(100); await g.tap('KeyG'); await g.click('Esc  Back');
+    return { g, give };
+  };
+  const { g, give } = await leave();
+  await g.click('Race'); await g.pass(100); await g.tap('KeyG'); await g.pass(1200); await g.pass(50);
+  expect(g.ghost()).toBeDefined();
+  give(); await g.pass(1200);
+  expect(g.$('.hud-hint')!.textContent).toBe('');
+  closeGame();
+  const other = await leave();
+  await other.g.click('Tutorial'); await other.g.pass(1200);
+  other.give(); await other.g.pass(50);
+  expect(other.g.$('.hud-hint')!.textContent).toBe('No ghost for this track yet'); // odd, and as it was
+});
+
 // The next two look like bugs. They are written down as they are, so that a change to them is a decision.
 test('odd: after a copied challenge, the next result has the focus on leaving until the server answers', async () => {
   const wait = later();

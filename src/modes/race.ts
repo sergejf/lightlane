@@ -39,6 +39,8 @@ export interface RaceDeps {
   redraw(): void;
   /** Whether a race's result is on screen now. */
   onResult(): boolean;
+  /** Whether the run on screen, of any mode, has a ghost. */
+  ghostShown(): boolean;
   hint(text: string): void;
   cheer(kind: Cheer): void;
   /** The sender of the challenge is known. */
@@ -66,7 +68,7 @@ function refusedLine(e: Error): string {
 const shareable = (r: Race): r is Race & { posted: Posted; best: Result } => !!r.posted?.rank && !!r.best && !r.load.private;
 const brag = (r: Race) => shareable(r) ? bragLine({ finished: r.best.rows >= r.rows, rank: r.posted.rank, players: r.posted.players, finishers: r.posted.finishers }) : null;
 
-export function createRace({ ui, T, api, posting, link, dispatch, redraw, onResult, hint, cheer, dared }: RaceDeps): RaceMode {
+export function createRace({ ui, T, api, posting, link, dispatch, redraw, onResult, ghostShown, hint, cheer, dared }: RaceDeps): RaceMode {
   let race: Race | null = null;
   let game: Game; // the last run's. Not always that of `race`: a slow track may arrive while another is being raced
   let dare: TrackDare | null = null; // the challenge the link came with, once the server has named its sender's result
@@ -109,9 +111,9 @@ export function createRace({ ui, T, api, posting, link, dispatch, redraw, onResu
       let track: Track;
       try { track = parseTrack(load.def); } catch { throw new Error('down'); } // never trust a payload to be a track
       return () => {
-        const next: Race = race = { load, track, rows: track.finishZ - track.startZ, best, record, run: null, mine: null, posted: null, status: '' };
+        race = { load, track, rows: track.finishZ - track.startZ, best, record, run: null, mine: null, posted: null, status: '' };
         dispatch({ type: 'start', ghost });
-        if (ghost && !next.run?.ghost) hint('No ghost for this track yet');
+        if (ghost && !ghostShown()) hint('No ghost for this track yet');
       };
     },
     newRun(s) {

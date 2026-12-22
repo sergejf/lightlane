@@ -101,7 +101,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const match = createMatch({ tracks, T, api, save, persist, dispatch, cheerWin: () => cheer('record', 'YOU WIN'), roundWonSound: () => audio.blip('best') });
   const race = createRace({
     ui, T, api, posting: postable(params, import.meta.env.DEV), link: { t: params.t, by: params.by }, dispatch, redraw,
-    onResult: () => state.screen === 'raceDone', hint: text => hud.hint(text), cheer, dared: d => tracksScreen.dare(d),
+    onResult: () => state.screen === 'raceDone', ghostShown: stage.ghostShown, hint: text => hud.hint(text), cheer, dared: d => tracksScreen.dare(d),
   });
   const modes: Record<AppState['mode'], ModePlay> = { arcade: tutorial, match, race };
   const matchScreen = createMatchScreen(ui, tracks.map(t => ({ name: t.name, rows: t.finishZ - t.startZ })), {

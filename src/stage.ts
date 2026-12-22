@@ -20,6 +20,8 @@ export interface Stage {
   resume(): void;
   /** Behind a menu: the computer on the first track, round and round. */
   backdrop(): void;
+  /** Whether the run on screen has a ghost beside it. */
+  ghostShown(): boolean;
   /** One frame of the browser. `look` is called once, after time is taken: it handles the keys outside a run, may start a run, and says what is on. */
   frame(now: number, look: () => 'playing' | 'menu' | 'covered'): void;
 }
@@ -107,6 +109,7 @@ export function createStage({ renderer, hud, audio, input, T, backdropTrack, aut
     restart: show,
     resume() { jumpLocked = true; },
     backdrop,
+    ghostShown: () => !!run.ghost,
     frame(now, look) {
       const r = advance(acc, (now - last) / 1000);
       acc = r.acc; last = now;
