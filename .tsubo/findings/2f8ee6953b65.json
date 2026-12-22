@@ -13,20 +13,20 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "resultRoutes(d) // the handler calls saveResult, proveTrack, keepRecord and builds the answer once",
+  "caller_before": "resultRoutes(d)",
   "carried": 0,
   "due": false,
   "evidence": "The one handler in resultRoutes checks the request, replays the run, stores the result within the caps, proves an overruled track, works out rank and voting, and keeps the record's ghost and counter. Its `answer` object starts with placeholder values (rank 0, record false, players 0) that later lines fill in, so what is true of it depends on how far down one is.",
   "facts": {
-    "lines": 68,
-    "widest_line": 215
+    "lines": 72,
+    "widest_line": 237
   },
   "fingerprint": "2f8ee6953b65",
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`resultRoutes` does not fit on one screen",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": true,
@@ -42,13 +42,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "The 80/24 rule",
-  "what": "Posting a result: six jobs in one 60-line handler",
+  "what": "the one 65-line handler of resultRoutes",
   "where": [
     [
       "src/server/results.ts",
       8,
-      75
+      79
     ]
   ],
-  "who_pays": "Whoever adds something to the answer or a further effect of a new record must follow answer, kept, best and counts through the whole handler to see which are settled at that point; storing the result and keeping the ghost can each be named and read alone."
+  "who_pays": "Whoever adds a field to the answer or a step after a saved run has to track through all the early returns which fields of `answer` are already real."
 }

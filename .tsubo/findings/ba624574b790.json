@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding ba624574b790 and the test command is green",
+    "instruction": "Rename it to say what it is, precisely enough to form a picture. This concerns keyBox.note, keyBox.said (src/ui/keyBox.ts:1). `note` and `said` are both a line of text for the player. A comment at their declaration explains that `said` is about the pasted key and `note` about this browser's own; the names do not say it, and the replace view shows only `note` while the become view shows only `said`.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "pastedNote = 'That key does not belong to any player.'",
+  "caller_before": "said = 'That key does not belong to any player.'",
+  "carried": 0,
+  "due": false,
+  "evidence": "`note` and `said` are both a line of text for the player. A comment at their declaration explains that `said` is about the pasted key and `note` about this browser's own; the names do not say it, and the replace view shows only `note` while the become view shows only `said`.",
+  "facts": {},
+  "fingerprint": "ba624574b790",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "The name does not say what it stands for: `keyBox.note` and `keyBox.said`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Rename it to say what it is, precisely enough to form a picture.",
+  "rule": "aposd/vague-name",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §14.3",
+  "status": "open",
+  "symbols": [
+    "src/ui/keyBox.ts::keyBox.note",
+    "src/ui/keyBox.ts::keyBox.said"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Vague name",
+  "what": "the two messages of the key box",
+  "where": [
+    [
+      "src/ui/keyBox.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever sets a message in copy, ask, become or replace has to go back to the comment, and with the wrong one the player can miss the message."
+}

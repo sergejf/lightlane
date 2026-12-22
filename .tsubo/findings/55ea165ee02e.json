@@ -13,7 +13,7 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "rollout(g, i, T, { lane, jump }, ticks)",
+  "caller_after": "rollout(b, g, T, { lane, jump }, ticks)",
   "caller_before": "rollout(b, g.track, g.rules, T, lane, jump, ticks, scratch)",
   "carried": 0,
   "due": false,
@@ -25,7 +25,7 @@
   "first_seen": "2026-12-21T15:58:53Z",
   "fix": "local",
   "headline": "`rollout` juggles more things at once than a reader can track",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": false,
@@ -41,7 +41,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Count the variables",
-  "what": "",
+  "what": "rollout's parameters and loop state",
   "where": [
     [
       "src/sim/driver.ts",
@@ -49,5 +49,5 @@
       55
     ]
   ],
-  "who_pays": "Whoever changes how the bot judges a plan has to keep thirteen values in mind, and decide has to line up eight positional arguments."
+  "who_pays": "Giving the bot one more choice in a plan, such as braking, means another positional parameter in rollout and in its call in decide."
 }

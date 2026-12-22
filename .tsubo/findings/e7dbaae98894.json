@@ -13,8 +13,8 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "until(b, t, idle, 'respawn', { maxSeconds: 1 })",
+  "caller_before": "until(b, t, idle, 'respawn', free, 1)",
   "carried": 0,
   "due": false,
   "evidence": "until in testkit.ts takes six parameters (b, track, input, type, rules, maxSeconds) and keeps events and n live in its loop.",
@@ -25,7 +25,7 @@
   "first_seen": "2026-12-21T15:58:53Z",
   "fix": "local",
   "headline": "`until` juggles more things at once than a reader can track",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": true,
@@ -41,7 +41,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Count the variables",
-  "what": "",
+  "what": "until's parameters",
   "where": [
     [
       "src/sim/testkit.ts",
@@ -49,5 +49,5 @@
       31
     ]
   ],
-  "who_pays": "A test author who only wants a longer time limit has to spell out the rules argument first to reach the sixth position."
+  "who_pays": "ball.test.ts has to spell out free, which is the default, just to reach maxSeconds, and a reader of the call must count positions to know what the last 1 means."
 }

@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 9dae7c06b7bf and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns createMineScreen.renderPanel (src/ui/mineScreen.ts:174). renderPanel is 69 lines: it builds `stats`, `way` and `publicFacts` first and places them some forty lines later in one fill() call, together with the scroll position it saves and restores. The way to publishing and the public facts are both blocks that need only the track.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns createMineScreen.renderPanel (src/ui/mineScreen.ts:177). renderPanel is 69 lines: it builds `stats`, `way` and `publicFacts` first and places them some forty lines later in one fill() call, together with the scroll position it saves and restores. The way to publishing and the public facts are both blocks that need only the track.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -13,8 +13,8 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "fill(body, ..., ...wayToPublic(t), ...publicFacts(t))",
+  "caller_before": "let way: Child[] = []; if (t.private) { ...14 lines... } ... fill(body, ..., ...way, ...)",
   "carried": 0,
   "due": false,
   "evidence": "renderPanel is 69 lines: it builds `stats`, `way` and `publicFacts` first and places them some forty lines later in one fill() call, together with the scroll position it saves and restores. The way to publishing and the public facts are both blocks that need only the track.",
@@ -26,7 +26,7 @@
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`createMineScreen.renderPanel` does not fit on one screen",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": false,
@@ -46,9 +46,9 @@
   "where": [
     [
       "src/ui/mineScreen.ts",
-      174,
-      242
+      177,
+      245
     ]
   ],
-  "who_pays": "Whoever reorders the panel or adds a block to it has to keep the early pieces in mind while reading the final fill(), and cannot change the progress bar without going through the public half."
+  "who_pays": "Whoever changes one block of the panel has to scroll between where it is built and where it is placed, past the blocks of the other kind of track."
 }

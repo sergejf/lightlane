@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 07b3a64adb70 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns startApp.settings, startApp.showCredits, startApp.viewFor (src/shell.ts:1). Which button gets the focus is a position in the list that viewFor builds. showCredits writes the position of Credits as a bare 8, and settings is told by hand how many buttons come before it: settings(4) on the title, settings(1) in the pause menu.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "screens.show({ ...view, focus: 'Credits' })",
+  "caller_before": "screens.show({ ...view, focus: 8 })",
+  "carried": 0,
+  "due": false,
+  "evidence": "Which button gets the focus is a position in the list that viewFor builds. showCredits writes the position of Credits as a bare 8, and settings is told by hand how many buttons come before it: settings(4) on the title, settings(1) in the pause menu.",
+  "facts": {},
+  "fingerprint": "07b3a64adb70",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the order of the buttons on the title and pause screens, and nothing says so: `startApp.settings`, `startApp.showCredits` and `startApp.viewFor`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp.settings",
+    "src/shell.ts::startApp.showCredits",
+    "src/shell.ts::startApp.viewFor"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the order of the buttons on the title and pause screens",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a button to the title screen, or a chip to settings, must also correct the 8 and the 4, or pressing a setting or closing the credits puts the focus on another button."
+}

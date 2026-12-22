@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 54c375d4dec6 and the test command is green",
+    "instruction": "Give it a sensible default or work it out, so that the common call does not mention it. This concerns Refuse (src/server/app.ts:1). Refuse takes a status and a code, and in every throw of src/server the code alone fixes the status: slow is always 429, full, busy and down 503, notfound 404, bad 400, taken, untested and unfinished 409, nameless and unraced 403, nokey 401. Nothing links the two arguments.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "throw new Refuse('slow', 'UP1', 'day')",
+  "caller_before": "throw new Refuse(429, 'slow', 'UP1', 'day')",
+  "carried": 0,
+  "due": false,
+  "evidence": "Refuse takes a status and a code, and in every throw of src/server the code alone fixes the status: slow is always 429, full, busy and down 503, notfound 404, bad 400, taken, untested and unfinished 409, nameless and unraced 403, nokey 401. Nothing links the two arguments.",
+  "facts": {},
+  "fingerprint": "54c375d4dec6",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "Every caller has to deal with the HTTP status passed beside every refusal code to use `Refuse`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give it a sensible default or work it out, so that the common call does not mention it.",
+  "rule": "aposd/overexposure",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.7",
+  "status": "open",
+  "symbols": [
+    "src/server/app.ts::Refuse"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Overexposure",
+  "what": "the HTTP status passed beside every refusal code",
+  "where": [
+    [
+      "src/server/app.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Every route that refuses a request, about 70 throws in eight files, has to know and repeat the status of its code, and a new throw such as new Refuse(400, 'slow') compiles and answers with the wrong status."
+}

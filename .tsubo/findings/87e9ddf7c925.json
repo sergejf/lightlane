@@ -1,0 +1,59 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 87e9ddf7c925 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns EASY, HARD, MEDIUM, TUNE_NAMES (src/ui/addTrack.ts:1, src/audio/tunes.ts:1). TUNE_NAMES lists Chase, Skyline and Vanguard by hand and its index is the tune number sent to the server. The same names, in the same order of difficulty, are the `name` of EASY, MEDIUM and HARD in audio/tunes.ts, and nothing ties the two lists together.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "TUNES[t.tune].name",
+  "caller_before": "TUNE_NAMES[t.tune][0]",
+  "carried": 0,
+  "due": false,
+  "evidence": "TUNE_NAMES lists Chase, Skyline and Vanguard by hand and its index is the tune number sent to the server. The same names, in the same order of difficulty, are the `name` of EASY, MEDIUM and HARD in audio/tunes.ts, and nothing ties the two lists together.",
+  "facts": {},
+  "fingerprint": "87e9ddf7c925",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the names and order of the three tunes, and nothing says so: `EASY`, `HARD`, `MEDIUM` and `TUNE_NAMES`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/audio/tunes.ts::EASY",
+    "src/audio/tunes.ts::HARD",
+    "src/audio/tunes.ts::MEDIUM",
+    "src/ui/addTrack.ts::TUNE_NAMES"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the names and order of the three tunes",
+  "where": [
+    [
+      "src/ui/addTrack.ts",
+      1,
+      1
+    ],
+    [
+      "src/audio/tunes.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever renames, reorders or replaces a tune in audio/tunes.ts must also edit TUNE_NAMES, or the Add a track box plays one tune under the name of another."
+}

@@ -1,0 +1,64 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 27c9fb12f6e1 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns GenOptions.hints, Track.hints, TrackDef.hints, controlHints (src/sim/types.ts:1, src/gen/generate.ts:1, src/tracks/hints.ts:1). { row: number; text: string } is written out four times: in TrackDef, in Track, in the result of GenOptions.hints and in the result of controlHints. None of them says that row counts from the first start row.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "Hint[]",
+  "caller_before": "{ row: number; text: string }[]",
+  "carried": 0,
+  "due": false,
+  "evidence": "{ row: number; text: string } is written out four times: in TrackDef, in Track, in the result of GenOptions.hints and in the result of controlHints. None of them says that row counts from the first start row.",
+  "facts": {},
+  "fingerprint": "27c9fb12f6e1",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the shape of a hint, and nothing says so: `GenOptions.hints`, `Track.hints`, `TrackDef.hints` and `controlHints`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/gen/generate.ts::GenOptions.hints",
+    "src/sim/types.ts::Track.hints",
+    "src/sim/types.ts::TrackDef.hints",
+    "src/tracks/hints.ts::controlHints"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the shape of a hint",
+  "where": [
+    [
+      "src/sim/types.ts",
+      1,
+      1
+    ],
+    [
+      "src/gen/generate.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/hints.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever gives a hint a second field, such as how long it stays up, has to edit four declarations in three files instead of one named type."
+}

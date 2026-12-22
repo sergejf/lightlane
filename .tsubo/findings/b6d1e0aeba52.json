@@ -15,11 +15,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "blocks-this-change"
+    "trigger": "done"
   },
   "caller_after": "lists.replaceChildren(...listTabs(list, page?.counts.new, setList))",
   "caller_before": "lists.replaceChildren(...(['top', 'new'] as const).map(l => { /* button, title, subtitle, aria-pressed */ }))  // in both screens",
   "carried": 0,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "",
+  "commit": null,
   "due": false,
   "evidence": "matchScreen.ts and tracksScreen.ts each spell out the 'top' | 'new' union, the T key that flips between the two, the two list buttons with identical titles and subtitles ('Published in the last 30 days, newest first'), and when a row gets the NEW badge. api.ts types the pair inline and exports no name for it.",
   "facts": {
@@ -42,7 +45,7 @@
   "seen_in_change": null,
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §5.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/ui/matchScreen.ts",
     "src/ui/tracksScreen.ts"

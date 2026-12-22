@@ -13,8 +13,8 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "createApp(deps, routes) // comment: what routes receive, what is always answered, never rejects",
+  "caller_before": "createApp(deps, routes)",
   "carried": 0,
   "due": false,
   "evidence": "createApp has no interface comment. Only its body shows that the routes get a different Deps from the one passed in (its db turns every database error into a 503 Refuse), that every request is counted against the per-address limit, that /api/health is always there, and that the returned function answers errors and does not reject.",
@@ -23,7 +23,7 @@
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`createApp` does not say what it promises",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "aposd",
   "public": true,
@@ -39,7 +39,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Missing interface comment",
-  "what": "What createApp adds around the routes it is given",
+  "what": "the contract of createApp",
   "where": [
     [
       "src/server/app.ts",
@@ -47,5 +47,5 @@
       54
     ]
   ],
-  "who_pays": "Whoever writes a new route has to read createApp to learn that a failed query arrives as Refuse(503, 'down') and not as a database error, so a catch around a query for one specific database error would never match."
+  "who_pays": "Whoever adds a route module or calls createApp from a new entry point must read its body to learn that database errors arrive as Refuse and that the request limit is already taken."
 }

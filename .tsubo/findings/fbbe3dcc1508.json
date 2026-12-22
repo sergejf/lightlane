@@ -1,0 +1,64 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding fbbe3dcc1508 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns startApp, stepGame, createHud, jumpWarning (src/ui/hud.ts:1, src/shell.ts:1, src/sim/game.ts:1). sim/game.ts::stepGame gives 2 jumps at a checkpoint and holds at most 9, as bare numbers. hud.ts::jumpWarning says '2 more at the next checkpoint', createHud draws 9 pips, and the hint in shell.ts::startApp says '+2 jumps'.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "`No jumps left: ${CHECKPOINT_JUMPS} more at the next checkpoint`",
+  "caller_before": "`No jumps left: 2 more at the next checkpoint`",
+  "carried": 0,
+  "due": false,
+  "evidence": "sim/game.ts::stepGame gives 2 jumps at a checkpoint and holds at most 9, as bare numbers. hud.ts::jumpWarning says '2 more at the next checkpoint', createHud draws 9 pips, and the hint in shell.ts::startApp says '+2 jumps'.",
+  "facts": {},
+  "fingerprint": "fbbe3dcc1508",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know how many jumps a ball can hold and a checkpoint gives, and nothing says so: `createHud`, `jumpWarning`, `startApp` and `stepGame`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp",
+    "src/sim/game.ts::stepGame",
+    "src/ui/hud.ts::createHud",
+    "src/ui/hud.ts::jumpWarning"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "how many jumps a ball can hold and a checkpoint gives",
+  "where": [
+    [
+      "src/ui/hud.ts",
+      1,
+      1
+    ],
+    [
+      "src/shell.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes the jumps in the simulation must find the two sentences and the row of pips, or the screen promises jumps the game does not give."
+}

@@ -15,11 +15,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "blocks-this-change"
+    "trigger": "done"
   },
   "caller_after": "roadOf(b.def) // in tracks/judge.ts, beside uploadDef",
   "caller_before": "b.def.rows.filter(r => r !== 'SSSSS' && r !== 'FFFFF')",
   "carried": 0,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "",
+  "commit": null,
   "due": false,
   "evidence": "judge.ts::uploadDef owns wrapping a track's rows in SSSSS start rows and FFFFF finish rows, but offers no way back. mine.ts (BUILT) and judge.slow.ts (body) each undo it with the same filter on 'SSSSS' and 'FFFFF'. save() in ui/mineScreen.ts undoes it a third way, with slice(3, -3), where 3 is the private ZONE of judge.ts.",
   "facts": {
@@ -41,7 +44,7 @@
   "seen_in_change": null,
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §5.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/server/mine.ts",
     "src/tracks/judge.slow.ts"

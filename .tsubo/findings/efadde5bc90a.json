@@ -14,11 +14,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "blocks-this-change"
+    "trigger": "done"
   },
   "caller_after": "track.isGap(z)",
   "caller_before": "[0, 1, 2, 3, 4].every(lane => track.tileAt(lane + 0.5, z) === 'hole')",
   "carried": 1,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "",
+  "commit": null,
   "due": false,
   "evidence": "gapAhead in driver.ts and isStranded in game.ts each test that all five lanes of a row are 'hole' with their own lane list and their own tileAt call, one sampling at z and the other at r + 0.5.",
   "facts": {
@@ -40,7 +43,7 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §5.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/sim/driver.ts",
     "src/sim/game.ts"

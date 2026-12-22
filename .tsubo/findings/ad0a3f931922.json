@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding ad0a3f931922 and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns createMatchScreen.render (src/ui/matchScreen.ts:86). matchScreen.render is 67 lines that draw the difficulty tabs, footer, list buttons, track rows, round slots, the choice of rival and the start buttons. `start`, `want` and `few` are worked out ahead of a single replaceChildren call of 26 lines whose last line alone draws Quick match and all its conditions.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns createMatchScreen.render (src/ui/matchScreen.ts:73). matchScreen.render is 60 lines that draw the difficulty tabs, footer, list buttons, track rows, round slots, the choice of rival and the start buttons. `start`, `want` and `few` are worked out ahead of a single replaceChildren call of 26 lines whose last line alone draws Quick match and all its conditions.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -13,20 +13,20 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "render() // calls renderTracks() and renderPanel(), the latter from slots(), rivalPart() and startRow()",
+  "caller_before": "render()",
   "carried": 0,
   "due": false,
-  "evidence": "matchScreen.render is 67 lines that draw the difficulty tabs, footer, list buttons, track rows, round slots, the choice of rival and the start buttons. `start`, `want` and `few` are worked out ahead of a single replaceChildren call of 26 lines whose last line alone draws Quick match and all its conditions.",
+  "evidence": "matchScreen.render is 60 lines that draw the difficulty tabs, footer, list buttons, track rows, round slots, the choice of rival and the start buttons. `start`, `want` and `few` are worked out ahead of a single replaceChildren call of 26 lines whose last line alone draws Quick match and all its conditions.",
   "facts": {
-    "lines": 67,
+    "lines": 60,
     "widest_line": 309
   },
   "fingerprint": "ad0a3f931922",
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`createMatchScreen.render` does not fit on one screen",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": false,
@@ -42,13 +42,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "The 80/24 rule",
-  "what": "the match screen drawn whole by one function",
+  "what": "the drawing of the match screen in one function",
   "where": [
     [
       "src/ui/matchScreen.ts",
-      86,
-      152
+      73,
+      132
     ]
   ],
-  "who_pays": "Whoever makes the planned friend rival real has to find each place where `friend` matters in that one block (the start label and its disabled state, the kind buttons, the rival box, Quick match) with the track table and the round slots in between."
+  "who_pays": "Whoever changes the rival part or the start buttons has to find their pieces in two places of a 60-line function."
 }

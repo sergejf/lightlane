@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding bb4246543167 and the test command is green",
-    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns open (src/tracks/playable.ts:67). open runs a cheapest-path search with three kinds of move, each guarded by its own mix of cut(r + 1), cut(r + 2), r + 2 < n and free, several loops to a line, and then walks the path back and changes rows in place.",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns open (src/tracks/playable.ts:68). open runs a cheapest-path search with three kinds of move, each guarded by its own mix of cut(r + 1), cut(r + 2), r + 2 < n and free, several loops to a line, and then walks the path back and changes rows in place.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -25,7 +25,7 @@
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`open` has more paths through it than fit in your head",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": false,
@@ -45,9 +45,9 @@
   "where": [
     [
       "src/tracks/playable.ts",
-      67,
-      100
+      68,
+      101
     ]
   ],
-  "who_pays": "Whoever fixes a track that open mends badly has to follow the move conditions and the filling together; finding the cells to fill and filling them could be two functions, the first testable on its own."
+  "who_pays": "Whoever changes what a ball can do must edit these guards and those of reachable, and has to work out from the conditions alone which move each line stands for."
 }

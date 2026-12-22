@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 544d61a391b5 and the test command is green",
-    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns createMusic (src/audio/music.ts:22). `createMusic(c, filter)` has no comment. The body shows that it steers `filter.frequency` itself, that the voices in `c` must already be connected into that filter by the caller, and that nothing sounds until `setPlaying(true)`; `Music.setPlaying` and `Music.set` are uncommented too.",
+    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns createMusic (src/audio/music.ts:22). createMusic(c, filter) has no comment. The body shows that it steers filter.frequency itself, that the voices in c must already be connected into that filter by the caller, and that nothing sounds until setPlaying(true); Music.setPlaying and Music.set are uncommented too.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -17,13 +17,13 @@
   "caller_before": "",
   "carried": 0,
   "due": false,
-  "evidence": "`createMusic(c, filter)` has no comment. The body shows that it steers `filter.frequency` itself, that the voices in `c` must already be connected into that filter by the caller, and that nothing sounds until `setPlaying(true)`; `Music.setPlaying` and `Music.set` are uncommented too.",
+  "evidence": "createMusic(c, filter) has no comment. The body shows that it steers filter.frequency itself, that the voices in c must already be connected into that filter by the caller, and that nothing sounds until setPlaying(true); Music.setPlaying and Music.set are uncommented too.",
   "facts": {},
   "fingerprint": "544d61a391b5",
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`createMusic` does not say what it promises",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "aposd",
   "public": true,
@@ -39,7 +39,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Missing interface comment",
-  "what": "createMusic and its filter argument",
+  "what": "createMusic and the wiring it expects",
   "where": [
     [
       "src/audio/music.ts",
@@ -47,5 +47,5 @@
       89
     ]
   ],
-  "who_pays": "Whoever rewires the audio graph in audio.ts `start` (a second music bus, another effect) has to read the sequencer to learn that this filter's frequency is taken and what must feed it."
+  "who_pays": "Whoever changes the audio graph in createAudio.start must read createMusic to learn that a filter the voices do not pass through makes duck and the layers' cutoff do nothing."
 }

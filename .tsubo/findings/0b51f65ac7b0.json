@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 0b51f65ac7b0 and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns mineRoutes (src/server/mine.ts:66). mineRoutes holds the turn-taking queue, the checks before an upload, the copy search and the full bodies of the six /api/mine routes, three of them (upload, publish, replace) about 30 lines each of ordered checks and SQL. A handler can only be read together with closures defined up to 100 lines above it.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns mineRoutes (src/server/mine.ts:67). mineRoutes holds the turn-taking queue, the checks before an upload, the copy search and the full bodies of the six /api/mine routes, three of them (upload, publish, replace) about 30 lines each of ordered checks and SQL. A handler can only be read together with closures defined up to 100 lines above it.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -13,8 +13,8 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "mineRoutes(d) // each route calls one named function: upload, publish, replace",
+  "caller_before": "mineRoutes(d)",
   "carried": 0,
   "due": false,
   "evidence": "mineRoutes holds the turn-taking queue, the checks before an upload, the copy search and the full bodies of the six /api/mine routes, three of them (upload, publish, replace) about 30 lines each of ordered checks and SQL. A handler can only be read together with closures defined up to 100 lines above it.",
@@ -26,7 +26,7 @@
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`mineRoutes` does not fit on one screen",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": true,
@@ -42,13 +42,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "The 80/24 rule",
-  "what": "Six route handlers and seven helpers inside one 171-line function",
+  "what": "the 171-line mineRoutes",
   "where": [
     [
       "src/server/mine.ts",
-      66,
-      236
+      67,
+      237
     ]
   ],
-  "who_pays": "Whoever changes one route, such as the order of checks for publishing, has to scroll between the handler and the helpers at the top and check which of the other five routes share them."
+  "who_pays": "Whoever changes the upload, publish or replace route scrolls between the handler and inTurn, judge, copyOf, labelOf and maker to know which caps have already been checked."
 }

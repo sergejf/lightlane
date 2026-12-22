@@ -15,11 +15,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "blocks-this-change"
+    "trigger": "done"
   },
   "caller_after": "",
   "caller_before": "",
   "carried": 1,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "Game now carries a Goal, declared and explained in sim/types.ts. hud.ts reads g.goal.score ('rows' or 'points') and no longer has to know which mode scores what; only the GOALS table in game.ts does.",
+  "commit": null,
   "due": false,
   "evidence": "stepGame in game.ts makes g.score the rows reached in race mode and speed-weighted points in arcade mode; hud.ts update has to know this to print ROW ${g.score} when g.mode === 'race' and SCORE when g.mode === 'arcade'.",
   "facts": {
@@ -41,7 +44,7 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §5.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/sim/game.ts",
     "src/ui/hud.ts"

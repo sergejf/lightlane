@@ -1,0 +1,63 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 124b3beeb343 and the test command is green",
+    "instruction": "Remove the options nobody sets. This concerns launches, rulesFor, Rules.warp (src/sim/types.ts:1, src/sim/ball.ts:1, src/sim/game.ts:1). Rules.warp is true in both answers of rulesFor, so no mode plays without warp; only the testkit's free rules set it to false. launches takes the rules for this one check, and stepBall and isStranded pass them on.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "launches(tile)",
+  "caller_before": "launches(tile, rules)",
+  "carried": 0,
+  "due": false,
+  "evidence": "Rules.warp is true in both answers of rulesFor, so no mode plays without warp; only the testkit's free rules set it to false. launches takes the rules for this one check, and stepBall and isStranded pass them on.",
+  "facts": {},
+  "fingerprint": "124b3beeb343",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "Every caller has to deal with a rule that no mode turns off to use `Rules.warp`, `launches` and `rulesFor`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Remove the options nobody sets.",
+  "rule": "aposd/overexposure",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.7",
+  "status": "open",
+  "symbols": [
+    "src/sim/ball.ts::launches",
+    "src/sim/game.ts::rulesFor",
+    "src/sim/types.ts::Rules.warp"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Overexposure",
+  "what": "a rule that no mode turns off",
+  "where": [
+    [
+      "src/sim/types.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/ball.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes the white tile has to keep and test a second behaviour (white bounces like blue) that no player can meet, and every call of launches has to carry the rules for it."
+}

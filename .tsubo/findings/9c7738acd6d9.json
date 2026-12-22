@@ -1,0 +1,63 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 9c7738acd6d9 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns cleanup, statsRoutes, statsView (src/server/cleanup.ts:1, src/server/stats.ts:1, src/ui/statsView.ts:1). cleanup deletes stats_day rows older than 30 days, the stats route builds its day list with `current_date - 29`, and statsView labels the chart 'LAST 30 DAYS' and '30 DAYS AGO'. The number is written separately in each; only a comment on the table in db.ts says '30 kept'.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "delete from stats_day where day < current_date - $1 // DAYS_KEPT, owned by stats.ts and also used by its route",
+  "caller_before": "delete from stats_day where day < current_date - 30",
+  "carried": 0,
+  "due": false,
+  "evidence": "cleanup deletes stats_day rows older than 30 days, the stats route builds its day list with `current_date - 29`, and statsView labels the chart 'LAST 30 DAYS' and '30 DAYS AGO'. The number is written separately in each; only a comment on the table in db.ts says '30 kept'.",
+  "facts": {},
+  "fingerprint": "9c7738acd6d9",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the 30 days of races kept and shown per track, and nothing says so: `cleanup`, `statsRoutes` and `statsView`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/server/cleanup.ts::cleanup",
+    "src/server/stats.ts::statsRoutes",
+    "src/ui/statsView.ts::statsView"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the 30 days of races kept and shown per track",
+  "where": [
+    [
+      "src/server/cleanup.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/stats.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/statsView.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever lengthens the chart in statsRoutes to 90 days gets 60 empty days, because cleanup has already deleted them, and a wrong label in statsView."
+}

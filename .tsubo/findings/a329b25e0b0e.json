@@ -1,0 +1,54 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding a329b25e0b0e and the test command is green",
+    "instruction": "Where it cannot be made obvious, add the one comment that tells the reader what they cannot see. This concerns Ball.chain, Ball.sinceLand, SimEvent.chain, SimEvent.impact (src/sim/types.ts:1). SimEvent.impact and chain, and Ball.chain and sinceLand, are bare numbers among neighbours that are explained. impact runs from 0 to 1.5 and comes from the fall speed for 'land' but from the closing speed and overlap for 'contact'; the range is written only in render/ballView.ts.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "SimEvent.impact and chain, and Ball.chain and sinceLand, are bare numbers among neighbours that are explained. impact runs from 0 to 1.5 and comes from the fall speed for 'land' but from the closing speed and overlap for 'contact'; the range is written only in render/ballView.ts.",
+  "facts": {},
+  "fingerprint": "a329b25e0b0e",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "A quick reading is not enough to understand `Ball.chain`, `Ball.sinceLand`, `SimEvent.chain` and `SimEvent.impact`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Where it cannot be made obvious, add the one comment that tells the reader what they cannot see.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/types.ts::Ball.chain",
+    "src/sim/types.ts::Ball.sinceLand",
+    "src/sim/types.ts::SimEvent.chain",
+    "src/sim/types.ts::SimEvent.impact"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "event and ball fields without a meaning",
+  "where": [
+    [
+      "src/sim/types.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "sfx.ts clamps impact to 1 and assumes 0.3 when it is missing, renderer.ts assumes 0; whoever writes the next effect has to read stepBall and collideBalls to know what range to scale."
+}

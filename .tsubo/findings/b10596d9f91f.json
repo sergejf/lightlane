@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding b10596d9f91f and the test command is green",
+    "instruction": "Rename it to say what it is, precisely enough to form a picture. This concerns celebrate (src/ui/celebrate.ts:1). `kind` is said to be the result that was posted, and 'record' a track record. shell.ts also passes 'record' with the texts 'YOU WIN' and 'PUBLISHED', where no record was set: there it means the biggest banner, with fireworks.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "celebrate(ui, 'fireworks', reduced, 'YOU WIN')",
+  "caller_before": "celebrate(ui, 'record', reduced, 'YOU WIN')",
+  "carried": 0,
+  "due": false,
+  "evidence": "`kind` is said to be the result that was posted, and 'record' a track record. shell.ts also passes 'record' with the texts 'YOU WIN' and 'PUBLISHED', where no record was set: there it means the biggest banner, with fireworks.",
+  "facts": {},
+  "fingerprint": "b10596d9f91f",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "The name does not say what it stands for: `celebrate`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Rename it to say what it is, precisely enough to form a picture.",
+  "rule": "aposd/vague-name",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §14.3",
+  "status": "open",
+  "symbols": [
+    "src/ui/celebrate.ts::celebrate"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Vague name",
+  "what": "the kind 'record' of a celebration",
+  "where": [
+    [
+      "src/ui/celebrate.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes how a new track record is celebrated also changes, without being told, what a won match and a published track look like."
+}

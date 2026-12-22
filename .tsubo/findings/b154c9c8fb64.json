@@ -1,0 +1,77 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding b154c9c8fb64 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns cleanName, mineRoutes, playerRoutes, NAME_RULE, openAddTrack, RULE, askName (src/ui/nameBox.ts:1, src/online/names.ts:1, src/server/mine.ts:1, src/server/players.ts:1). RULE spells out the characters that the pattern in names.ts::cleanName accepts, and NAME_RULE in addTrack.ts does so again. The 16 of a nickname stands in RULE, twice in askName and in server/players.ts; the 32 of a track name in NAME_RULE, twice in openAddTrack and in server/mine.ts. cleanName takes the length from its caller, so nobody owns either number.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "const clean = cleanNickname(name.value); ... NICKNAME_RULE",
+  "caller_before": "const clean = cleanName(name.value, 16); ... RULE",
+  "carried": 0,
+  "due": false,
+  "evidence": "RULE spells out the characters that the pattern in names.ts::cleanName accepts, and NAME_RULE in addTrack.ts does so again. The 16 of a nickname stands in RULE, twice in askName and in server/players.ts; the 32 of a track name in NAME_RULE, twice in openAddTrack and in server/mine.ts. cleanName takes the length from its caller, so nobody owns either number.",
+  "facts": {},
+  "fingerprint": "b154c9c8fb64",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know which names are allowed, and how long, and nothing says so: `NAME_RULE`, `RULE`, `askName`, `cleanName` and 3 more",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/online/names.ts::cleanName",
+    "src/server/mine.ts::mineRoutes",
+    "src/server/players.ts::playerRoutes",
+    "src/ui/addTrack.ts::NAME_RULE",
+    "src/ui/addTrack.ts::openAddTrack",
+    "src/ui/nameBox.ts::RULE",
+    "src/ui/nameBox.ts::askName"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "which names are allowed, and how long",
+  "where": [
+    [
+      "src/ui/nameBox.ts",
+      1,
+      1
+    ],
+    [
+      "src/online/names.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/players.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/addTrack.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever allows a longer name or another character must edit the box, its sentence and the server route, or players are told a rule the server does not follow."
+}

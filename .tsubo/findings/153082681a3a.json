@@ -11,11 +11,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "blocks-this-change"
+    "trigger": "done"
   },
   "caller_after": "run.step(controls); // the race run records, follows its ghost and notes falls; other runs only step",
   "caller_before": "if (game.mode === 'race') race?.recorder.push(controls); stepGame(...); if (game.mode === 'race') race?.ghost?.follow(game.ticks);",
   "carried": 0,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "frame no longer tests game.mode === 'race'. Quantising, recording, the ghost and the falls are inside raceRun behind run.step, the tune comes from run.level and the ghost from run.ghost.",
+  "commit": null,
   "due": false,
   "evidence": "`frame` is the general step-and-draw loop, but it carries eight separate `game.mode === 'race'` tests for one use: the R restart, quantising the controls, pushing to `race.recorder`, following the ghost, collecting `race.falls`, picking the tune, and passing the ghost ball to the renderer and to the HUD.",
   "facts": {
@@ -45,7 +48,7 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §9.4",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/shell.ts::startApp.frame"
   ],

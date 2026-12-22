@@ -1,0 +1,64 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding b5bd0179b255 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns reachable, RESTS, respawnSpot, TUNING.respawnBack (src/gen/check.ts:1, src/sim/ball.ts:1, src/sim/tuning.ts:1). reachable has its own respawn and lands: six rows behind, nearest lane, never on a hole, purple, blue or white. ball.ts keeps the same rule in respawnSpot and the RESTS table, and the six is TUNING.respawnBack. No comment in either file names the other.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "reachable has its own respawn and lands: six rows behind, nearest lane, never on a hole, purple, blue or white. ball.ts keeps the same rule in respawnSpot and the RESTS table, and the six is TUNING.respawnBack. No comment in either file names the other.",
+  "facts": {},
+  "fingerprint": "b5bd0179b255",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know where a fallen ball comes back, and nothing says so: `RESTS`, `TUNING.respawnBack`, `reachable` and `respawnSpot`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/gen/check.ts::reachable",
+    "src/sim/ball.ts::RESTS",
+    "src/sim/ball.ts::respawnSpot",
+    "src/sim/tuning.ts::TUNING.respawnBack"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "where a fallen ball comes back",
+  "where": [
+    [
+      "src/gen/check.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/ball.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/tuning.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes respawnBack or a tile in RESTS must also edit reachable, or generateTrack, the judge and playable keep looking for dead ends at spots where the game no longer puts the ball."
+}

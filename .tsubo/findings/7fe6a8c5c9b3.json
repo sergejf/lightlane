@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 7fe6a8c5c9b3 and the test command is green",
-    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns startApp.viewFor (src/shell.ts:328). viewFor's top level is a flat screen switch, but its raceDone, trackDone and matchResult cases each juggle several independent conditions (race, game.stranded, race.mine, race.status, dare, shareable(race) and copiedFor; took and finish times under 99; w, wins and the next rival).",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns startApp.viewFor (src/shell.ts:338). viewFor's top level is a flat screen switch, but its raceDone, trackDone and matchResult cases each juggle several independent conditions (race, game.stranded, race.mine, race.status, dare, shareable(race) and copiedFor; took and finish times under 99; w, wins and the next rival).",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -13,19 +13,19 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "case 'raceDone': return raceDoneView(...);",
-  "caller_before": "case 'raceDone': return { title: ..., lines: race ? [...] : [], buttons: [...], focus: ... };",
+  "caller_after": "",
+  "caller_before": "",
   "carried": 0,
   "due": false,
   "evidence": "viewFor's top level is a flat screen switch, but its raceDone, trackDone and matchResult cases each juggle several independent conditions (race, game.stranded, race.mine, race.status, dare, shareable(race) and copiedFor; took and finish times under 99; w, wins and the next rival).",
   "facts": {
-    "complexity": 53
+    "complexity": 48
   },
   "fingerprint": "7fe6a8c5c9b3",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
   "headline": "`startApp.viewFor` has more paths through it than fit in your head",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": false,
@@ -45,9 +45,9 @@
   "where": [
     [
       "src/shell.ts",
-      328,
-      430
+      338,
+      437
     ]
   ],
-  "who_pays": "Whoever adds a line or a button to a race result has to work through nested spreads on one 200-character line, and must also keep the hard-coded focus index 2 in step with the button order."
+  "who_pays": "Whoever changes one line of a result screen must work out which combinations of race, race.mine, race.status, dare and copiedFor can occur together before they can tell what is shown."
 }

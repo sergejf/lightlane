@@ -13,8 +13,8 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "const b = shown[v.ball]; b.at, b.rush, b.fx",
+  "caller_before": "positions[v.ball], rush[v.ball], fxOf(v.ball)",
   "carried": 0,
   "due": false,
   "evidence": "createRenderer keeps about twenty names alive for its inner functions, among them four arrays with one entry per ball (balls, positions, rush, fx) that draw fills, handle changes and scenePass.render reads.",
@@ -25,7 +25,7 @@
   "first_seen": "2026-12-21T22:29:23Z",
   "fix": "local",
   "headline": "`createRenderer` juggles more things at once than a reader can track",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": true,
@@ -41,7 +41,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Count the variables",
-  "what": "",
+  "what": "the per-ball state of createRenderer",
   "where": [
     [
       "src/render/renderer.ts",
@@ -49,5 +49,5 @@
       150
     ]
   ],
-  "who_pays": "Whoever adds something per ball has to keep four parallel arrays in step across three functions and know which of them may still be empty."
+  "who_pays": "Whoever adds one more thing per ball has to add a fifth parallel array and check in draw, handle and scenePass.render that it exists for that ball."
 }

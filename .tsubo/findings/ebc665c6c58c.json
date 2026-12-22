@@ -1,0 +1,57 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding ebc665c6c58c and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns BUILTINS, createMatchScreen.inBand (src/ui/matchScreen.ts:1, src/tracks/builtin.ts:1). inBand works out the difficulty of a built-in track as `Math.min(2, Math.floor(t.id / 4))`. tracks/builtin.ts uses the same formula to fill the `band` of BUILTINS, from which the server lists the tracks; createMatchScreen is given only names and lengths.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "tracks.filter(t => t.band === band)",
+  "caller_before": "tracks.filter(t => Math.min(2, Math.floor(t.id / 4)) === band)",
+  "carried": 0,
+  "due": false,
+  "evidence": "inBand works out the difficulty of a built-in track as `Math.min(2, Math.floor(t.id / 4))`. tracks/builtin.ts uses the same formula to fill the `band` of BUILTINS, from which the server lists the tracks; createMatchScreen is given only names and lengths.",
+  "facts": {},
+  "fingerprint": "ebc665c6c58c",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know which difficulty a built-in track has, and nothing says so: `BUILTINS` and `createMatchScreen.inBand`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/tracks/builtin.ts::BUILTINS",
+    "src/ui/matchScreen.ts::createMatchScreen.inBand"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "which difficulty a built-in track has",
+  "where": [
+    [
+      "src/ui/matchScreen.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/builtin.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds or regroups built-in tracks in BUILTINS must also change the match screen, or it lists them under another difficulty when the server is away."
+}

@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 25472957ca5b and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns createTracksScreen (src/ui/tracksScreen.ts:68). createTracksScreen is 208 lines and carries, between its drawing code, the loading of the lists 50 at a time: load() merges pages, drops doubles, pins a shared track, ignores late answers and keeps `pages`, its `loading` field and the set `first` in step. None of that needs the page, yet it can only be run with the whole screen, and it has no test.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns createTracksScreen (src/ui/tracksScreen.ts:62). createTracksScreen is 185 lines and carries, between its drawing code, the loading of the lists 50 at a time: load() merges pages, drops doubles, pins a shared track, ignores late answers and keeps `pages`, its `loading` field and the set `first` in step. None of that needs the page, yet it can only be run with the whole screen, and it has no test.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -13,20 +13,20 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "const page = lists.page(band, list); lists.more(band, list)  // createTrackLists(api), testable with a fake api",
-  "caller_before": "pages.get(key), first.has(key), visit  // handled by hand in load(), select() and open()",
+  "caller_after": "lists.more(band, list).then(render)",
+  "caller_before": "load(); // reads and writes pages, first, visit, failed, then renders",
   "carried": 0,
   "due": false,
-  "evidence": "createTracksScreen is 208 lines and carries, between its drawing code, the loading of the lists 50 at a time: load() merges pages, drops doubles, pins a shared track, ignores late answers and keeps `pages`, its `loading` field and the set `first` in step. None of that needs the page, yet it can only be run with the whole screen, and it has no test.",
+  "evidence": "createTracksScreen is 185 lines and carries, between its drawing code, the loading of the lists 50 at a time: load() merges pages, drops doubles, pins a shared track, ignores late answers and keeps `pages`, its `loading` field and the set `first` in step. None of that needs the page, yet it can only be run with the whole screen, and it has no test.",
   "facts": {
-    "lines": 208,
+    "lines": 185,
     "widest_line": 265
   },
   "fingerprint": "25472957ca5b",
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`createTracksScreen` does not fit on one screen",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": true,
@@ -42,13 +42,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "The 80/24 rule",
-  "what": "the paged track lists inside the Online tracks screen",
+  "what": "the paged track lists inside the tracks screen",
   "where": [
     [
       "src/ui/tracksScreen.ts",
-      68,
-      275
+      62,
+      246
     ]
   ],
-  "who_pays": "Whoever changes paging has to follow `pages`, `first`, `visit` and `at` through load, select, show and open. It already went wrong unseen: the pinned track is counted in the next offset, so opening a shared link can leave one track out of the list."
+  "who_pays": "Whoever changes the paging has to follow it through the drawing code, and can only try it by scrolling a real list."
 }

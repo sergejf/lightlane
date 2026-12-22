@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 6d9a3d95484d and the test command is green",
+    "instruction": "Move the rare capability behind a separate, optional path. This concerns uploadDef (src/tracks/judge.ts:1). uploadDef needs a name, a band and seconds, but two of its four calls outside the tests have none of them: judged passes '', 0 and 30 only to get the rows with their zones, and drive without a clock passes the same and then overwrites the checkpoint times worked out from that band. withZones already gives the rows alone.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "reachable(withZones(rows))",
+  "caller_before": "reachable(uploadDef('', rows, 0, 30).rows)",
+  "carried": 0,
+  "due": false,
+  "evidence": "uploadDef needs a name, a band and seconds, but two of its four calls outside the tests have none of them: judged passes '', 0 and 30 only to get the rows with their zones, and drive without a clock passes the same and then overwrites the checkpoint times worked out from that band. withZones already gives the rows alone.",
+  "facts": {},
+  "fingerprint": "6d9a3d95484d",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "Every caller has to deal with made-up arguments for uploadDef to use `uploadDef`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Move the rare capability behind a separate, optional path.",
+  "rule": "aposd/overexposure",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.7",
+  "status": "open",
+  "symbols": [
+    "src/tracks/judge.ts::uploadDef"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Overexposure",
+  "what": "made-up arguments for uploadDef",
+  "where": [
+    [
+      "src/tracks/judge.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A reader of judged and drive has to work out that the '', 0 and 30 mean nothing, and whoever makes uploadDef depend on the band in another way changes the judging of tracks whose band is not known yet."
+}

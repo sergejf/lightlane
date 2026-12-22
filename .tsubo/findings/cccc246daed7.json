@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding cccc246daed7 and the test command is green",
-    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns isStranded (src/sim/game.ts:42). isStranded opens with a five-part guard, then looks for a gap, applies an exception for race checkpoints and scans for jump tiles from the respawn spot.",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns isStranded (src/sim/game.ts:49). isStranded opens with a five-part guard, then looks for a gap, applies an exception for race checkpoints and scans for jump tiles from the respawn spot.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -25,7 +25,7 @@
   "first_seen": "2026-12-21T15:58:53Z",
   "fix": "local",
   "headline": "`isStranded` has more paths through it than fit in your head",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": false,
@@ -41,13 +41,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Cyclomatic complexity above seven",
-  "what": "",
+  "what": "isStranded",
   "where": [
     [
       "src/sim/game.ts",
-      42,
-      53
+      49,
+      60
     ]
   ],
-  "who_pays": "Whoever changes when a run ends for lack of jumps has to hold ball state, mode, checkpoint order and respawn position in mind to avoid ending a run that could go on."
+  "who_pays": "Whoever adds another way to get on, such as a new launching tile or a jump refill, must find which of these exits it belongs to, and a miss ends a player's run that could have gone on."
 }

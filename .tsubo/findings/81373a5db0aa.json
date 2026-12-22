@@ -11,11 +11,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "next-change-to-file"
+    "trigger": "done"
   },
   "caller_after": "dispatch(a) // calls startRun(prev), recordMatch(), showScreen(state.screen)",
   "caller_before": "dispatch(a) // decides and does everything inline",
   "carried": 0,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "What a step means for the game is decided by effects() in app.ts and carried out by the act table. dispatch is a flat run of independent statements, and one loop over pages opens and closes the screens.",
+  "commit": null,
   "due": false,
   "evidence": "dispatch nests conditions on state.screen, prev.screen, state.mode and state.round (`state.screen === 'playing' && prev.screen !== 'paused'`, then mode, then `state.round === 0`), and then opens and closes four screens and the vote box by further screen tests.",
   "facts": {
@@ -34,7 +37,7 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "advisory",
   "source": "Code That Fits in Your Head, §7.1.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/shell.ts::startApp.dispatch"
   ],

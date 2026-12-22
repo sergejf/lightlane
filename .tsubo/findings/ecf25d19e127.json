@@ -11,11 +11,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "blocks-this-change"
+    "trigger": "done"
   },
   "caller_after": "generateTrack({ ... }), with generated.ts adding First Light's hints from the placed pieces",
   "caller_before": "generateTrack({ ..., hints: i === 0 })",
   "carried": 0,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "The hint texts and their branches moved out of build to controlHints in tracks/hints.ts, which generated.ts passes in as GenOptions.hints. generateTrack only asks whether the callback returned hints. The piece names left in build are for its own budgets.",
+  "commit": null,
   "due": false,
   "evidence": "build is the generator for every track, yet it holds the control hints of one: three branches on o.hints with a piece name (green or fork, fork, gap) and their texts, found again by startsWith('This green') and startsWith('Space'). Only generated.ts sets hints, for i === 0, and generateTrack rejects attempts with fewer than five hints for the same track.",
   "facts": {
@@ -39,7 +42,7 @@
   "seen_in_change": null,
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §9.4",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/gen/generate.ts::build"
   ],

@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding be083d05c547 and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp.finishRace (src/shell.ts:248). finishRace is 38 lines with nested promise callbacks that read and set r.status, r.best, r.posted, voting and timers, with separate paths for runs that are not posted, private tests, celebrations, the name box and the vote box.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp.finishRace (src/shell.ts:256). finishRace is 39 lines with nested promise callbacks that read and set r.status, r.best, r.posted, voting and timers, with separate paths for runs that are not posted, private tests, celebrations, the name box and the vote box.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -13,20 +13,20 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "api.submit(...).then(posted => { r.status = postedStatus(posted, r); askAfterwards(r, posted); })",
-  "caller_before": "api.submit(...).then(posted => { /* status, celebration, name box, vote box */ })",
+  "caller_after": "",
+  "caller_before": "",
   "carried": 0,
   "due": false,
-  "evidence": "finishRace is 38 lines with nested promise callbacks that read and set r.status, r.best, r.posted, voting and timers, with separate paths for runs that are not posted, private tests, celebrations, the name box and the vote box.",
+  "evidence": "finishRace is 39 lines with nested promise callbacks that read and set r.status, r.best, r.posted, voting and timers, with separate paths for runs that are not posted, private tests, celebrations, the name box and the vote box.",
   "facts": {
-    "lines": 38,
-    "widest_line": 185
+    "lines": 39,
+    "widest_line": 181
   },
   "fingerprint": "be083d05c547",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
   "headline": "`startApp.finishRace` does not fit on one screen",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": false,
@@ -42,13 +42,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "The 80/24 rule",
-  "what": "the length of finishRace",
+  "what": "finishRace",
   "where": [
     [
       "src/shell.ts",
-      248,
-      285
+      256,
+      294
     ]
   ],
-  "who_pays": "Whoever changes what follows a posted result, say asking for the vote before the name, has to trace the `still()` check, two timers and the final redraw across the whole function."
+  "who_pays": "Whoever changes what follows a posted result must trace the early return, the private return, the two timers and the finally block to see what else will run."
 }

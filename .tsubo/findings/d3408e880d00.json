@@ -1,0 +1,64 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding d3408e880d00 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns better, resultRoutes, ORDER, rankOf (src/server/results.ts:1, src/online/format.ts:1, src/server/tracks.ts:1). More rows wins, then fewer ticks. ORDER in tracks.ts holds this for the board but is not exported; rankOf spells it out as a comparison, the upsert in resultRoutes spells it out again to decide whether a run beats the stored one, and better in online/format.ts does so on the page to decide whether to post at all.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "where ${beats('excluded', 'result')} // next to ORDER in tracks.ts, also used by rankOf",
+  "caller_before": "where excluded.rows > result.rows or (excluded.rows = result.rows and excluded.ticks < result.ticks)",
+  "carried": 0,
+  "due": false,
+  "evidence": "More rows wins, then fewer ticks. ORDER in tracks.ts holds this for the board but is not exported; rankOf spells it out as a comparison, the upsert in resultRoutes spells it out again to decide whether a run beats the stored one, and better in online/format.ts does so on the page to decide whether to post at all.",
+  "facts": {},
+  "fingerprint": "d3408e880d00",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the rule for which of two results is better, and nothing says so: `ORDER`, `better`, `rankOf` and `resultRoutes`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/online/format.ts::better",
+    "src/server/results.ts::resultRoutes",
+    "src/server/tracks.ts::ORDER",
+    "src/server/tracks.ts::rankOf"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the rule for which of two results is better",
+  "where": [
+    [
+      "src/server/results.ts",
+      1,
+      1
+    ],
+    [
+      "src/online/format.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/tracks.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes the ranking, for example to count falls between equal rows, must edit all four, or the board ranks by the new rule while resultRoutes still throws away runs that are better under it."
+}

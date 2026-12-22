@@ -1,0 +1,57 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 99d390d83a0e and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns NEW, listButtons (src/ui/trackLists.ts:1, src/server/tracks.ts:1). listButtons says NEW THIS MONTH and 'Published in the last 30 days'. The 30 days are decided by the SQL text NEW in server/tracks.ts, which the page never sees.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "`Published in the last ${NEW_DAYS} days, newest first`",
+  "caller_before": "'Published in the last 30 days, newest first'",
+  "carried": 0,
+  "due": false,
+  "evidence": "listButtons says NEW THIS MONTH and 'Published in the last 30 days'. The 30 days are decided by the SQL text NEW in server/tracks.ts, which the page never sees.",
+  "facts": {},
+  "fingerprint": "99d390d83a0e",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know how long a track counts as new, and nothing says so: `NEW` and `listButtons`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/server/tracks.ts::NEW",
+    "src/ui/trackLists.ts::listButtons"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "how long a track counts as new",
+  "where": [
+    [
+      "src/ui/trackLists.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/tracks.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes the interval in server/tracks.ts must also find the sentence in trackLists.ts, or the button describes another list than the one it opens."
+}

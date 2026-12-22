@@ -16,11 +16,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "blocks-this-change"
+    "trigger": "done"
   },
   "caller_after": "for (const [name, s] of Object.entries(pages)) name === state.screen ? s.open() : s.close(); // pages = { online, mine, matchPick }",
   "caller_before": "if (state.screen === 'mine') mineScreen.open(); else mineScreen.close(); // one line per screen, plus viewFor and frame",
   "carried": 0,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "The three pages are listed once, in pages. dispatch loops over it, viewFor asks isPage(screen), and frame finds the open page in it.",
+  "commit": null,
   "due": false,
   "evidence": "`viewFor` returns null for 'online', 'mine' and 'matchPick' because those screens draw themselves, and `dispatch` names the same three again in one open/close line each. `frame` holds the same list a third time as the chain `tracksScreen.isOpen ? ... : matchScreen.isOpen ? ... : mineScreen.isOpen ? ...`.",
   "facts": {
@@ -51,7 +54,7 @@
   "seen_in_change": null,
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §5.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/shell.ts::startApp.dispatch",
     "src/shell.ts::startApp.viewFor"

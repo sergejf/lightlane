@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 6c4c3425afa0 and the test command is green",
-    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns createTracker (src/online/analytics.ts:12). createTracker has no comment of its own: nothing says that an undefined key or quiet makes it silent, that visit is the per-visit distinct id, or that an event is dropped whole and silently if a prop's key matches /key|name|player/i or its string value is longer than 40 characters.",
+    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns createTracker (src/online/analytics.ts:12). createTracker has no comment of its own: nothing says that an undefined key or quiet makes it silent, that visit is the per-visit distinct id, or that an event is dropped whole and silently if a prop's name matches /key|name|player/i or its string value is longer than 40 characters.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -17,13 +17,13 @@
   "caller_before": "",
   "carried": 0,
   "due": false,
-  "evidence": "createTracker has no comment of its own: nothing says that an undefined key or quiet makes it silent, that visit is the per-visit distinct id, or that an event is dropped whole and silently if a prop's key matches /key|name|player/i or its string value is longer than 40 characters.",
+  "evidence": "createTracker has no comment of its own: nothing says that an undefined key or quiet makes it silent, that visit is the per-visit distinct id, or that an event is dropped whole and silently if a prop's name matches /key|name|player/i or its string value is longer than 40 characters.",
   "facts": {},
   "fingerprint": "6c4c3425afa0",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
   "headline": "`createTracker` does not say what it promises",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "aposd",
   "public": true,
@@ -39,7 +39,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Missing interface comment",
-  "what": "createTracker's contract",
+  "what": "createTracker and the events it drops",
   "where": [
     [
       "src/online/analytics.ts",
@@ -47,5 +47,5 @@
       22
     ]
   ],
-  "who_pays": "A developer adding an event with a prop such as trackName or a long text sees nothing sent and no error, and has to read the body to learn why."
+  "who_pays": "Whoever adds a prop such as `players` to a track call in shell.ts loses the whole event without an error and has to read createTracker to find out why."
 }

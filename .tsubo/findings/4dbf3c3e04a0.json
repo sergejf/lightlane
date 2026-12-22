@@ -23,7 +23,7 @@
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "interface",
   "headline": "Several places each have to know the predicted time of a track, and nothing says so: `judged` and `mineOf`",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "aposd",
   "public": true,

@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding a6674b08831f and the test command is green",
+    "instruction": "Where it cannot be made obvious, add the one comment that tells the reader what they cannot see. This concerns Skill.top, createBot (src/sim/driver.ts:1). The comment at the top of driver.ts says the computer opponent always holds full throttle, but the bot createBot returns answers throttle -1 when a skill has a top speed, no gap lies ahead and the ball is faster. Four of the five match opponents have one.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "The comment at the top of driver.ts says the computer opponent always holds full throttle, but the bot createBot returns answers throttle -1 when a skill has a top speed, no gap lies ahead and the ball is faster. Four of the five match opponents have one.",
+  "facts": {},
+  "fingerprint": "a6674b08831f",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "A quick reading is not enough to understand `Skill.top` and `createBot`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Where it cannot be made obvious, add the one comment that tells the reader what they cannot see.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/driver.ts::Skill.top",
+    "src/sim/driver.ts::createBot"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "a header that says the bot never brakes",
+  "where": [
+    [
+      "src/sim/driver.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever tunes a match opponent and trusts the header looks for its slower pace in horizon and lag, not in the brake line at the end of createBot."
+}

@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding e49dc3b92a58 and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns MAX_CLOCK (src/sim/game.ts:1). MAX_CLOCK (40) is described as the most time the clock can hold, but only the checkpoint branch of stepGame applies it. createGame starts the clock at the track's seconds, which are 51 to 78 on the built-in tracks, plus whatever is carried over.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "MAX_CLOCK (40) is described as the most time the clock can hold, but only the checkpoint branch of stepGame applies it. createGame starts the clock at the track's seconds, which are 51 to 78 on the built-in tracks, plus whatever is carried over.",
+  "facts": {},
+  "fingerprint": "e49dc3b92a58",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "A quick reading is not enough to understand `MAX_CLOCK`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/game.ts::MAX_CLOCK"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "a limit that holds only at checkpoints",
+  "where": [
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever gives checkpoints to a track with more than 40 seconds sees the first gate cut the player's clock down to 40 instead of adding time, which the comment does not warn of."
+}

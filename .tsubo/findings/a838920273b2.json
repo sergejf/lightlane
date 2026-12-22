@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding a838920273b2 and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns createMineScreen (src/ui/mineScreen.ts:47). createMineScreen holds the loading of tracks, boards and statistics, the welcome page, the list, the detail panel, the actions, three boxes and the keys, all over the same sixteen or so closure variables. The panel with its two caches (renderPanel, loadBoard, loadStats, warning) has a description of its own: what is known about one track.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns createMineScreen (src/ui/mineScreen.ts:50). createMineScreen is 314 lines and holds the loading of tracks, boards and statistics, the welcome page, the list, the detail panel, the actions, three boxes and the keys, all over the same sixteen or so closure variables. The panel with its two caches (renderPanel, loadBoard, loadStats, warning) has a description of its own: what is known about one track.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -13,20 +13,20 @@
     "role": "build",
     "trigger": "next-change-to-file"
   },
-  "caller_after": "",
-  "caller_before": "",
+  "caller_after": "panel.show(track, note)",
+  "caller_before": "renderPanel()",
   "carried": 0,
   "due": false,
-  "evidence": "createMineScreen holds the loading of tracks, boards and statistics, the welcome page, the list, the detail panel, the actions, three boxes and the keys, all over the same sixteen or so closure variables. The panel with its two caches (renderPanel, loadBoard, loadStats, warning) has a description of its own: what is known about one track.",
+  "evidence": "createMineScreen is 314 lines and holds the loading of tracks, boards and statistics, the welcome page, the list, the detail panel, the actions, three boxes and the keys, all over the same sixteen or so closure variables. The panel with its two caches (renderPanel, loadBoard, loadStats, warning) has a description of its own: what is known about one track.",
   "facts": {
-    "lines": 321,
+    "lines": 314,
     "widest_line": 241
   },
   "fingerprint": "a838920273b2",
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`createMineScreen` does not fit on one screen",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": true,
@@ -42,13 +42,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "The 80/24 rule",
-  "what": "the whole My tracks screen in one 321-line function",
+  "what": "the My tracks screen in one function",
   "where": [
     [
       "src/ui/mineScreen.ts",
-      47,
-      367
+      50,
+      363
     ]
   ],
-  "who_pays": "Whoever adds a fact or an action to a track scrolls between `actions`, `renderPanel`, the loaders and the state at the top, and must check by reading that `visit`, `shownId`, `act` and `note` are still reset where they should be."
+  "who_pays": "Whoever changes one part of My tracks must check all the others for the closure variables it touches."
 }

@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 7a679a2ba51e and the test command is green",
-    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns createInput (src/input/input.ts:33). `createInput` has no comment, and `pressed` says only `True once per press`. The body keeps every unasked press in `fresh` until somebody asks for that code or the window loses focus, however long that takes, and it also cancels the browser's own action for the arrows and Space.",
+    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns createInput (src/input/input.ts:33). createInput has no comment, and pressed says only 'True once per press'. The body keeps every unasked key press in fresh until somebody asks for that code or the window loses focus, however long that takes, while a gamepad button is compared with the last time that button was asked for. It also cancels the browser's own action for the arrows and Space.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -17,13 +17,13 @@
   "caller_before": "",
   "carried": 0,
   "due": false,
-  "evidence": "`createInput` has no comment, and `pressed` says only `True once per press`. The body keeps every unasked press in `fresh` until somebody asks for that code or the window loses focus, however long that takes, and it also cancels the browser's own action for the arrows and Space.",
+  "evidence": "createInput has no comment, and pressed says only 'True once per press'. The body keeps every unasked key press in fresh until somebody asks for that code or the window loses focus, however long that takes, while a gamepad button is compared with the last time that button was asked for. It also cancels the browser's own action for the arrows and Space.",
   "facts": {},
   "fingerprint": "7a679a2ba51e",
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`createInput` does not say what it promises",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "aposd",
   "public": true,
@@ -39,7 +39,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Missing interface comment",
-  "what": "how long createInput remembers a press",
+  "what": "createInput and what pressed remembers",
   "where": [
     [
       "src/input/input.ts",
@@ -47,5 +47,5 @@
       56
     ]
   ],
-  "who_pays": "The shell's `frame` returns early while a full-page screen is open, so an N pressed there is remembered and switches the music later, once that screen closes; whoever adds a key to `frame` has to read input.ts to see that."
+  "who_pays": "Whoever adds a key to frame in shell.ts must read the body to learn that a press made on another screen is still waiting, and so must ask for it on every frame, as frame does with KeyR."
 }

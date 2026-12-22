@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding df35c7b09916 and the test command is green",
-    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns build (src/gen/generate.ts:27). One loop turn of build decides whether a clean stretch or a fork is due, which pieces the budgets, the last piece and the distance from green allow, how much clean road a piece needs around it, which tutorial hints it earns and which counters move.",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns build (src/gen/generate.ts:31). One loop turn of build decides whether a clean stretch or a fork is due, which pieces the budgets, the last piece and the distance from green allow, how much clean road a piece needs around it, and which counters move.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -17,15 +17,15 @@
   "caller_before": "",
   "carried": 0,
   "due": false,
-  "evidence": "One loop turn of build decides whether a clean stretch or a fork is due, which pieces the budgets, the last piece and the distance from green allow, how much clean road a piece needs around it, which tutorial hints it earns and which counters move.",
+  "evidence": "One loop turn of build decides whether a clean stretch or a fork is due, which pieces the budgets, the last piece and the distance from green allow, how much clean road a piece needs around it, and which counters move.",
   "facts": {
-    "complexity": 33
+    "complexity": 22
   },
   "fingerprint": "df35c7b09916",
   "first_seen": "2026-12-22T01:21:42Z",
   "fix": "local",
   "headline": "`build` has more paths through it than fit in your head",
-  "last_seen": "2026-12-22T01:21:42Z",
+  "last_seen": "2026-12-22T10:16:13Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": true,
@@ -41,13 +41,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Cyclomatic complexity above seven",
-  "what": "build",
+  "what": "build's placing loop",
   "where": [
     [
       "src/gen/generate.ts",
-      27,
-      89
+      31,
+      87
     ]
   ],
-  "who_pays": "Whoever changes one of these, such as when a fork is due, reads all of them, because nothing in the loop says which conditions are independent; the choice of allowed pieces and the hints could each be read alone."
+  "who_pays": "Whoever adds a piece with a rule of its own has to change the filter, the spacing and the counters inside one loop, and a slip only shows as generateTrack throwing after 50 attempts."
 }

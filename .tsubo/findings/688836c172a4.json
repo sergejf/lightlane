@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 688836c172a4 and the test command is green",
+    "instruction": "Rename it to say what it is, precisely enough to form a picture. This concerns has (src/sim/testkit.ts:1). has(events, type) in testkit.ts returns how many events of that type there are, not whether there is one. In generate.ts and pieces.ts has(tile) does answer yes or no.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "countOf(ev, 'fall')",
+  "caller_before": "has(ev, 'fall')",
+  "carried": 0,
+  "due": false,
+  "evidence": "has(events, type) in testkit.ts returns how many events of that type there are, not whether there is one. In generate.ts and pieces.ts has(tile) does answer yes or no.",
+  "facts": {},
+  "fingerprint": "688836c172a4",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "The name does not say what it stands for: `has`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Rename it to say what it is, precisely enough to form a picture.",
+  "rule": "aposd/vague-name",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §14.3",
+  "status": "open",
+  "symbols": [
+    "src/sim/testkit.ts::has"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Vague name",
+  "what": "a counter named has",
+  "where": [
+    [
+      "src/sim/testkit.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A reader of ball.test.ts sees expect(has(ev, 'fall')).toBe(1) and has to open the testkit to learn that 1 is a count; expect(has(...)).toBe(true) looks right and always fails."
+}

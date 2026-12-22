@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding aed198b31a1a and the test command is green",
+    "instruction": "Move the decision into a function that takes values and returns what to show or do, and leave only the drawing or sending behind. This concerns createHud.update (src/ui/hud.ts:1). While setting elements, update works out which line describes the race, whether the next gate can still be reached (`g.clock * T.cruiseMax < toGate`), from what speed the dial shows a boost, and when the clock turns low. hud.test.ts covers only jumpWarning, which was taken out of it.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "const r = readings(g, T); info.classList.toggle('low', r.gateLost)",
+  "caller_before": "info.classList.toggle('low', !!check && g.clock * T.cruiseMax < toGate)",
+  "carried": 0,
+  "due": false,
+  "evidence": "While setting elements, update works out which line describes the race, whether the next gate can still be reached (`g.clock * T.cruiseMax < toGate`), from what speed the dial shows a boost, and when the clock turns low. hud.test.ts covers only jumpWarning, which was taken out of it.",
+  "facts": {},
+  "fingerprint": "aed198b31a1a",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "`createHud.update` makes decisions in a place that is hard to test",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "cleanarch",
+  "public": true,
+  "remedy": "Move the decision into a function that takes values and returns what to show or do, and leave only the drawing or sending behind.",
+  "rule": "cleanarch/humble-object",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Clean Architecture, ch. 23",
+  "status": "open",
+  "symbols": [
+    "src/ui/hud.ts::createHud.update"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Decisions in a place that is hard to test",
+  "what": "what the dashboard says and when it warns",
+  "where": [
+    [
+      "src/ui/hud.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes when the gate warning or the boost light comes on can only check it by driving the game into that situation."
+}

@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding eb7039d3825c and the test command is green",
+    "instruction": "Rename it to say what it is, precisely enough to form a picture. This concerns Params.t (src/params.ts:1). Params.t is the id of an online track on the server, and stands next to Params.track, the index of a built-in track. The name is only the letter used in the link; a long comment in params.ts says what it is, and shell.ts uses params.t in several places far apart.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "if (params.onlineTrack && params.by) api.challenger(params.onlineTrack, params.by)",
+  "caller_before": "if (params.t && params.by) api.challenger(params.t, params.by)",
+  "carried": 0,
+  "due": false,
+  "evidence": "Params.t is the id of an online track on the server, and stands next to Params.track, the index of a built-in track. The name is only the letter used in the link; a long comment in params.ts says what it is, and shell.ts uses params.t in several places far apart.",
+  "facts": {},
+  "fingerprint": "eb7039d3825c",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "The name does not say what it stands for: `Params.t`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Rename it to say what it is, precisely enough to form a picture.",
+  "rule": "aposd/vague-name",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §14.3",
+  "status": "open",
+  "symbols": [
+    "src/params.ts::Params.t"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Vague name",
+  "what": "the parameter t",
+  "where": [
+    [
+      "src/params.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A reader of `params.mode === 'race' && params.t` in startApp has to open params.ts to learn that t is a server id and that params.track beside it counts something else."
+}

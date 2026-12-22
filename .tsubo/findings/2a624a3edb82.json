@@ -17,11 +17,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "blocks-this-change"
+    "trigger": "done"
   },
   "caller_after": "",
   "caller_before": "",
   "carried": 0,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "",
+  "commit": null,
   "due": false,
   "evidence": "respawnSpot excludes 'hole', 'throw', 'jump' and 'warp' because stepBall drops, throws or launches a ball standing on them; the two lists are written separately in ball.ts and tied together only by a comment.",
   "facts": {
@@ -45,7 +48,7 @@
   "seen_in_change": null,
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §5.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/sim/ball.ts::respawnSpot",
     "src/sim/ball.ts::stepBall"

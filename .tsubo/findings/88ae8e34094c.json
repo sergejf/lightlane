@@ -14,11 +14,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "blocks-this-change"
+    "trigger": "done"
   },
   "caller_after": "if (ended(game.phase)) game = attract();",
   "caller_before": "if (game.phase !== 'ready' && game.phase !== 'running') game = attract();",
   "carried": 1,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "shell.ts uses ended(game.phase) for the backdrop and in frame, and finishRace takes finished from raceResult (mine.finished).",
+  "commit": null,
   "due": false,
   "evidence": "sim/game.ts exports ended(phase) and raceResult(g).finished, but shell.ts frame still spells the first as game.phase !== 'ready' && game.phase !== 'running' for the backdrop, and finishRace recomputes finished: game.phase === 'finished' although it already holds raceResult(game).",
   "facts": {
@@ -41,7 +44,7 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §5.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/shell.ts",
     "src/sim/game.ts"

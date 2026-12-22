@@ -1,0 +1,58 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding b7aa4dbdf20f and the test command is green",
+    "instruction": "Rename it to say what it is, precisely enough to form a picture. This concerns src/gen/levels.ts, Level, LEVELS (src/gen/levels.ts:1, src/sim/driver.ts:1). Level in gen/levels.ts is the set of limits the track generator works to at one difficulty, LEVELS in sim/driver.ts is the list of five computer opponents, and Run.level in run.ts is a difficulty from 0 to 1.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "Level in gen/levels.ts is the set of limits the track generator works to at one difficulty, LEVELS in sim/driver.ts is the list of five computer opponents, and Run.level in run.ts is a difficulty from 0 to 1.",
+  "facts": {},
+  "fingerprint": "b7aa4dbdf20f",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "The name does not say what it stands for: `LEVELS`, `Level` and `src/gen/levels.ts`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Rename it to say what it is, precisely enough to form a picture.",
+  "rule": "aposd/vague-name",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §14.3",
+  "status": "open",
+  "symbols": [
+    "src/gen/levels.ts",
+    "src/gen/levels.ts::Level",
+    "src/sim/driver.ts::LEVELS"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Vague name",
+  "what": "the word level",
+  "where": [
+    [
+      "src/gen/levels.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/driver.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A reader of shell.ts meets LEVELS, matchLevel, TUNE_LEVEL and run.level side by side and has to open three files to learn that they are an opponent's strength and a track's difficulty; the import of Level tells them neither."
+}
