@@ -1,10 +1,11 @@
 import 'flag-icons/css/flag-icons.min.css';
-import type { Api, Board, BoardRow, Result, TrackList, TrackRow } from '../online/api';
+import type { Api, Board, BoardRow, ListName, Result, TrackList, TrackRow } from '../online/api';
 import { COUNTRIES } from '../online/countries';
 import { dareLine, type Dare } from '../online/challenge';
 import { gap, shown, starsText } from '../online/format';
 import { createBackdrop, type Backdrop } from './backdrop';
 import { button, fill, h, type Child } from './dom';
+import { listButtons, newBadge, otherList } from './trackLists';
 import './tracks.css';
 
 export interface TracksScreen {
@@ -73,7 +74,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
 
   let backdrop: Backdrop | null = null;
   let failed = false, busy = false;
-  let band = 0, list: 'top' | 'new' = 'top', visit = 0; // visit: which opening of the screen an answer belongs to
+  let band = 0, list: ListName = 'top', visit = 0; // visit: which opening of the screen an answer belongs to
   const boards = new Map<number, Board | 'failed'>();
   // each difficulty has two lists, loaded 50 tracks at a time as the player reaches their end; `at` is the selected row
   const pages = new Map<string, TrackList & { at: number; loading: boolean }>();
@@ -114,13 +115,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
     main.style.display = '';
     main.replaceChildren(h('div', 'col', lists, table), h('div', 'col', panel));
     const page = here(), index = page?.at ?? 0;
-    lists.replaceChildren(...(['top', 'new'] as const).map(l => {
-      const b = button(l === list ? 'on' : '', () => setList(l), h('kbd', '', 'T'),
-        h('b', '', l === 'top' ? '★ TOP RATED' : `✦ NEW THIS MONTH${page ? ` (${page.counts.new})` : ''}`),
-        h('small', '', l === 'top' ? "The players' favourites, best first" : 'Published in the last 30 days, newest first'));
-      b.setAttribute('aria-pressed', String(l === list));
-      return b;
-    }));
+    lists.replaceChildren(...listButtons(list, page?.counts.new, setList));
     if (!page) { table.replaceChildren(h('div', 'dim', 'Loading the tracks…')); panel.replaceChildren(); return; }
     const shownRows = page.tracks;
     const body: (HTMLElement | null)[] = [
@@ -128,7 +123,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
       ...shownRows.map((t, i) => {
         const row = button(`row${i === index ? ' sel' : ''}`, () => select(i),
           h('span', 'dim', String(i + 1)),
-          h('span', '', h('div', 'name', t.name, t.isNew && list === 'top' ? h('i', 'new', 'NEW') : null), h('div', 'by', 'by ', flag(t.country), t.author)),
+          h('span', '', h('div', 'name', t.name, newBadge(t.isNew, list)), h('div', 'by', 'by ', flag(t.country), t.author)),
           h('span', t.votes ? 'stars' : 'dim', starsText(t.stars, t.votes)),
           h('span', '', `${t.rows.toLocaleString('en')} rows`),
           h('span', 'time', t.record ? shown(t.record, t.rows) : '—'));
@@ -186,7 +181,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
   }
   function show() { backdrop?.kick(); on.move(); render(); if (here()) loadBoard(); else load(); }
   function setBand(k: number) { if (!busy) { band = (k + 3) % 3; show(); } }
-  function setList(l: 'top' | 'new') { if (!busy) { list = l; show(); } }
+  function setList(l: ListName) { if (!busy) { list = l; show(); } }
   table.addEventListener('scroll', () => { if (table.scrollTop + table.clientHeight >= table.scrollHeight - 80) load(); });
 
   function start(ghost: boolean) {
@@ -210,7 +205,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
   function key(code: string): boolean {
     const act: Record<string, () => void> = {
       ArrowLeft: () => setBand(band - 1), ArrowRight: () => setBand(band + 1), ArrowUp: () => select((here()?.at ?? 0) - 1), ArrowDown: () => select((here()?.at ?? 0) + 1),
-      KeyT: () => setList(list === 'top' ? 'new' : 'top'), KeyM: () => { if (!busy) on.mine(); },
+      KeyT: () => setList(otherList(list)), KeyM: () => { if (!busy) on.mine(); },
       Enter: () => (failed ? on.back() : start(false)), KeyG: () => start(true), Escape: () => { if (!busy) on.back(); },
     };
     if (section.hidden || !act[code]) return false;

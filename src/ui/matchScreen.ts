@@ -1,8 +1,9 @@
-import type { TrackList, TrackRow } from '../online/api';
+import type { ListName, TrackList, TrackRow } from '../online/api';
 import { starsText } from '../online/format';
 import { RIVALS } from '../rivals';
 import { createBackdrop, type Backdrop } from './backdrop';
 import { button, h } from './dom';
+import { LISTS, listButtons, newBadge, otherList } from './trackLists';
 import { ACCENT, BANDS, flag } from './tracksScreen';
 import './tracks.css';
 
@@ -17,7 +18,7 @@ export interface MatchEvents {
   /** Starts the match; fails if a player's track could not be fetched. */
   start(picks: number[]): Promise<void>;
   /** One of the two lists of a difficulty as the Online tracks screen shows it: built-in and players' tracks together, in the server's order. Fails when the server cannot be reached. */
-  online(band: number, list: 'top' | 'new'): Promise<TrackList>;
+  online(band: number, list: ListName): Promise<TrackList>;
   back(): void;
   move(): void;
   reduced(): boolean;
@@ -52,7 +53,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
 
   let backdrop: Backdrop | null = null;
   let band = 0, index = 0, busy = false;
-  let picks: number[] = [], visit = 0, note = '', list: 'top' | 'new' = 'top';
+  let picks: number[] = [], visit = 0, note = '', list: ListName = 'top';
   // the other kind of rival: a friend over the internet. Planned, so it can be looked at and asked for, not started
   let friend = false, wished = false, wishing = false;
   // shortcut: only the 50 best player tracks of each difficulty are offered, no paging; add it when a difficulty holds more worth playing
@@ -78,14 +79,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     }), h('span', '', '▸'));
     footer.replaceChildren(...['← →', ' difficulty   ', '↑ ↓', ' track   ', 'T', ' top or new   ', 'Enter', ' add, then start   ', 'Backspace', ' remove   ', 'Tab', ' rival   ', 'F', ' computer or friend   ', 'Space', ' quick match   ', 'Esc', ' back   ', 'Pad', ' A add, LB remove, Y rival, X quick, B back']
       .map((t, k) => (k % 2 ? t : h('b', '', t))));
-    const fresh = online.get(`new${band}`)?.counts.new;
-    lists.replaceChildren(...(['top', 'new'] as const).map(l => {
-      const b = button(l === list ? 'on' : '', () => setList(l), h('kbd', '', 'T'),
-        h('b', '', l === 'top' ? '★ TOP RATED' : `✦ NEW THIS MONTH${fresh === undefined ? '' : ` (${fresh})`}`),
-        h('small', '', l === 'top' ? "The players' favourites, best first" : 'Published in the last 30 days, newest first'));
-      b.setAttribute('aria-pressed', String(l === list));
-      return b;
-    }));
+    lists.replaceChildren(...listButtons(list, online.get(`new${band}`)?.counts.new, setList));
     const shownRows = inBand();
     index = Math.max(0, Math.min(index, shownRows.length - 1));
     table.replaceChildren(
@@ -94,7 +88,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
       ...shownRows.map((t, i) => {
         const rounds = picks.flatMap((p, k) => (p === t.id ? [k + 1] : []));
         const row = button(`row${i === index ? ' sel' : ''}`, () => { select(i); add(); },
-          h('span', 'dim', String(i + 1)), h('span', '', h('div', 'name', t.name, t.isNew && list === 'top' ? h('i', 'new', 'NEW') : null), h('div', 'by', 'by ', flag(t.country), t.author)),
+          h('span', 'dim', String(i + 1)), h('span', '', h('div', 'name', t.name, newBadge(t.isNew, list)), h('div', 'by', 'by ', flag(t.country), t.author)),
           h('span', t.votes ? 'stars' : 'dim', starsText(t.stars, t.votes)), h('span', '', `${t.rows.toLocaleString('en')} rows`),
           h('span', 'time', rounds.length ? rounds.join(' + ') : ''));
         row.setAttribute('aria-pressed', String(i === index));
@@ -142,7 +136,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     index = (i + n) % n;
     backdrop?.kick(); on.move(); render();
   }
-  function setList(l: 'top' | 'new') {
+  function setList(l: ListName) {
     if (busy) return;
     list = l; index = 0;
     on.move(); render();
@@ -205,7 +199,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     const act: Record<string, () => void> = {
       ArrowLeft: () => setBand(band - 1), ArrowRight: () => setBand(band + 1), ArrowUp: () => select(index - 1), ArrowDown: () => select(index + 1),
       Enter: () => (picks.length < 3 ? add() : go()), Backspace: () => { if (!busy && picks.pop() !== undefined) { on.move(); render(); } },
-      Tab: () => setRival(on.rival() + 1), KeyF: () => setFriend(!friend), KeyT: () => setList(list === 'top' ? 'new' : 'top'), Space: quick, Escape: () => { if (!busy) on.back(); },
+      Tab: () => setRival(on.rival() + 1), KeyF: () => setFriend(!friend), KeyT: () => setList(otherList(list)), Space: quick, Escape: () => { if (!busy) on.back(); },
     };
     if (section.hidden || !act[code]) return false;
     act[code]();
@@ -227,7 +221,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
       const at = ++visit;
       on.wished().then(w => { if (at === visit) { wished = w; if (!busy) render(); } }, () => {});
       // the players' tracks arrive when they arrive; without them the built-in tracks are all there is, as before
-      for (const l of ['top', 'new'] as const) for (const k of [0, 1, 2]) on.online(k, l).then(got => { if (at === visit) { online.set(`${l}${k}`, got); if (!busy) render(); } }, () => {});
+      for (const l of LISTS) for (const k of [0, 1, 2]) on.online(k, l).then(got => { if (at === visit) { online.set(`${l}${k}`, got); if (!busy) render(); } }, () => {});
       section.hidden = false;
       section.classList.remove('warp');
       try { backdrop ??= createBackdrop(canvas); } catch { /* no WebGL: the screen works on its plain background */ }
