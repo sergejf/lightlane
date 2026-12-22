@@ -5,6 +5,7 @@ import { dareLine, type Dare } from '../online/challenge';
 import { gap, shown, starsText } from '../online/format';
 import { createBackdrop, type Backdrop } from './backdrop';
 import { button, fill, h, type Child } from './dom';
+import { takeKeys } from './keys';
 import { listButtons, newBadge, otherList } from './trackLists';
 import './tracks.css';
 
@@ -212,13 +213,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
     act[code]();
     return true;
   }
-  function onKey(e: KeyboardEvent) {
-    if (e.repeat && (e.code === 'Enter' || e.code === 'KeyG')) return;
-    if (!key(e.code)) return;
-    e.preventDefault();
-    e.stopImmediatePropagation(); // the game's own keys (Esc pauses, arrows steer) must not also see it
-  }
-  window.addEventListener('keydown', onKey, true);
+  takeKeys(window, { key, once: ['Enter', 'KeyG'] });
 
   return {
     get isOpen() { return !section.hidden; },

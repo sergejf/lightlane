@@ -3,6 +3,7 @@ import { cleanName, isReserved } from '../online/names';
 import { limitText } from '../online/refusals';
 import { EXAMPLE_FILE, FILE_BYTES, parseTrackFile } from '../online/trackFile';
 import { button, fill, h, type Child } from './dom';
+import { holdKeys } from './keys';
 import { BANDS } from './tracksScreen';
 
 type Tick = 'ok' | 'bad' | 'wait';
@@ -44,15 +45,9 @@ export interface Box { close(): void }
 export function box(root: HTMLElement, esc: () => void, arrows?: () => void): { veil: HTMLElement; body: HTMLElement; close(): void } {
   const body = h('div', 'namebox-box mine-box'), veil = h('div', 'namebox', body);
   body.style.setProperty('--accent', '#3dff8f');
-  const keys = (e: KeyboardEvent) => {
-    e.stopImmediatePropagation();
-    if (e.type === 'keydown' && e.code === 'Escape') { e.preventDefault(); esc(); }
-    if (e.type === 'keydown' && arrows && /^Arrow/.test(e.code)) { e.preventDefault(); arrows(); }
-  };
-  window.addEventListener('keydown', keys, true);
-  window.addEventListener('keyup', keys, true);
+  const release = holdKeys(window, { escape: esc, arrows });
   root.append(veil);
-  return { veil, body, close() { window.removeEventListener('keydown', keys, true); window.removeEventListener('keyup', keys, true); veil.remove(); } };
+  return { veil, body, close() { release(); veil.remove(); } };
 }
 
 /** Asks yes or no. `onYes` does the deed and may reject; the box then says why and stays. `danger` is for what cannot be undone: red, and the safe answer has the focus. */

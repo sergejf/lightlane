@@ -10,6 +10,7 @@ import { TILE_COLOR } from '../render/world';
 import { box, confirmBox, download, openAddTrack, refusalText, TUNE_NAMES, type Box } from './addTrack';
 import { createBackdrop, type Backdrop } from './backdrop';
 import { button, fill, h, type Child } from './dom';
+import { takeKeys } from './keys';
 import { askName } from './nameBox';
 import { BANDS, boardTable, day, flag } from './tracksScreen';
 import './tracks.css';
@@ -338,14 +339,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     keys[code]();
     return true;
   }
-  function onKey(e: KeyboardEvent) {
-    if (section.hidden || modal || asking) return; // a box handles its own keys, typing included
-    if (e.repeat && e.code === 'Enter') return;
-    if (!key(e.code)) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  }
-  window.addEventListener('keydown', onKey, true);
+  takeKeys(window, { key, once: ['Enter'], when: () => !modal && !asking }); // a box handles its own keys, typing included
 
   return {
     get isOpen() { return !section.hidden; },

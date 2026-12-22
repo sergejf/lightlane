@@ -3,6 +3,7 @@ import { starsText } from '../online/format';
 import { RIVALS } from '../rivals';
 import { createBackdrop, type Backdrop } from './backdrop';
 import { button, h } from './dom';
+import { takeKeys } from './keys';
 import { LISTS, listButtons, newBadge, otherList } from './trackLists';
 import { ACCENT, BANDS, flag } from './tracksScreen';
 import './tracks.css';
@@ -205,12 +206,7 @@ export function createMatchScreen(root: HTMLElement, tracks: { name: string; row
     act[code]();
     return true;
   }
-  window.addEventListener('keydown', e => {
-    if (e.repeat && (e.code === 'Enter' || e.code === 'Space')) return;
-    if (!key(e.code)) return;
-    e.preventDefault();
-    e.stopImmediatePropagation(); // the game's own keys must not also see it
-  }, true);
+  takeKeys(window, { key, once: ['Enter', 'Space'] });
 
   return {
     get isOpen() { return !section.hidden; },

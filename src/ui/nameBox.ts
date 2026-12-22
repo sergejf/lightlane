@@ -2,6 +2,7 @@ import 'flag-icons/css/flag-icons.min.css';
 import { COUNTRIES } from '../online/countries';
 import { cleanName, isReserved } from '../online/names';
 import { limitText } from '../online/refusals';
+import { holdKeys } from './keys';
 
 const RULE = "Use letters, digits and - _ . ' ! ? : only (16 at most).";
 
@@ -49,15 +50,9 @@ export function askName(root: HTMLElement, guess: string | null, save: (name: st
     name.focus();
 
     // while the box is up, no key reaches the game (it would swallow spaces and arrows, and Esc would pause)
-    const keys = (e: KeyboardEvent) => {
-      e.stopImmediatePropagation();
-      if (e.type === 'keydown' && e.code === 'Escape') close(false);
-    };
-    window.addEventListener('keydown', keys, true);
-    window.addEventListener('keyup', keys, true);
+    const release = holdKeys(window, { escape: () => close(false) });
     function close(saved: boolean) {
-      window.removeEventListener('keydown', keys, true);
-      window.removeEventListener('keyup', keys, true);
+      release();
       veil.remove();
       done(saved);
     }
