@@ -26,6 +26,7 @@ import { askName } from './ui/nameBox';
 import { createScreens, type ScreenView } from './ui/screens';
 import { createMatchScreen, ONLINE } from './ui/matchScreen';
 import { createMineScreen } from './ui/mineScreen';
+import { beat, meter, playedTape, soundTape, speaker } from './ui/sound';
 import { voteBox } from './ui/voteBox';
 import { limitText } from './online/refusals';
 import { createTracksScreen } from './ui/tracksScreen';
@@ -319,9 +320,9 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       if (view) screens.show({ ...view, focus });
     };
     return [
-      { chip: true, label: 'Music', beat: save.music, sub: save.music ? 'on' : 'off', onPress: again(first, () => { save.music = !save.music; save.soundAsked = true; }) },
-      { chip: true, label: 'Sounds', speaker: save.sounds, sub: save.sounds ? 'on' : 'off', onPress: again(first + 1, () => { save.sounds = !save.sounds; save.soundAsked = true; }) },
-      { chip: true, label: 'Volume', meter: save.volume, sub: save.volume ? `${Math.round(save.volume * 100)}%` : 'silent', onPress: again(first + 2, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
+      { chip: true, label: 'Music', icon: beat(save.music), sub: save.music ? 'on' : 'off', onPress: again(first, () => { save.music = !save.music; save.soundAsked = true; }) },
+      { chip: true, label: 'Sounds', icon: speaker(save.sounds), sub: save.sounds ? 'on' : 'off', onPress: again(first + 1, () => { save.sounds = !save.sounds; save.soundAsked = true; }) },
+      { chip: true, label: 'Volume', icon: meter(save.volume), sub: save.volume ? `${Math.round(save.volume * 100)}%` : 'silent', onPress: again(first + 2, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
       { // reduced motion, in plain words: for players whom shake and flashes make queasy; auto follows the device's own setting
         chip: true, label: `Effects: ${save.reducedMotion === null ? 'auto' : save.reducedMotion ? 'calm' : 'full'}`,
         sub: save.reducedMotion === false ? 'shake, flashes and streaks' : save.reducedMotion ? 'no shake or flashes' : `follows your device: ${motion.matches ? 'calm' : 'full'}`,
@@ -366,15 +367,12 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           ...settings(4),
           { chip: true, label: 'Credits', sub: 'and inspiration', onPress: () => showCredits(true) },
         ],
-        tape: soundHint(save) ? {
-          play: () => { // both at once; the tape spins away while the chips show the change
-            save.music = save.sounds = save.soundAsked = true; persist(); applySettings();
-            track('sound_on');
-            const view = viewFor();
-            if (view) screens.show({ ...view, tape: 'played' });
-          },
-          skip: () => { save.soundAsked = true; persist(); const view = viewFor(); if (view) screens.show(view); },
-        } : undefined,
+        beside: soundHint(save) ? soundTape(() => { // music and sounds at once; the tape spins away while the chips show the change
+          save.music = save.sounds = save.soundAsked = true; persist(); applySettings();
+          track('sound_on');
+          const view = viewFor();
+          if (view) screens.show({ ...view, beside: playedTape() });
+        }, () => { save.soundAsked = true; persist(); const view = viewFor(); if (view) screens.show(view); }) : undefined,
       };
       case 'raceDone': return {
         title: game.phase === 'finished' ? 'FINISHED' : game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
