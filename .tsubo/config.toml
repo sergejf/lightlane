@@ -2,13 +2,13 @@
 
 # Rule packs, highest precedence first. Where the books disagree, a rule gives way to
 # any pack listed before its own (see the [[yields]] entries in the rule files).
-packs = ["aposd", "ctfiyh", "cleanarch"]
+packs = ["aposd", "ctfiyh", "cleanarch", "slips"]
 
 # Packs on probation: their rules are reported but can never block a change.
-probation = ["ctfiyh", "cleanarch"]
+probation = ["ctfiyh", "cleanarch", "slips"]
 
 # Whether tsubo may repair blocking findings itself in build mode.
-repair = true
+repair = false
 
 # Command that must stay green. Empty means: discover it from the repo.
 test_cmd = ""
@@ -23,4 +23,6 @@ human = "human"
 
 # Per-rule overrides: "off", "advisory" or "blocking".
 [rules]
+"aposd/design-twice" = "blocking"       # the design must compare two real alternatives
+"slips/quiet-change" = "blocking"       # a refactor must not change behaviour unannounced
 # "ctfiyh/eighty-twenty-four" = "off"
