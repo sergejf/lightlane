@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding e48fdd2cd712 and the test command is green",
+    "instruction": "Move it to the module that owns that use, written with the general operations. This concerns askName (src/ui/nameBox.ts:1). askName asks for a name and country for two uses: after a top 10 result (shell.ts) and for makers in My tracks, which passes its own title, text and buttons. The first use lives in the function as the default of `say`, and the interface comment still describes only that one.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "askName(ui, guess, save, { title: 'You made the top 10!', text: '...', no: 'Stay anonymous' })",
+  "caller_before": "askName(ui, guess, save)",
+  "carried": 0,
+  "due": false,
+  "evidence": "askName asks for a name and country for two uses: after a top 10 result (shell.ts) and for makers in My tracks, which passes its own title, text and buttons. The first use lives in the function as the default of `say`, and the interface comment still describes only that one.",
+  "facts": {},
+  "fingerprint": "e48fdd2cd712",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Code for the top 10 words as the default of a general name box is built into a general module: `askName`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Move it to the module that owns that use, written with the general operations.",
+  "rule": "aposd/special-purpose-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §9.4",
+  "status": "open",
+  "symbols": [
+    "src/ui/nameBox.ts::askName"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Special-purpose code in a general module",
+  "what": "the top 10 words as the default of a general name box",
+  "where": [
+    [
+      "src/ui/nameBox.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever opens the box from a third place and leaves out the optional `say` congratulates the player on a top 10, and whoever rewords the top 10 moment has to look for it in the box and not in the shell, where the moment is decided."
+}

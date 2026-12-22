@@ -1,0 +1,74 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding bbcd7e3e1e2e and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns LIMITS, EARN, mineOf, startApp.finishRace, EARN, RULES, createMineScreen.render, createMineScreen.renderPanel, createMineScreen.warning (src/ui/mineScreen.ts:1, src/server/limits.ts:1, src/server/mine.ts:1, src/shell.ts:1). mineScreen.ts repeats the 25 players, 10 votes and 3.5 stars of server/mine.ts::EARN, and the 20 private places, the 100 best and the 6 months of LIMITS. Only the number of public places comes from the server.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "h('span', '', `PRIVATE · ${priv.length} of ${data.rules.privatePlaces}`)",
+  "caller_before": "h('span', '', `PRIVATE · ${priv.length} of 20`)",
+  "carried": 0,
+  "due": false,
+  "evidence": "mineScreen.ts repeats the 25 players, 10 votes and 3.5 stars of server/mine.ts::EARN, and the 20 private places, the 100 best and the 6 months of LIMITS. Only the number of public places comes from the server.",
+  "facts": {},
+  "fingerprint": "bbcd7e3e1e2e",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the server's rules for makers, written again on the page, and nothing says so: `LIMITS`, `RULES`, `createMineScreen.render`, `createMineScreen.renderPanel` and 5 more",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/server/limits.ts::LIMITS",
+    "src/server/mine.ts::EARN",
+    "src/server/mine.ts::mineOf",
+    "src/shell.ts::startApp.finishRace",
+    "src/ui/mineScreen.ts::EARN",
+    "src/ui/mineScreen.ts::RULES",
+    "src/ui/mineScreen.ts::createMineScreen.render",
+    "src/ui/mineScreen.ts::createMineScreen.renderPanel",
+    "src/ui/mineScreen.ts::createMineScreen.warning"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the server's rules for makers, written again on the page",
+  "where": [
+    [
+      "src/ui/mineScreen.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/limits.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ],
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes privateTracks, keepMonths or EARN on the server ships a page that still promises the old numbers: makers read 'of 20' on a shelf that holds 10, or see three ticked goals and get no extra place."
+}

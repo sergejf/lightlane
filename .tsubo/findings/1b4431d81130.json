@@ -1,0 +1,66 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 1b4431d81130 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns LIMITS, EARN, EARN, RULES, createMineScreen.render, createMineScreen.warning (src/ui/mineScreen.ts:1, src/server/limits.ts:1, src/server/mine.ts:1). EARN repeats the players, votes and stars of EARN in server/mine.ts; RULES and warning() repeat the 6 months and the 100 best, and render() the 20 private places, all from server/limits.ts. The copies already differ in meaning: the server counts only players older than 3 days who drove a quarter of the track, while the chip compares `t.players`, which counts every other player with a result.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "chip(t.earned.players, `${t.players} of ${data.rules.players} players`)",
+  "caller_before": "chip(t.players >= EARN.players, `${t.players} of ${EARN.players} players`)",
+  "carried": 0,
+  "due": false,
+  "evidence": "EARN repeats the players, votes and stars of EARN in server/mine.ts; RULES and warning() repeat the 6 months and the 100 best, and render() the 20 private places, all from server/limits.ts. The copies already differ in meaning: the server counts only players older than 3 days who drove a quarter of the track, while the chip compares `t.players`, which counts every other player with a result.",
+  "facts": {},
+  "fingerprint": "1b4431d81130",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the server's limits on a maker's tracks, and nothing says so: `LIMITS`, `RULES`, `createMineScreen.render`, `createMineScreen.warning` and 2 more",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/server/limits.ts::LIMITS",
+    "src/server/mine.ts::EARN",
+    "src/ui/mineScreen.ts::EARN",
+    "src/ui/mineScreen.ts::RULES",
+    "src/ui/mineScreen.ts::createMineScreen.render",
+    "src/ui/mineScreen.ts::createMineScreen.warning"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the server's limits on a maker's tracks",
+  "where": [
+    [
+      "src/ui/mineScreen.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/limits.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes a limit in server/limits.ts or server/mine.ts must find the sentences and numbers in mineScreen.ts, or makers are shown goals and deadlines that do not hold."
+}

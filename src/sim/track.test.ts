@@ -1,4 +1,5 @@
-import { parseTrack } from './track';
+import { mk } from './testkit';
+import { parseTrack, roadOf, roadSpan, withZones } from './track';
 
 const def = { name: 't', seconds: 30, rows: ['SSSSS', 'SSSSS', '..G..', '. B R', 'CPW..', 'FFFFF', 'FFFFF'] };
 
@@ -23,4 +24,14 @@ test('rejects bad tracks with the row number', () => {
 test('start and finish tiles only in their zones', () => {
   expect(() => parseTrack({ ...def, rows: ['SSSSS', '..S..', 'FFFFF'] })).toThrow(/row 1/);
   expect(() => parseTrack({ ...def, rows: ['SSSSS', 'FFFFF', '.....', 'FFFFF'] })).toThrow(/row 1/);
+});
+test('zones go on and come off again, however many rows they have', () => {
+  const road = ['.....', '     ', '..G..'];
+  expect(withZones(road)).toEqual(['SSSSS', 'SSSSS', 'SSSSS', ...road, 'FFFFF', 'FFFFF', 'FFFFF']);
+  expect(roadOf(withZones(road))).toEqual(road);
+  expect(roadSpan(['SSSSS', ...road, 'FFFFF', 'FFFFF'])).toEqual([1, 4]);
+});
+test('a gap is a row with no floor in any lane', () => {
+  const t = mk(['.....', '     ', '    .']);
+  expect([1, 2, 3, 4, 99].map(r => t.isGap(r))).toEqual([false, false, true, false, false]);
 });

@@ -2,8 +2,8 @@
 // how hard is it, and what clock does it get (design section 7). Deterministic; run on the server in the killable worker.
 import { reachable } from '../gen/check';
 import { BEGINNER, createBot, EXPERT, INTERMEDIATE, type Skill } from '../sim/driver';
-import { createGame, raceResult, stepGame } from '../sim/game';
-import { parseTrack } from '../sim/track';
+import { createGame, ended, raceResult, stepGame } from '../sim/game';
+import { parseTrack, withZones, ZONE } from '../sim/track';
 import { TUNING } from '../sim/tuning';
 import type { TrackDef } from '../sim/types';
 import { CHECK_EVERY, pace } from './endurance';
@@ -15,13 +15,13 @@ export type Verdict =
 
 /** The difficulty number of each band, where the game's rules need one: the middle of the band. */
 export const D = [0.17, 0.5, 0.83];
-const ZONE = 3, LONG = 1000, TICK_CAP = 72_000;
+const LONG = 1000, TICK_CAP = 72_000;
 
 /** A player track as the game plays it: zones added, and past 1000 rows a checkpoint every 250. */
 export function uploadDef(name: string, rows: string[], band: 0 | 1 | 2, seconds: number): TrackDef {
   const checkpoints = [];
   if (rows.length > LONG) for (let row = ZONE + CHECK_EVERY; row < rows.length + ZONE; row += CHECK_EVERY) checkpoints.push({ row, seconds: Math.round(CHECK_EVERY / pace(D[band])) });
-  return { name, seconds, rows: [...Array<string>(ZONE).fill('SSSSS'), ...rows, ...Array<string>(ZONE).fill('FFFFF')], checkpoints };
+  return { name, seconds, rows: withZones(rows), checkpoints };
 }
 
 /** How many checkpoints a track of this many rows gets. */
@@ -32,7 +32,7 @@ function drive(rows: string[], skill: Skill, clock?: { band: 0 | 1 | 2; seconds:
   const def = clock ? uploadDef('', rows, clock.band, clock.seconds) : uploadDef('', rows, 0, 30);
   const g = createGame('race', parseTrack(clock ? def : { ...def, checkpoints: def.checkpoints!.map(c => ({ row: c.row, seconds: 1 })) }), 0, 1), bot = createBot(skill);
   let falls = 0;
-  for (let n = 0; n < TICK_CAP && (g.phase === 'ready' || g.phase === 'running'); n++) {
+  for (let n = 0; n < TICK_CAP && !ended(g.phase); n++) {
     if (!clock) g.clock = 30; // held still: the sim is not changed, the clock simply never runs down (checkpoints must add time to be valid, and it is wiped here)
     stepGame(g, [bot(g, 0, TUNING)], TUNING);
     for (const e of g.events) if (e.type === 'fall') falls++;

@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 340108348af6 and the test command is green",
+    "instruction": "Rename it to say what it is, precisely enough to form a picture. This concerns Ctx (src/gen/pieces.ts:1). The exported Ctx holds L, r and t with no comment on any of them: the level's rule values, the random numbers and the position along the track from 0 to 1. In check.ts L is a function that returns a Level and r is a row number.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "c.position >= 0.15",
+  "caller_before": "c.t >= 0.15",
+  "carried": 0,
+  "due": false,
+  "evidence": "The exported Ctx holds L, r and t with no comment on any of them: the level's rule values, the random numbers and the position along the track from 0 to 1. In check.ts L is a function that returns a Level and r is a row number.",
+  "facts": {},
+  "fingerprint": "340108348af6",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "The name does not say what it stands for: `Ctx`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Rename it to say what it is, precisely enough to form a picture.",
+  "rule": "aposd/vague-name",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §14.3",
+  "status": "open",
+  "symbols": [
+    "src/gen/pieces.ts::Ctx"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Vague name",
+  "what": "the fields L, r and t of Ctx",
+  "where": [
+    [
+      "src/gen/pieces.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever writes a new piece meets conditions such as c.t >= 0.15 and c.r.int(4, c.L.narrowMax) and has to open build in generate.ts to learn that t is a share of the track and not a row, a tile or a time."
+}

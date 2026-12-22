@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 7fd356b13786 and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns reachable (src/gen/check.ts:1). reachable returns { finish, deadEnds: number[], traps: number[] }: deadEnds holds row numbers, but traps holds cells coded as row * 5 + lane. Its interface comment does not mention traps; the coding is given only in a remark on a local variable near the end, and playable.ts undoes it with t - 5 and out.length * 5.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "way.traps.map(({ row, lane }) => ...)",
+  "caller_before": "way.traps.map(t => t - 5).filter(t => t >= 0 && t < out.length * 5)",
+  "carried": 0,
+  "due": false,
+  "evidence": "reachable returns { finish, deadEnds: number[], traps: number[] }: deadEnds holds row numbers, but traps holds cells coded as row * 5 + lane. Its interface comment does not mention traps; the coding is given only in a remark on a local variable near the end, and playable.ts undoes it with t - 5 and out.length * 5.",
+  "facts": {},
+  "fingerprint": "7fd356b13786",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "A quick reading is not enough to understand `reachable`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/gen/check.ts::reachable"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "the traps that reachable returns",
+  "where": [
+    [
+      "src/gen/check.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "The next caller, for example a page that shows a maker where their track traps a ball, would read traps as rows like the list beside it and point at rows five times too far down."
+}

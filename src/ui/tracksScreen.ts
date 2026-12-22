@@ -1,9 +1,12 @@
 import 'flag-icons/css/flag-icons.min.css';
-import type { Api, Board, BoardRow, Result, TrackList, TrackRow } from '../online/api';
+import type { Api, Board, BoardRow, ListName, Result, TrackList, TrackRow } from '../online/api';
 import { COUNTRIES } from '../online/countries';
 import { dareLine, type Dare } from '../online/challenge';
 import { gap, shown, starsText } from '../online/format';
 import { createBackdrop, type Backdrop } from './backdrop';
+import { button, fill, h, type Child } from './dom';
+import { takeKeys } from './keys';
+import { listButtons, newBadge, otherList } from './trackLists';
 import './tracks.css';
 
 export interface TracksScreen {
@@ -28,17 +31,8 @@ export interface TracksEvents {
 }
 
 export const BANDS = ['EASY', 'MEDIUM', 'HARD'];
-const ACCENT = ['#2ff3ff', '#ffd23f', '#ff2d95'];
+export const ACCENT = ['#2ff3ff', '#ffd23f', '#ff2d95'];
 
-export type Child = Node | string | null;
-/** An element with a class and children. Text only ever goes in as text nodes: server strings are never parsed as markup. */
-export function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', ...children: Child[]): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  if (cls) el.className = cls;
-  el.append(...children.filter((c): c is Node | string => c !== null));
-  return el;
-}
-export const fill = (el: HTMLElement, ...children: Child[]) => el.replaceChildren(...children.filter((c): c is Node | string => c !== null));
 /** A small flag: the country's, or the United Nations' for a player who gave none. */
 export const flag = (country: string | null, fallback: string | null = null): HTMLElement | null => {
   const code = country && COUNTRIES.includes(country) ? country : fallback;
@@ -69,12 +63,8 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
   const canvas = h('canvas', 'tracks-bg');
   const tabs = h('div', 'tabs'), table = h('div', 'table'), panel = h('div', 'panel'), main = h('main');
   const goName = h('b'), goSub = h('span'), footer = h('footer');
-  const back = h('button', 'back', 'Esc  Back');
-  back.type = 'button';
-  back.addEventListener('click', () => on.back());
-  const mineBtn = h('button', 'back mine', 'M  My tracks');
-  mineBtn.type = 'button';
-  mineBtn.addEventListener('click', () => { if (!busy) on.mine(); });
+  const back = button('back', () => on.back(), 'Esc  Back');
+  const mineBtn = button('back mine', () => { if (!busy) on.mine(); }, 'M  My tracks');
   const lists = h('div', 'lists');
   const section = h('section', 'tracks',
     canvas,
@@ -85,7 +75,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
 
   let backdrop: Backdrop | null = null;
   let failed = false, busy = false;
-  let band = 0, list: 'top' | 'new' = 'top', visit = 0; // visit: which opening of the screen an answer belongs to
+  let band = 0, list: ListName = 'top', visit = 0; // visit: which opening of the screen an answer belongs to
   const boards = new Map<number, Board | 'failed'>();
   // each difficulty has two lists, loaded 50 tracks at a time as the player reaches their end; `at` is the selected row
   const pages = new Map<string, TrackList & { at: number; loading: boolean }>();
@@ -109,13 +99,6 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
     }, () => { first.delete(key); if (at !== visit) return; if (page) page.loading = false; else if (key === `${band}/${list}`) { failed = true; render(); } });
   }
 
-  function button(cls: string, onPress: () => void, ...children: Child[]): HTMLButtonElement {
-    const b = h('button', cls, ...children);
-    b.type = 'button';
-    b.addEventListener('click', onPress);
-    return b;
-  }
-
   function render() {
     section.style.setProperty('--accent', ACCENT[band]);
     backdrop?.setColor(ACCENT[band]);
@@ -133,13 +116,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
     main.style.display = '';
     main.replaceChildren(h('div', 'col', lists, table), h('div', 'col', panel));
     const page = here(), index = page?.at ?? 0;
-    lists.replaceChildren(...(['top', 'new'] as const).map(l => {
-      const b = button(l === list ? 'on' : '', () => setList(l), h('kbd', '', 'T'),
-        h('b', '', l === 'top' ? '★ TOP RATED' : `✦ NEW THIS MONTH${page ? ` (${page.counts.new})` : ''}`),
-        h('small', '', l === 'top' ? "The players' favourites, best first" : 'Published in the last 30 days, newest first'));
-      b.setAttribute('aria-pressed', String(l === list));
-      return b;
-    }));
+    lists.replaceChildren(...listButtons(list, page?.counts.new, setList));
     if (!page) { table.replaceChildren(h('div', 'dim', 'Loading the tracks…')); panel.replaceChildren(); return; }
     const shownRows = page.tracks;
     const body: (HTMLElement | null)[] = [
@@ -147,7 +124,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
       ...shownRows.map((t, i) => {
         const row = button(`row${i === index ? ' sel' : ''}`, () => select(i),
           h('span', 'dim', String(i + 1)),
-          h('span', '', h('div', 'name', t.name, t.isNew && list === 'top' ? h('i', 'new', 'NEW') : null), h('div', 'by', 'by ', flag(t.country), t.author)),
+          h('span', '', h('div', 'name', t.name, newBadge(t.isNew, list)), h('div', 'by', 'by ', flag(t.country), t.author)),
           h('span', t.votes ? 'stars' : 'dim', starsText(t.stars, t.votes)),
           h('span', '', `${t.rows.toLocaleString('en')} rows`),
           h('span', 'time', t.record ? shown(t.record, t.rows) : '—'));
@@ -205,7 +182,7 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
   }
   function show() { backdrop?.kick(); on.move(); render(); if (here()) loadBoard(); else load(); }
   function setBand(k: number) { if (!busy) { band = (k + 3) % 3; show(); } }
-  function setList(l: 'top' | 'new') { if (!busy) { list = l; show(); } }
+  function setList(l: ListName) { if (!busy) { list = l; show(); } }
   table.addEventListener('scroll', () => { if (table.scrollTop + table.clientHeight >= table.scrollHeight - 80) load(); });
 
   function start(ghost: boolean) {
@@ -229,20 +206,14 @@ export function createTracksScreen(root: HTMLElement, api: Api, on: TracksEvents
   function key(code: string): boolean {
     const act: Record<string, () => void> = {
       ArrowLeft: () => setBand(band - 1), ArrowRight: () => setBand(band + 1), ArrowUp: () => select((here()?.at ?? 0) - 1), ArrowDown: () => select((here()?.at ?? 0) + 1),
-      KeyT: () => setList(list === 'top' ? 'new' : 'top'), KeyM: () => { if (!busy) on.mine(); },
+      KeyT: () => setList(otherList(list)), KeyM: () => { if (!busy) on.mine(); },
       Enter: () => (failed ? on.back() : start(false)), KeyG: () => start(true), Escape: () => { if (!busy) on.back(); },
     };
     if (section.hidden || !act[code]) return false;
     act[code]();
     return true;
   }
-  function onKey(e: KeyboardEvent) {
-    if (e.repeat && (e.code === 'Enter' || e.code === 'KeyG')) return;
-    if (!key(e.code)) return;
-    e.preventDefault();
-    e.stopImmediatePropagation(); // the game's own keys (Esc pauses, arrows steer) must not also see it
-  }
-  window.addEventListener('keydown', onKey, true);
+  takeKeys(window, { key, once: ['Enter', 'KeyG'] });
 
   return {
     get isOpen() { return !section.hidden; },

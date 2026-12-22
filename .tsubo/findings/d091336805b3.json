@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding d091336805b3 and the test command is green",
+    "instruction": "Group values that belong together into one named type. This concerns createMineScreen (src/ui/mineScreen.ts:50). `busy`, `asking`, `modal` and `failed` live for as long as the screen and together say whether an action may start, but each function checks its own selection: test() only `busy`, rename() `asking` and `modal`, device() `asking`, `modal` and `busy`, addTrack() all four and `data`, and publish(), remove() and rate() none.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "if (!idle()) return;",
+  "caller_before": "if (busy || modal || asking || failed || !data) return;",
+  "carried": 0,
+  "due": false,
+  "evidence": "`busy`, `asking`, `modal` and `failed` live for as long as the screen and together say whether an action may start, but each function checks its own selection: test() only `busy`, rename() `asking` and `modal`, device() `asking`, `modal` and `busy`, addTrack() all four and `data`, and publish(), remove() and rate() none.",
+  "facts": {
+    "variables": 33
+  },
+  "fingerprint": "d091336805b3",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`createMineScreen` juggles more things at once than a reader can track",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Group values that belong together into one named type.",
+  "rule": "ctfiyh/count-the-variables",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.2.1 and §7.2.7",
+  "status": "open",
+  "symbols": [
+    "src/ui/mineScreen.ts::createMineScreen"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Count the variables",
+  "what": "whether an action may start in My tracks",
+  "where": [
+    [
+      "src/ui/mineScreen.ts",
+      50,
+      363
+    ]
+  ],
+  "who_pays": "Whoever adds an action to createMineScreen must work out which of the four flags to test, and a forgotten one opens a box over a race that is loading."
+}

@@ -1,0 +1,57 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 45da6964ed22 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns BUILTINS, createMatchScreen (src/tracks/builtin.ts:1, src/ui/matchScreen.ts:1). builtin.ts gives a track its band as Math.min(2, Math.floor(i / 4)), and matchScreen.ts repeats the expression on t.id to pick the built-in tracks of a difficulty when the server cannot be reached, although BUILTINS already carries the band.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "tracks.filter(t => t.band === band)",
+  "caller_before": "tracks.filter(t => Math.min(2, Math.floor(t.id / 4)) === band)",
+  "carried": 0,
+  "due": false,
+  "evidence": "builtin.ts gives a track its band as Math.min(2, Math.floor(i / 4)), and matchScreen.ts repeats the expression on t.id to pick the built-in tracks of a difficulty when the server cannot be reached, although BUILTINS already carries the band.",
+  "facts": {},
+  "fingerprint": "45da6964ed22",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know four built-in tracks to a band, and nothing says so: `BUILTINS` and `createMatchScreen`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/tracks/builtin.ts::BUILTINS",
+    "src/ui/matchScreen.ts::createMatchScreen"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "four built-in tracks to a band",
+  "where": [
+    [
+      "src/tracks/builtin.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/matchScreen.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a fifth easy track changes builtin.ts and gets the right list online, while the match screen without a server still shows that track under MEDIUM."
+}

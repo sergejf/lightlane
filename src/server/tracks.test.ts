@@ -104,3 +104,11 @@ test('a public player track is listed with its author and served to anyone', asy
   const res = await t.call('GET', `/api/tracks/${id}`);
   expect([res.status, res.headers]).toEqual([200, { 'Cache-Control': 'public, max-age=86400' }]);
 });
+test('a private track says so to its maker, and says when only their own finish will open publishing', async () => {
+  const t = await testApp();
+  const id = await seedTrack(t.db, await seedKey(t.db, KEY_A), 'Draft', { private: true });
+  const get = async () => (await t.call('GET', `/api/tracks/${id}`, { key: KEY_A })).body;
+  expect([(await get()).private, (await get()).unproven]).toEqual([true, undefined]);
+  await t.db.query('update track set expert_ticks = 0 where id = $1', [id]);
+  expect((await get()).unproven).toBe(true);
+});

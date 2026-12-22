@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding be083d05c547 and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp.finishRace (src/shell.ts:248). finishRace is 38 lines with nested promise callbacks that read and set r.status, r.best, r.posted, voting and timers, with separate paths for unpostable runs, private tests, celebrations, the name box and the vote box.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp.finishRace (src/shell.ts:256). finishRace is 39 lines with nested promise callbacks that read and set r.status, r.best, r.posted, voting and timers, with separate paths for runs that are not posted, private tests, celebrations, the name box and the vote box.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -16,16 +16,18 @@
   "caller_after": "",
   "caller_before": "",
   "carried": 0,
-  "evidence": "finishRace is 38 lines with nested promise callbacks that read and set r.status, r.best, r.posted, voting and timers, with separate paths for unpostable runs, private tests, celebrations, the name box and the vote box.",
+  "due": false,
+  "evidence": "finishRace is 39 lines with nested promise callbacks that read and set r.status, r.best, r.posted, voting and timers, with separate paths for runs that are not posted, private tests, celebrations, the name box and the vote box.",
   "facts": {
-    "lines": 38,
-    "widest_line": 185
+    "lines": 39,
+    "widest_line": 181
   },
   "fingerprint": "be083d05c547",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
-  "headline": "{names} does not fit on one screen",
-  "last_seen": "2026-12-21T16:10:46Z",
+  "headline": "`startApp.finishRace` does not fit on one screen",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": false,
   "remedy": "Extract the parts that have a clear description of their own.",
@@ -44,9 +46,9 @@
   "where": [
     [
       "src/shell.ts",
-      248,
-      285
+      256,
+      294
     ]
   ],
-  "who_pays": "Changing what happens after a race (a new message, a new prompt) means tracing r.status through four assignments across nested callbacks and timeouts."
+  "who_pays": "Whoever changes what follows a posted result must trace the early return, the private return, the two timers and the finally block to see what else will run."
 }

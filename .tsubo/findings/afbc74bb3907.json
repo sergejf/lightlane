@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding afbc74bb3907 and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns stepGame (src/sim/game.ts:58). stepGame is 73 lines that change g in stages (step, collide, checkpoints, start, clock, scores, finishes, ending), where later stages depend on the phase, clock and finishTime that earlier ones set.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns stepGame (src/sim/game.ts:65). stepGame is 73 lines that change g in stages (step, collide, checkpoints, start, clock, scores, finishes, ending), where later stages depend on the phase, clock and finishTime that earlier ones set.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -26,7 +26,8 @@
   "first_seen": "2026-12-21T15:58:53Z",
   "fix": "local",
   "headline": "`stepGame` does not fit on one screen",
-  "last_seen": "2026-12-21T22:23:06Z",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": true,
   "remedy": "Extract the parts that have a clear description of their own.",
@@ -41,13 +42,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "The 80/24 rule",
-  "what": "",
+  "what": "stepGame",
   "where": [
     [
       "src/sim/game.ts",
-      58,
-      130
+      65,
+      137
     ]
   ],
-  "who_pays": "Whoever changes scoring has to read the whole function to learn whether the clock and the phase have already moved for this tick."
+  "who_pays": "Whoever adds a stage has to track those values over the whole function to find the place where it may go."
 }

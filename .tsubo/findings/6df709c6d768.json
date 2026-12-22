@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 6df709c6d768 and the test command is green",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns createLimiter.take (src/server/limits.ts:21). createLimiter.take decides whether one more use of a key is allowed, and between those lines also decides when to sweep expired keys (sweepAt, swept, 10,000 and 50,000 keys, one second) and when to forget the oldest key. The two concerns meet only at 'a new key needs room'.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "limiter.take(key, max, windowMs) // unchanged; inside, makeRoom(t) before a new key is set",
+  "caller_before": "limiter.take(key, max, windowMs)",
+  "carried": 0,
+  "due": false,
+  "evidence": "createLimiter.take decides whether one more use of a key is allowed, and between those lines also decides when to sweep expired keys (sweepAt, swept, 10,000 and 50,000 keys, one second) and when to forget the oldest key. The two concerns meet only at 'a new key needs room'.",
+  "facts": {
+    "complexity": 11
+  },
+  "fingerprint": "6df709c6d768",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`createLimiter.take` has more paths through it than fit in your head",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": false,
+  "remedy": "Extract the cohesive parts into well-named functions that can each be understood alone.",
+  "rule": "ctfiyh/cyclomatic-complexity",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.2",
+  "status": "open",
+  "symbols": [
+    "src/server/limits.ts::createLimiter.take"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Cyclomatic complexity above seven",
+  "what": "counting a use and keeping memory bounded in one function",
+  "where": [
+    [
+      "src/server/limits.ts",
+      21,
+      36
+    ]
+  ],
+  "who_pays": "Whoever changes how uses are counted, for example to a sliding window, has to read and keep intact the sweep and eviction conditions that sit inside the same branch."
+}

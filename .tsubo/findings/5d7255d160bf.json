@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 5d7255d160bf and the test command is green",
+    "instruction": "Fold it into the module it serves. This concerns releaseAll (src/input/input.ts:1). releaseAll(keys) is an exported function whose whole body is keys.clear(). Only the blur handler in createInput calls it, next to a plain fresh.clear(), and input.test.ts tests it by itself.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "keys.clear(); fresh.clear();",
+  "caller_before": "releaseAll(keys); fresh.clear();",
+  "carried": 0,
+  "due": false,
+  "evidence": "releaseAll(keys) is an exported function whose whole body is keys.clear(). Only the blur handler in createInput calls it, next to a plain fresh.clear(), and input.test.ts tests it by itself.",
+  "facts": {},
+  "fingerprint": "5d7255d160bf",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Almost nothing is hidden by `releaseAll`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Fold it into the module it serves.",
+  "rule": "aposd/shallow-module",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §4.5",
+  "status": "open",
+  "symbols": [
+    "src/input/input.ts::releaseAll"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Shallow module",
+  "what": "releaseAll",
+  "where": [
+    [
+      "src/input/input.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A reader of the blur handler looks releaseAll up to find one Set.clear, and its test goes on passing if the handler ever stops calling it."
+}

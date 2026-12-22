@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 4f66e48883d9 and the test command is green",
+    "instruction": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. This concerns createAudio (src/audio/audio.ts:25). createAudio has no comment and GameAudio.setMenu(on) has none either, although setMenu also lifts the muffling left by a fall, stops the held warp and reverse sounds and returns to the first tune. frame in shell.ts calls audio.setMenu(false) on a race restart only for that side effect and has to explain it at the call.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "createAudio has no comment and GameAudio.setMenu(on) has none either, although setMenu also lifts the muffling left by a fall, stops the held warp and reverse sounds and returns to the first tune. frame in shell.ts calls audio.setMenu(false) on a race restart only for that side effect and has to explain it at the call.",
+  "facts": {},
+  "fingerprint": "4f66e48883d9",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`createAudio` does not say what it promises",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors.",
+  "rule": "aposd/missing-interface-comment",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 12, 13, 15",
+  "status": "open",
+  "symbols": [
+    "src/audio/audio.ts::createAudio"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Missing interface comment",
+  "what": "createAudio and GameAudio.setMenu",
+  "where": [
+    [
+      "src/audio/audio.ts",
+      25,
+      157
+    ]
+  ],
+  "who_pays": "Whoever restarts or ends a run in shell.ts must read the body of setMenu to learn that it is the call that brings the muffled music back."
+}

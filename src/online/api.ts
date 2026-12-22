@@ -2,6 +2,8 @@ import type { TrackDef } from '../sim/types';
 
 export interface Result { rows: number; ticks: number }
 export interface TrackRow { id: number; name: string; author: string; country: string | null; band: 0 | 1 | 2; rows: number; checkpoints: number; record: Result | null; stars: number | null; votes: number; isNew: boolean }
+/** The two lists of a difficulty: the players' favourites, and what was published in the last 30 days. */
+export type ListName = 'top' | 'new';
 export interface TrackList { tracks: TrackRow[]; more: boolean; counts: { top: number; new: number } }
 export interface Vote { stars: number; hard: number }
 /** One of the player's own tracks (the server's `Mine`). */
@@ -13,7 +15,7 @@ export interface Mine {
 export interface MyTracks { player: number; places: number; tracks: Mine[] }
 /** The answer to an upload: the track, or why the file was turned down (stage 0 file, 1 rows, 2 no way through, 3 test drivers). */
 export type Checked = { ok: true; track: Mine } | { ok: false; stage: 0 | 1 | 2 | 3; reasons: string[] };
-export interface TrackLoad { id: number; name: string; band: 0 | 1 | 2; tune: 0 | 1 | 2; def: TrackDef; private?: boolean }
+export interface TrackLoad { id: number; name: string; band: 0 | 1 | 2; tune: 0 | 1 | 2; def: TrackDef; private?: boolean; unproven?: boolean }
 export interface BoardRow extends Result { name: string | null; country: string | null; at: string }
 export interface Board { top: BoardRow[]; you: (BoardRow & { rank: number }) | null }
 export interface Posted extends Result { finished: boolean; improved: boolean; rank: number; record: boolean; top10: boolean; named: boolean; canVote: boolean; vote: Vote | null; player: number; players: number; finishers: number }
@@ -59,7 +61,7 @@ export function createApi(fetchFn: typeof fetch, key: () => string) {
   }
   const json = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   return {
-    async tracks(band: number, list: 'top' | 'new', offset: number): Promise<TrackList> {
+    async tracks(band: number, list: ListName, offset: number): Promise<TrackList> {
       const page = await object(`/api/tracks/in/${band}/${list}/${offset}`);
       if (!Array.isArray(page.tracks)) throw new Error('down');
       return page as TrackList;

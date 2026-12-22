@@ -2,6 +2,8 @@
 export const tooSmall = (width: number, height: number): boolean => width < 900 || height < 500;
 
 const PASSED = 'lightlane.small'; // "try it here anyway", for as long as the tab lives
+/** Whether the visitor chose to play on a small screen in this tab. Blocked storage counts as no: they are asked again after a reload. */
+export const playsSmall = (win: Window): boolean => { try { return win.sessionStorage.getItem(PASSED) === '1'; } catch { return false; } };
 
 /**
  * Starts the game once the window is big enough, or the visitor insists. Until then, and whenever the window
@@ -10,8 +12,7 @@ const PASSED = 'lightlane.small'; // "try it here anyway", for as long as the ta
 export function guardSmallScreen(win: Window, root: HTMLElement, start: () => void): void {
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text = '') => { const e = win.document.createElement(tag); e.className = cls; e.textContent = text; return e; };
   let started = false, page: HTMLElement | null = null;
-  let passed = false;
-  try { passed = win.sessionStorage.getItem(PASSED) === '1'; } catch { /* blocked storage: asked again after a reload */ }
+  let passed = playsSmall(win);
 
   // while the page is up no key reaches the game under it; Tab, Enter and Space still work its two buttons
   const keys = (e: KeyboardEvent) => { e.stopImmediatePropagation(); };

@@ -1,7 +1,7 @@
 import { createGame, matchWinner, nextArcade, roundWinner, raceResult, rulesFor, stepGame } from './game';
 import { parseTrack } from './track';
-import { go, has, idle, mk, rep, T } from './testkit';
-import { DT, type Game, type Input, type SimEvent } from './types';
+import { flat, go, has, idle, mk, rep, T } from './testkit';
+import { DT, type Game, type Input, type Mode, type SimEvent } from './types';
 
 const long = mk(rep('.....', 300), 30);
 const short = mk(rep('.....', 20), 30);
@@ -268,4 +268,10 @@ test('pressing jump with none left says so, once per press', () => {
   play(g, [go], g => g.phase === 'running', 5);
   const seen = play(g, [{ ...go, jump: true }], g => g.elapsed > 1, 5);
   expect([has(seen, 'nojump'), has(seen, 'jump')]).toEqual([1, 0]);
+});
+test('what each mode counts', () => {
+  const goal = (m: Mode) => createGame(m, flat, 0, 1).goal;
+  expect(goal('arcade')).toEqual({ score: 'points', checkpoints: false });
+  expect(goal('race')).toEqual({ score: 'rows', checkpoints: true });
+  expect([goal('match'), goal('practice')]).toEqual(Array(2).fill({ score: 'none', checkpoints: false }));
 });

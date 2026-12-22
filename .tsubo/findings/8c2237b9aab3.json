@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 8c2237b9aab3 and the test command is green",
+    "instruction": "Move the decision into a function that takes values and returns what to show or do, and leave only the drawing or sending behind. This concerns startApp.finishRace, startApp.hudLabel, startApp.viewFor (src/shell.ts:1). viewFor decides the titles, lines and buttons of every result screen (who won, `decided on total time`, who was faster and by how much, which rival is next), finishRace words how posting went, and hudLabel the match score. All of it depends on plain values, but it sits inside startApp, which needs a canvas, WebGL, audio, storage and a server, and there is no test for shell.ts.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "screens.show(matchResultView({ rounds, totals, rival, record }, actions)) // a plain function with a unit test",
+  "caller_before": "screens.show(viewFor()) // reads startApp's variables",
+  "carried": 0,
+  "due": false,
+  "evidence": "viewFor decides the titles, lines and buttons of every result screen (who won, `decided on total time`, who was faster and by how much, which rival is next), finishRace words how posting went, and hudLabel the match score. All of it depends on plain values, but it sits inside startApp, which needs a canvas, WebGL, audio, storage and a server, and there is no test for shell.ts.",
+  "facts": {},
+  "fingerprint": "8c2237b9aab3",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`startApp.finishRace`, `startApp.hudLabel` and `startApp.viewFor` makes decisions in a place that is hard to test",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "cleanarch",
+  "public": true,
+  "remedy": "Move the decision into a function that takes values and returns what to show or do, and leave only the drawing or sending behind.",
+  "rule": "cleanarch/humble-object",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Clean Architecture, ch. 23",
+  "status": "open",
+  "symbols": [
+    "src/shell.ts::startApp.finishRace",
+    "src/shell.ts::startApp.hudLabel",
+    "src/shell.ts::startApp.viewFor"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Decisions in a place that is hard to test",
+  "what": "the wording of results",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes how a match tie or a private test result is worded has to play a match or post a race by hand to see each variant, whereas online/challenge.ts, which holds the same kind of text as plain functions, is unit tested."
+}

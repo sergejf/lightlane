@@ -1,0 +1,64 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 91ac2ee2b623 and the test command is green",
+    "instruction": "Move the value or function to a file about the subject it belongs to. This concerns openAddTrack, stepsFor, statsView, BANDS (src/ui/addTrack.ts:1, src/ui/statsView.ts:1, src/ui/tracksScreen.ts:1). addTrack.ts imports only BANDS from tracksScreen.ts, and statsView.ts only `day` and `flag`. tracksScreen.ts imports backdrop.ts, which loads three.js, and two style sheets.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "import { BANDS } from './bands'",
+  "caller_before": "import { BANDS } from './tracksScreen'",
+  "carried": 0,
+  "due": false,
+  "evidence": "addTrack.ts imports only BANDS from tracksScreen.ts, and statsView.ts only `day` and `flag`. tracksScreen.ts imports backdrop.ts, which loads three.js, and two style sheets.",
+  "facts": {},
+  "fingerprint": "91ac2ee2b623",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "`BANDS`, `openAddTrack`, `statsView` and `stepsFor`: far more is brought in than is used",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "cleanarch",
+  "public": true,
+  "remedy": "Move the value or function to a file about the subject it belongs to.",
+  "rule": "cleanarch/needless-dependency",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Clean Architecture, ch. 10 and 13",
+  "status": "open",
+  "symbols": [
+    "src/ui/addTrack.ts::openAddTrack",
+    "src/ui/addTrack.ts::stepsFor",
+    "src/ui/statsView.ts::statsView",
+    "src/ui/tracksScreen.ts::BANDS"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Depending on more than is used",
+  "what": "the whole tracks screen imported for three words",
+  "where": [
+    [
+      "src/ui/addTrack.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/statsView.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/tracksScreen.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "addTrack.test.ts, which tests two plain functions (stepsFor and refusalText), has to load three.js and the style sheets first, and an error in the backdrop or the tracks screen breaks it."
+}

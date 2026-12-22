@@ -1,0 +1,75 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 4d9306cab9e5 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns createAudio.preview, tuneFor, startApp.TUNE_LEVEL, D, TUNE_NAMES (src/audio/audio.ts:1, src/audio/tunes.ts:1, src/shell.ts:1, src/tracks/judge.ts:1). A track stores its tune as 0, 1 or 2. `preview` turns that into a tune with its own list `[EASY, MEDIUM, HARD]`, while shell.ts `TUNE_LEVEL` (restartRace and newRun) turns the number into a made-up difficulty (0.17, 0.5, 0.83), passed on as Run.level, so that `tuneFor` and `bandOf` turn it back into a tune. addTrack.ts holds the same order again as a list of names. TUNE_LEVEL is also a copy of D in tracks/judge.ts, the same three numbers for the middle of each band.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "audio.frame(game, T, tune) // TUNES in tunes.ts is indexed by the tune number; the tutorial passes tuneFor(difficulty)",
+  "caller_before": "audio.frame(game, T, TUNE_LEVEL[race?.load.tune ?? 0])",
+  "carried": 0,
+  "due": false,
+  "evidence": "A track stores its tune as 0, 1 or 2. `preview` turns that into a tune with its own list `[EASY, MEDIUM, HARD]`, while shell.ts `TUNE_LEVEL` (restartRace and newRun) turns the number into a made-up difficulty (0.17, 0.5, 0.83), passed on as Run.level, so that `tuneFor` and `bandOf` turn it back into a tune. addTrack.ts holds the same order again as a list of names. TUNE_LEVEL is also a copy of D in tracks/judge.ts, the same three numbers for the middle of each band.",
+  "facts": {},
+  "fingerprint": "4d9306cab9e5",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know which tune a tune number means, and nothing says so: `D`, `TUNE_NAMES`, `createAudio.preview`, `startApp.TUNE_LEVEL` and 1 more",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/audio/audio.ts::createAudio.preview",
+    "src/audio/tunes.ts::tuneFor",
+    "src/shell.ts::startApp.TUNE_LEVEL",
+    "src/tracks/judge.ts::D",
+    "src/ui/addTrack.ts::TUNE_NAMES"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "which tune a tune number means",
+  "where": [
+    [
+      "src/audio/audio.ts",
+      1,
+      1
+    ],
+    [
+      "src/audio/tunes.ts",
+      1,
+      1
+    ],
+    [
+      "src/shell.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/judge.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/addTrack.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a fourth tune for makers to choose cannot do it through `frame` at all, because a difficulty has only three bands, and whoever reorders the tunes or moves a band limit has to keep preview, shell and the name list matching by hand, or a maker hears one tune and gets another."
+}

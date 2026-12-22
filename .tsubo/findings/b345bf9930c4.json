@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding b345bf9930c4 and the test command is green",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns playable (src/tracks/playable.ts:13). While walking the drawn rows, playable tests jumped in three places (the width of a jump, how far apart lanes may be, where a crossing is spliced in), together with apart, flown and the nested conditions that build cross. The mending loop of step 6 then follows in the same function and needs only out.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "While walking the drawn rows, playable tests jumped in three places (the width of a jump, how far apart lanes may be, where a crossing is spliced in), together with apart, flown and the nested conditions that build cross. The mending loop of step 6 then follows in the same function and needs only out.",
+  "facts": {
+    "complexity": 24
+  },
+  "fingerprint": "b345bf9930c4",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`playable` has more paths through it than fit in your head",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Extract the cohesive parts into well-named functions that can each be understood alone.",
+  "rule": "ctfiyh/cyclomatic-complexity",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.2",
+  "status": "open",
+  "symbols": [
+    "src/tracks/playable.ts::playable"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Cyclomatic complexity above seven",
+  "what": "playable",
+  "where": [
+    [
+      "src/tracks/playable.ts",
+      13,
+      62
+    ]
+  ],
+  "who_pays": "Whoever changes how a crossing is laid has to keep the jump, bounce and stretch cases in mind at the same time, and cannot test the mending of step 6 without the drawing steps before it."
+}

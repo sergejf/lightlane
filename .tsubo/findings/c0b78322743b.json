@@ -1,0 +1,75 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding c0b78322743b and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns src/server/app.ts, raceResult, runReplay, drive, expertRace (src/sim/game.ts:1, src/server/app.ts:1, src/sim/replay.ts:1, src/tracks/judge.ts:1). raceResult, runReplay, expertRace and the job runner's type in server/app.ts each write out { rows: number; ticks: number; finished: boolean }, and drive writes it again with falls added. Only raceResult says what rows and ticks count.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "function runReplay(...): RaceResult",
+  "caller_before": "function runReplay(...): { rows: number; ticks: number; finished: boolean }",
+  "carried": 0,
+  "due": false,
+  "evidence": "raceResult, runReplay, expertRace and the job runner's type in server/app.ts each write out { rows: number; ticks: number; finished: boolean }, and drive writes it again with falls added. Only raceResult says what rows and ticks count.",
+  "facts": {},
+  "fingerprint": "c0b78322743b",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "interface",
+  "headline": "Several places each have to know the shape of a race result, and nothing says so: `drive`, `expertRace`, `raceResult`, `runReplay` and 1 more",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/server/app.ts",
+    "src/sim/game.ts::raceResult",
+    "src/sim/replay.ts::runReplay",
+    "src/tracks/judge.ts::drive",
+    "src/tracks/proof.ts::expertRace"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "the shape of a race result",
+  "where": [
+    [
+      "src/sim/game.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/app.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/replay.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/judge.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/proof.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a field to a race's result, such as why it ended, has to edit five type declarations instead of one, and a reader of the other four has to find raceResult to learn what ticks counts from."
+}

@@ -1,8 +1,8 @@
 import type { ApiError, Me } from '../online/api';
 import { cleanKey, loses } from '../online/keyText';
 import { limitText } from '../online/refusals';
-import { box, button, type Box } from './addTrack';
-import { fill, h } from './tracksScreen';
+import { box, type Box } from './addTrack';
+import { button, fill, h } from './dom';
 
 export interface KeyDeps {
   /** This browser's key. */

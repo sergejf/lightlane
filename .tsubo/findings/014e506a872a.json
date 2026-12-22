@@ -1,0 +1,57 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 014e506a872a and the test command is green",
+    "instruction": "Where it cannot be made obvious, add the one comment that tells the reader what they cannot see. This concerns SIM_VERSION, TUNING (src/sim/tuning.ts:1, src/sim/replay.ts:1). The header of tuning.ts calls the numbers starting values that a later step replaces. The rule that any change to the physics must raise SIM_VERSION, because results, ghosts and track clocks cannot be replayed otherwise, is written only in replay.ts.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "The header of tuning.ts calls the numbers starting values that a later step replaces. The rule that any change to the physics must raise SIM_VERSION, because results, ghosts and track clocks cannot be replayed otherwise, is written only in replay.ts.",
+  "facts": {},
+  "fingerprint": "014e506a872a",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "A quick reading is not enough to understand `SIM_VERSION` and `TUNING`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Where it cannot be made obvious, add the one comment that tells the reader what they cannot see.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/sim/replay.ts::SIM_VERSION",
+    "src/sim/tuning.ts::TUNING"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "that changing a tuning value breaks stored replays",
+  "where": [
+    [
+      "src/sim/tuning.ts",
+      1,
+      1
+    ],
+    [
+      "src/sim/replay.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adjusts gravity or a boost here, as the header invites, leaves the server replaying stored ghosts under other physics unless a failing test in frozen.test.ts sends them to replay.ts."
+}

@@ -1,5 +1,6 @@
 import { generateTrack, shaped } from '../gen/generate';
 import type { TrackDef } from '../sim/types';
+import { controlHints } from './hints';
 
 // The twelve tracks, each made from a seed by the rules in src/gen (4 low, 4 medium, 4 high).
 // The seed is the first whose track passed the bot runs in generated.slow.ts; `seconds` is the expert
@@ -26,5 +27,5 @@ export const difficultyOf = (i: number): number => i / (SPECS.length - 1);
 
 export const generated: TrackDef[] = SPECS.map((s, i) => {
   const d = difficultyOf(i), tiles = TILES[i] ?? 'GBRCPW';
-  return generateTrack({ name: s.name, seed: s.seed, seconds: s.seconds, rows: Math.round(500 + 500 * d), difficulty: shaped(d), tiles, must: tiles.slice(-1), hints: i === 0 });
+  return generateTrack({ name: s.name, seed: s.seed, seconds: s.seconds, rows: Math.round(500 + 500 * d), difficulty: shaped(d), tiles, must: tiles.slice(-1), hints: i === 0 ? controlHints : undefined });
 });

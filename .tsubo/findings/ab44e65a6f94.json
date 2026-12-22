@@ -1,0 +1,58 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding ab44e65a6f94 and the test command is green",
+    "instruction": "Remove the options nobody sets. This concerns ApiError, WHYS, Refuse (src/online/api.ts:1, src/server/app.ts:1). Refuse takes a fourth argument why, the server sends it, and fail in api.ts checks it against WHYS and puts it on ApiError. No code outside the tests reads it: limitText picks its words from ref alone.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "throw new Refuse(429, 'slow', 'UP1')",
+  "caller_before": "throw new Refuse(429, 'slow', 'UP1', 'day')",
+  "carried": 0,
+  "due": false,
+  "evidence": "Refuse takes a fourth argument why, the server sends it, and fail in api.ts checks it against WHYS and puts it on ApiError. No code outside the tests reads it: limitText picks its words from ref alone.",
+  "facts": {},
+  "fingerprint": "ab44e65a6f94",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "Every caller has to deal with the `why` of a refused call to use `ApiError`, `Refuse` and `WHYS`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Remove the options nobody sets.",
+  "rule": "aposd/overexposure",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.7",
+  "status": "open",
+  "symbols": [
+    "src/online/api.ts::ApiError",
+    "src/online/api.ts::WHYS",
+    "src/server/app.ts::Refuse"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Overexposure",
+  "what": "the `why` of a refused call",
+  "where": [
+    [
+      "src/online/api.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/app.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a limit has to choose a why and keep WHYS in step with the server, for a value that no message uses."
+}

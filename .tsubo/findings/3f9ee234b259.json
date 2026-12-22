@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 3f9ee234b259 and the test command is green",
+    "instruction": "Replace branching with data: a lookup table or a polymorphic type. This concerns createMusic.schedule (src/audio/music.ts:31). schedule mixes the step number, menu, warp, the layers and the tune's options in one body. The bass alone picks its steps with a three-level conditional on tune.bass and its note length with a second test of the same names; any name not listed is played as 'sixteenths'.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "",
+  "caller_before": "",
+  "carried": 0,
+  "due": false,
+  "evidence": "schedule mixes the step number, menu, warp, the layers and the tune's options in one body. The bass alone picks its steps with a three-level conditional on tune.bass and its note length with a second test of the same names; any name not listed is played as 'sixteenths'.",
+  "facts": {
+    "complexity": 34
+  },
+  "fingerprint": "3f9ee234b259",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`createMusic.schedule` has more paths through it than fit in your head",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": false,
+  "remedy": "Replace branching with data: a lookup table or a polymorphic type.",
+  "rule": "ctfiyh/cyclomatic-complexity",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.2",
+  "status": "open",
+  "symbols": [
+    "src/audio/music.ts::createMusic.schedule"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Cyclomatic complexity above seven",
+  "what": "the bass and layer conditions in schedule",
+  "where": [
+    [
+      "src/audio/music.ts",
+      31,
+      64
+    ]
+  ],
+  "who_pays": "Whoever adds a bass pattern must change two conditionals that name the patterns separately, and gets sixteenths without an error if the first is forgotten."
+}

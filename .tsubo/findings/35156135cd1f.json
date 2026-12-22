@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 35156135cd1f and the test command is green",
-    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns stepGame (src/sim/game.ts:58). stepGame has a complexity of 25: conditions on g.mode, g.phase, rules.countdown and each ball's finishTime are interleaved and end in a four-way choice between finished, timeout, stranded and match limit.",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns stepGame (src/sim/game.ts:65). stepGame has a complexity of 25: conditions on g.goal.score, g.goal.checkpoints, g.phase, rules.countdown and each ball's finishTime are interleaved and end in a four-way choice between finished, timeout, stranded and match limit.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -17,7 +17,7 @@
   "caller_before": "",
   "carried": 0,
   "due": false,
-  "evidence": "stepGame has a complexity of 25: conditions on g.mode, g.phase, rules.countdown and each ball's finishTime are interleaved and end in a four-way choice between finished, timeout, stranded and match limit.",
+  "evidence": "stepGame has a complexity of 25: conditions on g.goal.score, g.goal.checkpoints, g.phase, rules.countdown and each ball's finishTime are interleaved and end in a four-way choice between finished, timeout, stranded and match limit.",
   "facts": {
     "complexity": 25
   },
@@ -25,7 +25,8 @@
   "first_seen": "2026-12-21T15:58:53Z",
   "fix": "local",
   "headline": "`stepGame` has more paths through it than fit in your head",
-  "last_seen": "2026-12-21T22:23:06Z",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": true,
   "remedy": "Extract the cohesive parts into well-named functions that can each be understood alone.",
@@ -40,13 +41,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Cyclomatic complexity above seven",
-  "what": "",
+  "what": "stepGame",
   "where": [
     [
       "src/sim/game.ts",
-      58,
-      130
+      65,
+      137
     ]
   ],
-  "who_pays": "Whoever adds a mode or a way to end a track has to work out which combinations of mode, phase and countdown reach each branch."
+  "who_pays": "Whoever adds a mode or an ending has to check it against every other condition in the function, because the order of the steps decides which ending wins."
 }

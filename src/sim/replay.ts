@@ -1,4 +1,4 @@
-import { createGame, raceResult, stepGame } from './game';
+import { createGame, ended, raceResult, stepGame } from './game';
 import { parseTrack } from './track';
 import type { Tuning } from './tuning';
 import type { Input, TrackDef } from './types';
@@ -60,7 +60,7 @@ export function runReplay(def: TrackDef, spans: Span[], T: Tuning): { rows: numb
   for (const s of spans) {
     const input = [{ throttle: s.throttle / 8, steer: s.steer / 8, jump: s.jump }];
     for (let n = 0; n < s.count; n++) {
-      if (g.phase !== 'ready' && g.phase !== 'running') return raceResult(g);
+      if (ended(g.phase)) return raceResult(g);
       stepGame(g, input, T);
     }
   }

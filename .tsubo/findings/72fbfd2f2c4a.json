@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 72fbfd2f2c4a and the test command is green",
-    "instruction": "Group values that belong together into one named type. This concerns stepBall (src/sim/ball.ts:51). stepBall holds its seven parameters plus lastX, lastZ, pressed, steer, tile and entered live across the grounded block while changing a dozen fields of b.",
+    "instruction": "Group values that belong together into one named type. This concerns stepBall (src/sim/ball.ts:61). stepBall holds its seven parameters plus lastX, lastZ, pressed, steer, tile and entered live across the grounded block while changing a dozen fields of b.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -25,7 +25,8 @@
   "first_seen": "2026-12-21T15:58:53Z",
   "fix": "local",
   "headline": "`stepBall` juggles more things at once than a reader can track",
-  "last_seen": "2026-12-21T22:23:06Z",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": true,
   "remedy": "Group values that belong together into one named type.",
@@ -40,13 +41,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Count the variables",
-  "what": "",
+  "what": "stepBall's parameters and locals",
   "where": [
     [
       "src/sim/ball.ts",
-      51,
-      140
+      61,
+      150
     ]
   ],
-  "who_pays": "Whoever changes one tile effect has to keep track of all of these to be sure that a later branch does not depend on the value."
+  "who_pays": "Whoever adds a tile effect must know which of steer, tile and entered was already changed above the line they edit; track, rules, T and events also travel together through rollout."
 }

@@ -1,0 +1,59 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 6a395f44a064 and the test command is green",
+    "instruction": "Parse once at the boundary into a type that can only hold valid values, and pass that on. This concerns mineRoutes, keyOf, needPlayer, playerRoutes (src/server/players.ts:1, src/server/mine.ts:1). Four routes (wish and rename in players.ts, upload and replace in mine.ts) begin with a bare `keyOf(req);` whose result is dropped: it is there only to refuse a bad key early. needPlayer then takes the raw request and parses and hashes the same key again.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "const key = keyOf(req); ... const p = await needPlayer(d, key, req.ip);",
+  "caller_before": "keyOf(req); ... const p = await needPlayer(d, req);",
+  "carried": 0,
+  "due": false,
+  "evidence": "Four routes (wish and rename in players.ts, upload and replace in mine.ts) begin with a bare `keyOf(req);` whose result is dropped: it is there only to refuse a bad key early. needPlayer then takes the raw request and parses and hashes the same key again.",
+  "facts": {},
+  "fingerprint": "6a395f44a064",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`keyOf`, `mineRoutes`, `needPlayer` and `playerRoutes` checks its input but keeps passing the unchecked form on",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Parse once at the boundary into a type that can only hold valid values, and pass that on.",
+  "rule": "ctfiyh/parse-dont-validate",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.2.5",
+  "status": "open",
+  "symbols": [
+    "src/server/mine.ts::mineRoutes",
+    "src/server/players.ts::keyOf",
+    "src/server/players.ts::needPlayer",
+    "src/server/players.ts::playerRoutes"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Parse, don't validate",
+  "what": "The caller's key, checked and then thrown away",
+  "where": [
+    [
+      "src/server/players.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever tidies or copies one of these routes sees a statement that looks like dead code; removing it changes which refusal a request without a key gets, because the body or the storage level is then checked before the key."
+}

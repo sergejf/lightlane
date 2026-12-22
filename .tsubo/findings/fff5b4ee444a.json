@@ -1,0 +1,64 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding fff5b4ee444a and the test command is green",
+    "instruction": "Follow the existing convention. This concerns mineRoutes, resultRoutes, racingNow, seen (src/server/stats.ts:1, src/server/mine.ts:1, src/server/results.ts:1). resultRoutes (verifying), mineRoutes (turns) and createLimiter keep their in-memory state inside the function that makes them, so each app has its own. stats.ts keeps `seen` at module level, so every app in the process shares it and testApp, which promises a fresh app, does not reset it.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "statsRoutes(d) keeps its own map, like resultRoutes and mineRoutes",
+  "caller_before": "racingNow(track, now) // reads a map shared by the whole process",
+  "carried": 0,
+  "due": false,
+  "evidence": "resultRoutes (verifying), mineRoutes (turns) and createLimiter keep their in-memory state inside the function that makes them, so each app has its own. stats.ts keeps `seen` at module level, so every app in the process shares it and testApp, which promises a fresh app, does not reset it.",
+  "facts": {},
+  "fingerprint": "fff5b4ee444a",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "Done differently from the rest of the repo: Who is racing now, kept in the module instead of in the app, in `mineRoutes`, `racingNow`, `resultRoutes` and `seen`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Follow the existing convention.",
+  "rule": "aposd/inconsistency",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 17",
+  "status": "open",
+  "symbols": [
+    "src/server/mine.ts::mineRoutes",
+    "src/server/results.ts::resultRoutes",
+    "src/server/stats.ts::racingNow",
+    "src/server/stats.ts::seen"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Inconsistency",
+  "what": "Who is racing now, kept in the module instead of in the app",
+  "where": [
+    [
+      "src/server/stats.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/results.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever tests the 'racing now' figure on a built-in track gets players left over from an earlier test in the same file, because testApp starts every clock at the same moment and the built-in tracks keep their ids."
+}

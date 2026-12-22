@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 7fe6a8c5c9b3 and the test command is green",
-    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns startApp.viewFor (src/shell.ts:328). viewFor's top level is a screen switch, but its raceDone, trackDone and matchResult cases each juggle several independent conditions at once (race, game.stranded, race.mine, race.status, dare, shareable(race), copiedFor; took, finish times under 99; w, next rival).",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns startApp.viewFor (src/shell.ts:338). viewFor's top level is a flat screen switch, but its raceDone, trackDone and matchResult cases each juggle several independent conditions (race, game.stranded, race.mine, race.status, dare, shareable(race) and copiedFor; took and finish times under 99; w, wins and the next rival).",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -16,15 +16,17 @@
   "caller_after": "",
   "caller_before": "",
   "carried": 0,
-  "evidence": "viewFor's top level is a screen switch, but its raceDone, trackDone and matchResult cases each juggle several independent conditions at once (race, game.stranded, race.mine, race.status, dare, shareable(race), copiedFor; took, finish times under 99; w, next rival).",
+  "due": false,
+  "evidence": "viewFor's top level is a flat screen switch, but its raceDone, trackDone and matchResult cases each juggle several independent conditions (race, game.stranded, race.mine, race.status, dare, shareable(race) and copiedFor; took and finish times under 99; w, wins and the next rival).",
   "facts": {
-    "complexity": 53
+    "complexity": 48
   },
   "fingerprint": "7fe6a8c5c9b3",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
-  "headline": "{names} has more paths through it than fit in your head",
-  "last_seen": "2026-12-21T16:10:46Z",
+  "headline": "`startApp.viewFor` has more paths through it than fit in your head",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": false,
   "remedy": "Extract the cohesive parts into well-named functions that can each be understood alone.",
@@ -39,13 +41,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Cyclomatic complexity above seven",
-  "what": "viewFor",
+  "what": "the result screens in viewFor",
   "where": [
     [
       "src/shell.ts",
-      328,
-      430
+      338,
+      437
     ]
   ],
-  "who_pays": "Changing one result screen means reading a dense conditional expression where every line depends on several pieces of state, and a missed case shows wrong text to the player."
+  "who_pays": "Whoever changes one line of a result screen must work out which combinations of race, race.mine, race.status, dare and copiedFor can occur together before they can tell what is shown."
 }

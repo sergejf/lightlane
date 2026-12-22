@@ -1,12 +1,13 @@
 // Turns a track drawn on a small grid into one that can be driven: the same picture, stretched to the ball's speed, with the fewest
 // repairs that make it possible. The rules are the numbered comments in `playable`.
 import { reachable } from '../gen/check';
+import { FINISH_ROW, START_ROW } from '../sim/track';
 
 export interface PlayableOptions { stretch: number; gap: number; flight: number; runIn: number; runOut: number }
 /** stretch: rows per drawn row. gap: longest hole that must be jumped. flight: longest hole behind a bounce tile. */
 export const PLAYABLE: PlayableOptions = { stretch: 6, gap: 1, flight: 4, runIn: 14, runOut: 14 };
 
-const FLOOR = '.....', ZONE = 'SSSSS';
+const FLOOR = '.....';
 const solid = (ch: string | undefined) => ch !== undefined && ch !== ' ' && ch !== 'P';
 
 export function playable(rows: string[], o: PlayableOptions = PLAYABLE): { rows: string[]; filled: number; bridges: number } {
@@ -50,7 +51,7 @@ export function playable(rows: string[], o: PlayableOptions = PLAYABLE): { rows:
   //    the fewest holes (or purple tiles) that open a way on from there are filled with floor.
   let filled = 0;
   for (let pass = 0; pass < 60; pass++) {
-    const way = reachable([ZONE, ...out, 'FFFFF']); // the search needs the game's start and finish rows around the road
+    const way = reachable([START_ROW, ...out, FINISH_ROW]); // the search needs the game's start and finish rows around the road
     const traps = way.traps.map(t => t - 5).filter(t => t >= 0 && t < out.length * 5);
     if (way.finish && !traps.length) break;
     const added = open(out, way.finish ? traps[0] : -1);

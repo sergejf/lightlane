@@ -1,0 +1,58 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 515c7a4fe85f and the test command is green",
+    "instruction": "If the callers of one module repeat it, pull it down into that module. This concerns keyOf, trackRoutes, viewerOf (src/server/tracks.ts:1, src/server/players.ts:1). keyOf, viewerOf and the board route in trackRoutes each read the 'x-lightlane-key' header, test it against KEY and hash it. The board route does so two lines after viewerOf has already looked up the same player, so one request asks the database for that player twice.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "const viewer = await viewerOf(d, req); // used for both the track and 'you'",
+  "caller_before": "const key = req.headers['x-lightlane-key']; const me = key && KEY.test(key) ? await findPlayer(d, hashOf(key)) : null;",
+  "carried": 0,
+  "due": false,
+  "evidence": "keyOf, viewerOf and the board route in trackRoutes each read the 'x-lightlane-key' header, test it against KEY and hash it. The board route does so two lines after viewerOf has already looked up the same player, so one request asks the database for that player twice.",
+  "facts": {},
+  "fingerprint": "515c7a4fe85f",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "Finding out who is asking from the key header is written out in more than one place",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "If the callers of one module repeat it, pull it down into that module.",
+  "rule": "aposd/repetition",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §9.3",
+  "status": "open",
+  "symbols": [
+    "src/server/players.ts::keyOf",
+    "src/server/tracks.ts::trackRoutes",
+    "src/server/tracks.ts::viewerOf"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Repetition",
+  "what": "Finding out who is asking from the key header",
+  "where": [
+    [
+      "src/server/tracks.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/players.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever changes how a key is sent or checked must edit all three, and the exports KEY and hashOf exist partly so that tracks.ts can redo what players.ts already does."
+}

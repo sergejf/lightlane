@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding c7e84f990c8f and the test command is green",
-    "instruction": "Extract a stretch that uses its own few variables. This concerns createBot (src/sim/driver.ts:102). The function createBot returns keeps plan, wait, tick, idle, acting, queue and r as state across calls, next to skill and the per-call b, pressed and brake.",
+    "instruction": "Group values that belong together into one named type. This concerns createBot (src/sim/driver.ts:102). The function createBot returns keeps plan, wait, tick, idle, acting, queue and r as state across calls, next to skill and the per-call b, pressed and brake.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -25,10 +25,11 @@
   "first_seen": "2026-12-21T15:58:53Z",
   "fix": "local",
   "headline": "`createBot` juggles more things at once than a reader can track",
-  "last_seen": "2026-12-21T22:23:06Z",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": true,
-  "remedy": "Extract a stretch that uses its own few variables.",
+  "remedy": "Group values that belong together into one named type.",
   "rule": "ctfiyh/count-the-variables",
   "seen_in_change": null,
   "severity": "advisory",
@@ -40,7 +41,7 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Count the variables",
-  "what": "",
+  "what": "createBot's hidden state",
   "where": [
     [
       "src/sim/driver.ts",
@@ -48,5 +49,5 @@
       123
     ]
   ],
-  "who_pays": "Whoever changes the reaction delay has to work out how seven variables that survive between ticks interact, and which of them must be reset after a fall."
+  "who_pays": "Whoever adds another human limit has to work out which of the seven must be reset on a respawn; today the reset line covers plan, acting, queue and idle but not wait or tick, without saying why."
 }

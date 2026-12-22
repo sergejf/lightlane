@@ -1,3 +1,4 @@
+import { roadSpan } from '../sim/track';
 import { levelAt, unitRows } from './levels';
 
 /** Lanes a ball can roll on. */
@@ -5,14 +6,6 @@ export const width = (row: string): number => [...row].filter(ch => ch !== ' ' &
 const isGap = (row: string) => row === '     ';
 const hazard = (row: string) => /[^.G]/.test(row);
 const launches = (row: string | undefined) => row === 'BBBBB' || row === 'WWWWW';
-
-/** Start and end of the rows between the start and finish zones. */
-function body(rows: string[]): [number, number] {
-  let a = 0, b = rows.length;
-  while (rows[a] === 'SSSSS') a++;
-  while (rows[b - 1] === 'FFFFF') b--;
-  return [a, b];
-}
 
 /** Rows since a full-width stretch of 25 rows was last completed. */
 export function sincePass(rows: string[]): number {
@@ -27,7 +20,7 @@ export function sincePass(rows: string[]): number {
 /** Every way the grid breaks the rules of the design (sections 7 and 8); empty when it obeys them. */
 export function checkTrack(rows: string[], difficulty: (t: number) => number): string[] {
   const out: string[] = [];
-  const [start, end] = body(rows), n = rows.length;
+  const [start, end] = roadSpan(rows), n = rows.length;
   const L = (i: number) => levelAt(difficulty(i / n));
   const bad = (rule: string, i: number) => out.push(`${rule} at row ${i}`);
   /** Calls back for each run of consecutive rows that match. */
@@ -124,7 +117,7 @@ export function checkTrack(rows: string[], difficulty: (t: number) => number): s
  * (what a ball manages after a respawn). A dead end is a tile whose respawn spot cannot reach the finish.
  */
 export function reachable(rows: string[]): { finish: boolean; deadEnds: number[]; traps: number[] } {
-  const [, end] = body(rows), n = rows.length;
+  const [, end] = roadSpan(rows), n = rows.length;
   const ok = (r: number, l: number) => l >= 0 && l < 5 && r < n && rows[r][l] !== ' ' && rows[r][l] !== 'P';
   const moves = (r: number, l: number): [number, number][] => {
     const out: [number, number][] = [], tile = rows[r][l];

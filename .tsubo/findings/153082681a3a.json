@@ -1,8 +1,8 @@
 {
   "action": {
-    "assignee": "tsubo",
+    "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 153082681a3a and the test command is green",
-    "instruction": "Move the special case up into the code that owns that use case. This concerns startApp.frame (src/shell.ts:444). `frame` is the general step-and-draw loop, but it carries eight separate `game.mode === 'race'` branches for one use case: the R restart, quantising controls, pushing to `race.recorder`, following the ghost, collecting `race.falls`, picking the tune, and passing the ghost ball to the renderer and HUD.",
+    "instruction": "Move the special case up into the code that owns that use case. This concerns startApp.frame (src/shell.ts:444). `frame` is the general step-and-draw loop, but it carries eight separate `game.mode === 'race'` tests for one use: the R restart, quantising the controls, pushing to `race.recorder`, following the ghost, collecting `race.falls`, picking the tune, and passing the ghost ball to the renderer and to the HUD.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -10,13 +10,17 @@
       "add or upgrade dependencies"
     ],
     "note": "",
-    "role": "tsubo",
-    "trigger": "blocks-this-change"
+    "role": "build",
+    "trigger": "done"
   },
-  "caller_after": "race?.tick(game, controls);",
-  "caller_before": "if (game.mode === 'race') race?.recorder.push(controls); ... if (game.mode === 'race') race?.ghost?.follow(game.ticks);",
+  "caller_after": "run.step(controls); // the race run records, follows its ghost and notes falls; other runs only step",
+  "caller_before": "if (game.mode === 'race') race?.recorder.push(controls); stepGame(...); if (game.mode === 'race') race?.ghost?.follow(game.ticks);",
   "carried": 0,
-  "evidence": "`frame` is the general step-and-draw loop, but it carries eight separate `game.mode === 'race'` branches for one use case: the R restart, quantising controls, pushing to `race.recorder`, following the ghost, collecting `race.falls`, picking the tune, and passing the ghost ball to the renderer and HUD.",
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "frame no longer tests game.mode === 'race'. Quantising, recording, the ghost and the falls are inside raceRun behind run.step, the tune comes from run.level and the ghost from run.ghost.",
+  "commit": null,
+  "due": false,
+  "evidence": "`frame` is the general step-and-draw loop, but it carries eight separate `game.mode === 'race'` tests for one use: the R restart, quantising the controls, pushing to `race.recorder`, following the ghost, collecting `race.falls`, picking the tune, and passing the ghost ball to the renderer and to the HUD.",
   "facts": {
     "compares_against": [
       "checkpoint",
@@ -34,8 +38,9 @@
   "fingerprint": "153082681a3a",
   "first_seen": "2026-12-21T16:10:46Z",
   "fix": "local",
-  "headline": "{names} has a special case built in for {what}",
-  "last_seen": "2026-12-21T16:10:46Z",
+  "headline": "`startApp.frame` has a special case built in for online-race steps inside the frame loop",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
   "pack": "aposd",
   "public": false,
   "remedy": "Move the special case up into the code that owns that use case.",
@@ -43,14 +48,14 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §9.4",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/shell.ts::startApp.frame"
   ],
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Special-general mixture",
-  "what": "the online race inside the frame loop",
+  "what": "online-race steps inside the frame loop",
   "where": [
     [
       "src/shell.ts",
@@ -58,5 +63,5 @@
       511
     ]
   ],
-  "who_pays": "Each new race feature adds another mode check inside the hottest, longest function of the shell, and a change to how races record or replay has to be threaded through the general loop rather than made in one place."
+  "who_pays": "Whoever changes how a race is recorded or adds a per-tick race feature (split times, a second ghost) edits the loop that also runs the tutorial, matches and the menu backdrop, and has to place the step correctly among the others."
 }

@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding c009fc18aa3c and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp.frame (src/shell.ts:444). frame is 68 lines covering input, stepping, race recording, hints, audio, the backdrop, drawing and the fps readout, using r, stepped and closure state across the whole body.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp.frame (src/shell.ts:451). frame is 64 lines covering input, stepping, hints, audio, the backdrop, drawing and the fps readout, using r, stepped and closure state across the whole body.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -16,16 +16,18 @@
   "caller_after": "",
   "caller_before": "",
   "carried": 0,
-  "evidence": "frame is 68 lines covering input, stepping, race recording, hints, audio, the backdrop, drawing and the fps readout, using r, stepped and closure state across the whole body.",
+  "due": false,
+  "evidence": "frame is 64 lines covering input, stepping, hints, audio, the backdrop, drawing and the fps readout, using r, stepped and closure state across the whole body.",
   "facts": {
-    "lines": 68,
-    "widest_line": 227
+    "lines": 64,
+    "widest_line": 157
   },
   "fingerprint": "c009fc18aa3c",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
-  "headline": "{names} does not fit on one screen",
-  "last_seen": "2026-12-21T16:10:46Z",
+  "headline": "`startApp.frame` does not fit on one screen",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": false,
   "remedy": "Extract the parts that have a clear description of their own.",
@@ -44,9 +46,9 @@
   "where": [
     [
       "src/shell.ts",
-      444,
-      511
+      451,
+      514
     ]
   ],
-  "who_pays": "A change to any part of the loop needs the whole function read, and stepped/acc/last coupling between its start and end is easy to break."
+  "who_pays": "Whoever changes the backdrop or the fps readout has to read the whole loop to see where r, stepped, acc and lastFrame are set and used."
 }

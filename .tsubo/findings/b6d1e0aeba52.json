@@ -1,0 +1,70 @@
+{
+  "about": [
+    "new",
+    "top"
+  ],
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding b6d1e0aeba52 and the test command is green",
+    "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns src/ui/matchScreen.ts, src/ui/tracksScreen.ts (src/ui/matchScreen.ts:1, src/ui/tracksScreen.ts:1). matchScreen.ts and tracksScreen.ts each spell out the 'top' | 'new' union, the T key that flips between the two, the two list buttons with identical titles and subtitles ('Published in the last 30 days, newest first'), and when a row gets the NEW badge. api.ts types the pair inline and exports no name for it.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "done"
+  },
+  "caller_after": "lists.replaceChildren(...listTabs(list, page?.counts.new, setList))",
+  "caller_before": "lists.replaceChildren(...(['top', 'new'] as const).map(l => { /* button, title, subtitle, aria-pressed */ }))  // in both screens",
+  "carried": 0,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "",
+  "commit": null,
+  "due": false,
+  "evidence": "matchScreen.ts and tracksScreen.ts each spell out the 'top' | 'new' union, the T key that flips between the two, the two list buttons with identical titles and subtitles ('Published in the last 30 days, newest first'), and when a row gets the NEW badge. api.ts types the pair inline and exports no name for it.",
+  "facts": {
+    "shared": [
+      "Enter",
+      "new",
+      "top"
+    ]
+  },
+  "fingerprint": "b6d1e0aeba52",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`src/ui/matchScreen.ts` and `src/ui/tracksScreen.ts` both know the two track lists of a difficulty, Top rated and New this month",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
+  "rule": "aposd/information-leakage",
+  "seen_in_change": null,
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "resolved",
+  "symbols": [
+    "src/ui/matchScreen.ts",
+    "src/ui/tracksScreen.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "fact",
+  "title": "Information leakage",
+  "what": "the two track lists of a difficulty, Top rated and New this month",
+  "where": [
+    [
+      "src/ui/matchScreen.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/tracksScreen.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a third list, say most raced, or changes the 30 days has to change the union, the T toggle, the two-element button row and the empty text in both screens; a screen that is missed keeps offering the old pair."
+}

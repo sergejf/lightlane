@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 83793eb93b3a and the test command is green",
+    "instruction": "Group values that belong together into one named type. This concerns keyBox (src/ui/keyBox.ts:25). keyBox keeps `shown`, `copied`, `note`, `said`, `view`, `busy`, `other` and `pasted` for as long as the box is up, beside its parameters `me`, `tracks`, `fresh` and `d`. `other` only means something while `view` is 'become' and `note` and `said` belong to different views, but every handler resets its own selection by hand: the ways into and out of the replace view clear `note`, and no NOT NOW clears `said`.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "let view: View = { at: 'main' }; ... view = { at: 'become', other }; draw();",
+  "caller_before": "let view = 'main', other = null, said = '', note = ''; ... view = 'main'; draw();",
+  "carried": 0,
+  "due": false,
+  "evidence": "keyBox keeps `shown`, `copied`, `note`, `said`, `view`, `busy`, `other` and `pasted` for as long as the box is up, beside its parameters `me`, `tracks`, `fresh` and `d`. `other` only means something while `view` is 'become' and `note` and `said` belong to different views, but every handler resets its own selection by hand: the ways into and out of the replace view clear `note`, and no NOT NOW clears `said`.",
+  "facts": {
+    "variables": 19
+  },
+  "fingerprint": "83793eb93b3a",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "`keyBox` juggles more things at once than a reader can track",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Group values that belong together into one named type.",
+  "rule": "ctfiyh/count-the-variables",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.2.1 and §7.2.7",
+  "status": "open",
+  "symbols": [
+    "src/ui/keyBox.ts::keyBox"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Count the variables",
+  "what": "the loose state of the key box",
+  "where": [
+    [
+      "src/ui/keyBox.ts",
+      25,
+      122
+    ]
+  ],
+  "who_pays": "Whoever adds a view or a message to keyBox must find out which of the eight variables to reset in copy, ask, become, replace and each NOT NOW button, or an old message shows up in the wrong view."
+}

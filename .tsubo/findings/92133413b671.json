@@ -1,0 +1,69 @@
+{
+  "about": [
+    "ready",
+    "running"
+  ],
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 92133413b671 and the test command is green",
+    "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns expertRace, runBots (src/tracks/proof.ts:37, src/tracks/proof.ts:11). runBots and expertRace both loop while g.phase === 'ready' || g.phase === 'running'. sim/game.ts exports ended(phase) for this decision, but it is not used here; judge.ts::drive, sim/replay.ts::runReplay and online/ghost.ts::createGhost.step spell the same pair out as well.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "done"
+  },
+  "caller_after": "while (!ended(g.phase)) stepGame(...)",
+  "caller_before": "while (g.phase === 'ready' || g.phase === 'running') stepGame(...)",
+  "carried": 0,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "",
+  "commit": null,
+  "due": false,
+  "evidence": "runBots and expertRace both loop while g.phase === 'ready' || g.phase === 'running'. sim/game.ts exports ended(phase) for this decision, but it is not used here; judge.ts::drive, sim/replay.ts::runReplay and online/ghost.ts::createGhost.step spell the same pair out as well.",
+  "facts": {
+    "shared": [
+      "ready",
+      "running"
+    ]
+  },
+  "fingerprint": "92133413b671",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`expertRace` and `runBots` both know which phases mean a run is still going",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
+  "rule": "aposd/information-leakage",
+  "seen_in_change": null,
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "resolved",
+  "symbols": [
+    "src/tracks/proof.ts::expertRace",
+    "src/tracks/proof.ts::runBots"
+  ],
+  "symptom": "change-amplification",
+  "tier": "fact",
+  "title": "Information leakage",
+  "what": "which phases mean a run is still going",
+  "where": [
+    [
+      "src/tracks/proof.ts",
+      37,
+      41
+    ],
+    [
+      "src/tracks/proof.ts",
+      11,
+      24
+    ]
+  ],
+  "who_pays": "Whoever adds a phase to Game (a countdown, say) must find every such loop: ended() would be right at once, while these loops would stop a bot's run early and report it as unfinished."
+}

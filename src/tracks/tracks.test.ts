@@ -40,6 +40,12 @@ test('tile types are introduced in order', () => {
   });
 });
 test('track 1 teaches the controls', () => { expect(TRACKS[0].hints!.length).toBeGreaterThanOrEqual(4); });
+test('First Light keeps its five hints where they are, and no other track has any', () => {
+  expect(TRACKS[0].hints).toEqual([
+    { row: 3, text: 'Hold ↑ to speed up' }, { row: 12, text: '← → to steer' }, { row: 29, text: 'Stay on green to keep accelerating' },
+    { row: 168, text: 'This green ends in a hole: steer off it, or jump with Space' }, { row: 409, text: 'Space to jump the gap' }]);
+  expect([...TRACKS.slice(1), ENDURANCE].flatMap(t => t.hints)).toEqual([]);
+});
 test.each(each)('track %i has a green lane of at least 10 rows', (_, def) => {
   const run = [0, 1, 2, 3, 4].some(lane => def.rows.map(r => (r[lane] === 'G' ? 'G' : ' ')).join('').includes('G'.repeat(10)));
   expect(run).toBe(true);

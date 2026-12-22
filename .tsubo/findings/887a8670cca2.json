@@ -1,0 +1,57 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 887a8670cca2 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns unitRows, generated (src/tracks/generated.ts:1, src/gen/levels.ts:1). generated.ts sets a track's length with Math.round(500 + 500 * d), which is the formula of unitRows in levels.ts, described there as the rows of a standard track at this difficulty and used to scale the counts of gaps, forks and reverse zones.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "rows: Math.round(unitRows(d))",
+  "caller_before": "rows: Math.round(500 + 500 * d)",
+  "carried": 0,
+  "due": false,
+  "evidence": "generated.ts sets a track's length with Math.round(500 + 500 * d), which is the formula of unitRows in levels.ts, described there as the rows of a standard track at this difficulty and used to scale the counts of gaps, forks and reverse zones.",
+  "facts": {},
+  "fingerprint": "887a8670cca2",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know how long a standard track is, and nothing says so: `generated` and `unitRows`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/gen/levels.ts::unitRows",
+    "src/tracks/generated.ts::generated"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "how long a standard track is",
+  "where": [
+    [
+      "src/tracks/generated.ts",
+      1,
+      1
+    ],
+    [
+      "src/gen/levels.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever makes standard tracks longer in unitRows leaves the twelve tracks at their old length, so each of them gets fewer gaps and forks than the table says, with nothing pointing to the second formula."
+}

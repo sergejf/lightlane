@@ -1,0 +1,59 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 84c850eeee64 and the test command is green",
+    "instruction": "Change the interface so that the wrong call cannot be written: named or required arguments, distinct types, one call instead of a sequence. This concerns holdKey, settleKey, storeKey, startApp (src/online/identity.ts:1, src/shell.ts:1). Replacing a key takes holdKey(next), the server call, holdKey(null) if the server said no but not if it was unreachable, storeKey, and holdKey(null) only if that worked. identity.ts offers the steps and owns the recovery (settleKey), but the order lives in the replace callback inside startApp, where no test reaches it.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "await replaceKey(storage(), next, api.replaceKey)",
+  "caller_before": "holdKey(s, next); await api.replaceKey(next); storeKey(s, next); holdKey(s, null)",
+  "carried": 0,
+  "due": false,
+  "evidence": "Replacing a key takes holdKey(next), the server call, holdKey(null) if the server said no but not if it was unreachable, storeKey, and holdKey(null) only if that worked. identity.ts offers the steps and owns the recovery (settleKey), but the order lives in the replace callback inside startApp, where no test reaches it.",
+  "facts": {},
+  "fingerprint": "84c850eeee64",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Easy to call wrongly without noticing: `holdKey`, `settleKey`, `startApp` and `storeKey`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Change the interface so that the wrong call cannot be written: named or required arguments, distinct types, one call instead of a sequence.",
+  "rule": "ctfiyh/poka-yoke",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §8.1.1 and §8.1.2",
+  "status": "open",
+  "symbols": [
+    "src/online/identity.ts::holdKey",
+    "src/online/identity.ts::settleKey",
+    "src/online/identity.ts::storeKey",
+    "src/shell.ts::startApp"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Affordance and poka-yoke",
+  "what": "the steps of replacing a key",
+  "where": [
+    [
+      "src/online/identity.ts",
+      1,
+      1
+    ],
+    [
+      "src/shell.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever edits that callback, or adds a second place that replaces a key, can drop or reorder a step and still have it run; the player then loses the only copy of the key the server knows, and their tracks with it."
+}

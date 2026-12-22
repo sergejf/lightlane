@@ -1,0 +1,79 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 231161b506b7 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns cleanName, mineRoutes, mineRoutes.labelOf, playerRoutes, NAME_RULE, openAddTrack, openAddTrack.nameStep, RULE, askName (src/online/names.ts:1, src/server/mine.ts:1, src/server/players.ts:1, src/ui/addTrack.ts:1). cleanName takes the limit from its caller, so 16 for a nickname stands in server/players.ts and three times in ui/nameBox.ts (maxLength, the call and the RULE text), and 32 for a track name stands in server/mine.ts and three times in ui/addTrack.ts. All four callers also pair it with isReserved by hand.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "cleanTrackName(body.name)",
+  "caller_before": "cleanName(body.name, 32), then isReserved(name)",
+  "carried": 0,
+  "due": false,
+  "evidence": "cleanName takes the limit from its caller, so 16 for a nickname stands in server/players.ts and three times in ui/nameBox.ts (maxLength, the call and the RULE text), and 32 for a track name stands in server/mine.ts and three times in ui/addTrack.ts. All four callers also pair it with isReserved by hand.",
+  "facts": {},
+  "fingerprint": "231161b506b7",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know how long a nickname and a track name may be, and nothing says so: `NAME_RULE`, `RULE`, `askName`, `cleanName` and 5 more",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/online/names.ts::cleanName",
+    "src/server/mine.ts::mineRoutes",
+    "src/server/mine.ts::mineRoutes.labelOf",
+    "src/server/players.ts::playerRoutes",
+    "src/ui/addTrack.ts::NAME_RULE",
+    "src/ui/addTrack.ts::openAddTrack",
+    "src/ui/addTrack.ts::openAddTrack.nameStep",
+    "src/ui/nameBox.ts::RULE",
+    "src/ui/nameBox.ts::askName"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "how long a nickname and a track name may be",
+  "where": [
+    [
+      "src/online/names.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/mine.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/players.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/addTrack.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/nameBox.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever allows longer track names has to change the server and three spots in the form; if the form is changed alone, the maker gets a bare refusal from the server for a name the form just accepted."
+}

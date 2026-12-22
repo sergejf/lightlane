@@ -5,11 +5,14 @@ import { challengeText } from '../online/challenge';
 import { countryFromLanguage } from '../online/countries';
 import { fileName, shown, starsText } from '../online/format';
 import { EXAMPLE_FILE, trackFileOf } from '../online/trackFile';
+import { roadOf } from '../sim/track';
 import { TILE_COLOR } from '../render/world';
-import { box, button, confirmBox, download, openAddTrack, refusalText, TUNE_NAMES, type Box } from './addTrack';
+import { box, confirmBox, download, openAddTrack, refusalText, TUNE_NAMES, type Box } from './addTrack';
 import { createBackdrop, type Backdrop } from './backdrop';
+import { button, fill, h, type Child } from './dom';
+import { takeKeys } from './keys';
 import { askName } from './nameBox';
-import { BANDS, boardTable, day, fill, flag, h, type Child } from './tracksScreen';
+import { BANDS, boardTable, day, flag } from './tracksScreen';
 import './tracks.css';
 
 export interface MineScreen { open(): void; close(): void; key(code: string): boolean; readonly isOpen: boolean }
@@ -268,7 +271,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     on.test(t.id, t.test).then(begin => begin(), () => { busy = false; say('The track could not be loaded. Try again in a moment.'); });
   }
   function save(t: Mine) {
-    api.track(t.id).then(load => { download(fileName(t.name), trackFileOf(load.def.rows.slice(3, -3))); say('Downloaded. The file can be uploaded again as it is.'); }, // the game added 3 start and 3 finish rows
+    api.track(t.id).then(load => { download(fileName(t.name), trackFileOf(roadOf(load.def.rows))); say('Downloaded. The file can be uploaded again as it is.'); },
       () => say('The track could not be downloaded. Try again in a moment.'));
   }
   function publish(t: Mine) {
@@ -336,14 +339,7 @@ export function createMineScreen(root: HTMLElement, api: Api, on: MineEvents): M
     keys[code]();
     return true;
   }
-  function onKey(e: KeyboardEvent) {
-    if (section.hidden || modal || asking) return; // a box handles its own keys, typing included
-    if (e.repeat && e.code === 'Enter') return;
-    if (!key(e.code)) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  }
-  window.addEventListener('keydown', onKey, true);
+  takeKeys(window, { key, once: ['Enter'], when: () => !modal && !asking }); // a box handles its own keys, typing included
 
   return {
     get isOpen() { return !section.hidden; },

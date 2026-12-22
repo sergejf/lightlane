@@ -93,7 +93,7 @@ export function driverInput(g: Game, i: number, T: Tuning): Input {
 /** A gap across every lane lies within the next 45 rows: it may need all the speed there is. */
 function gapAhead(b: Ball, track: Track): boolean {
   for (let z = Math.floor(b.z) + 1; z <= b.z + 45; z++) {
-    if ([0, 1, 2, 3, 4].every(lane => track.tileAt(lane + 0.5, z) === 'hole')) return true;
+    if (track.isGap(z)) return true;
   }
   return false;
 }

@@ -15,11 +15,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "blocks-this-change"
+    "trigger": "done"
   },
   "caller_after": "mode: Exclude<Mode, 'practice'>;",
   "caller_before": "mode: 'arcade' | 'match' | 'race';",
   "carried": 1,
+  "closed": "2026-12-22T10:07:46Z",
+  "closed_why": "AppState.mode is now Exclude<Mode, 'practice'> from sim/types.ts, so the names have one source, and transition asks ended() from sim/game.ts. The two files branch on the mode for different decisions: which screen follows, and which rules apply.",
+  "commit": null,
   "due": false,
   "evidence": "src/app.ts declares AppState.mode as its own union 'arcade' | 'match' | 'race' and transition branches on it, while sim/types.ts already exports Mode and shell.ts hands state.mode straight to createGame, whose rulesFor branches on the same names.",
   "facts": {
@@ -33,7 +36,8 @@
   "first_seen": "2026-12-21T15:58:53Z",
   "fix": "local",
   "headline": "`src/app.ts` and `src/sim/game.ts` both know the set of game modes",
-  "last_seen": "2026-12-21T22:23:06Z",
+  "last_seen": "2026-12-22T01:21:42Z",
+  "level": "code",
   "pack": "aposd",
   "public": true,
   "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
@@ -41,7 +45,7 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §5.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/app.ts",
     "src/sim/game.ts"

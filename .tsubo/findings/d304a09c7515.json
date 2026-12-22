@@ -1,0 +1,59 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding d304a09c7515 and the test command is green",
+    "instruction": "Move the value or function to a file about the subject it belongs to. This concerns CHECK_EVERY, ENDURANCE, pace, src/tracks/judge.ts (src/tracks/endurance.ts:1, src/tracks/judge.ts:1). judge.ts needs only pace and CHECK_EVERY, but endurance.ts also runs makeEndurance(7) when it is loaded, which generates and checks a 6000-row track. Loading a bundle of judge.ts took about 80 ms here, and a bundle of endurance.ts alone took as long.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "import { CHECK_EVERY, pace } from './clock'",
+  "caller_before": "import { CHECK_EVERY, pace } from './endurance'",
+  "carried": 0,
+  "due": false,
+  "evidence": "judge.ts needs only pace and CHECK_EVERY, but endurance.ts also runs makeEndurance(7) when it is loaded, which generates and checks a 6000-row track. Loading a bundle of judge.ts took about 80 ms here, and a bundle of endurance.ts alone took as long.",
+  "facts": {},
+  "fingerprint": "d304a09c7515",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "`CHECK_EVERY`, `ENDURANCE`, `pace` and `src/tracks/judge.ts`: far more is brought in than is used",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "cleanarch",
+  "public": true,
+  "remedy": "Move the value or function to a file about the subject it belongs to.",
+  "rule": "cleanarch/needless-dependency",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Clean Architecture, ch. 10 and 13",
+  "status": "open",
+  "symbols": [
+    "src/tracks/endurance.ts::CHECK_EVERY",
+    "src/tracks/endurance.ts::ENDURANCE",
+    "src/tracks/endurance.ts::pace",
+    "src/tracks/judge.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "judgment",
+  "title": "Depending on more than is used",
+  "what": "the judge's import of the Endurance track",
+  "where": [
+    [
+      "src/tracks/endurance.ts",
+      1,
+      1
+    ],
+    [
+      "src/tracks/judge.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "The server's worker loads judge.ts and pays this at every start, also after a stuck job got it killed, as does every test of the judge; and a generator change that no longer finds a track for seed 7 stops the judging of uploads, which does not use that track."
+}

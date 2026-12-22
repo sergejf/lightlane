@@ -1,0 +1,64 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 5673d68a2882 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns LIMITS.reportFalls, statsRoutes, startApp.finishRace, startApp.frame (src/shell.ts:1, src/server/limits.ts:1, src/server/stats.ts:1). raceRun in src/run.ts stops collecting falls at its own MOST_FALLS = 40 and clamps each fall to 0..the track's rows, and finishRace in shell.ts clamps the rows the same way. These are the server's conditions for a report (`reportFalls: 40` in limits.ts, `rowIn` in stats.ts). The comment on MOST_FALLS now mentions the server, but the number is still a copy and nothing in limits.ts or stats.ts points back.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "if (race.falls.length < REPORT_FALLS && ...) ... // one constant, imported by the client and by limits.ts",
+  "caller_before": "if (race.falls.length < 40 && ...) race.falls.push(Math.max(0, Math.min(race.rows, ...)))",
+  "carried": 0,
+  "due": false,
+  "evidence": "raceRun in src/run.ts stops collecting falls at its own MOST_FALLS = 40 and clamps each fall to 0..the track's rows, and finishRace in shell.ts clamps the rows the same way. These are the server's conditions for a report (`reportFalls: 40` in limits.ts, `rowIn` in stats.ts). The comment on MOST_FALLS now mentions the server, but the number is still a copy and nothing in limits.ts or stats.ts points back.",
+  "facts": {},
+  "fingerprint": "5673d68a2882",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know what a race report may contain, and nothing says so: `LIMITS.reportFalls`, `startApp.finishRace`, `startApp.frame` and `statsRoutes`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/server/limits.ts::LIMITS.reportFalls",
+    "src/server/stats.ts::statsRoutes",
+    "src/shell.ts::startApp.finishRace",
+    "src/shell.ts::startApp.frame"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "what a race report may contain",
+  "where": [
+    [
+      "src/shell.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/limits.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/stats.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever lowers `reportFalls` on the server makes every race with more falls than that be refused as 'bad', and because `api.report` ignores failures those races just disappear from the makers' statistics."
+}

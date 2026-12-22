@@ -1,0 +1,54 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 62cebd168849 and the test command is green",
+    "instruction": "Move the decisions into a pure function that takes values and returns values; keep the input and output in a thin caller. This concerns importData (src/server/snapshot.ts:59). The first part of importData (lines 60 to 70) checks the header, every line, table name and column name and unpacks the values, and needs only the text; the rest writes to the database. They are one function, so what the reading yields can only be seen by loading it into a database. snapshot.test.ts covers the header and an unknown table but not a broken line, an impossible column or an unknown kind of value.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "await importData(db, text) // inside: const rows = readExport(text), tested on its own",
+  "caller_before": "await importData(db, text)",
+  "carried": 0,
+  "due": false,
+  "evidence": "The first part of importData (lines 60 to 70) checks the header, every line, table name and column name and unpacks the values, and needs only the text; the rest writes to the database. They are one function, so what the reading yields can only be seen by loading it into a database. snapshot.test.ts covers the header and an unknown table but not a broken line, an impossible column or an unknown kind of value.",
+  "facts": {
+    "complexity": 11,
+    "io_calls": 4
+  },
+  "fingerprint": "62cebd168849",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "local",
+  "headline": "`importData` mixes decisions with input and output",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Move the decisions into a pure function that takes values and returns values; keep the input and output in a thin caller.",
+  "rule": "ctfiyh/functional-core",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §13.1.3",
+  "status": "open",
+  "symbols": [
+    "src/server/snapshot.ts::importData"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Functional core, imperative shell",
+  "what": "reading an export file tied to loading it",
+  "where": [
+    [
+      "src/server/snapshot.ts",
+      59,
+      92
+    ]
+  ],
+  "who_pays": "Whoever changes the export format needs an empty Postgres to test each malformed line, so three of the refusals have no test today."
+}

@@ -135,10 +135,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer {
         if (!at) continue; // nothing drawn yet
         const f = feedbackFor(e, reduced), state = fxOf(e.ball);
         if (e.type === 'land') balls[e.ball].land(e.impact ?? 0);
-        if (e.type === 'tick' || e.type === 'timeout' || e.type === 'nojump') continue; // the HUD shows these
+        if (f.hudOnly) continue;
         effects.spawn(f, at, EVENT_COLOR[e.type] ?? BALL_COLORS[e.ball % BALL_COLORS.length]);
-        if (f.pulse) world.pulse(at.x + 2.5, -at.z, e.type === 'fast' ? 0.75 : 1); // green lit up too hard
-        if (f.tint && !(e.type === 'reverse' && state.held)) { state.tint.set(f.tint); state.tintA = e.type === 'reverse' ? 0.165 : 0.22; } // one flash on entering a reverse zone, not one per tile
+        if (f.pulse) world.pulse(at.x + 2.5, -at.z, f.pulse);
+        if (f.tint && !(f.tintOnce && state.held)) { state.tint.set(f.tint); state.tintA = f.tintStrength; }
         state.flash = Math.max(state.flash, f.flash);
         state.shake = Math.max(state.shake, f.shake);
         if (f.streak) rush[e.ball] = Math.min(1, (rush[e.ball] ?? 0) + 0.15);

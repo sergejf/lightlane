@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding 551c16a02126 and the test command is green",
+    "instruction": "Split it: a query that returns the value and changes nothing, and a command that changes state and returns nothing. This concerns testApp (src/server/testkit.ts:21). testApp deletes everything but the built-in tracks before it returns an app, and all apps of a test file share one database, so asking for a second app wipes the data of the first. mine.test.ts and results.test.ts each wrote their own `keep` helper, which rebuilds the app and the request by hand, and the one in results.test.ts says why: 'testApp would empty the database'.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "const db = await emptyDb(); t = appOver(db, { limits })",
+  "caller_before": "t = { ...t, ...(await keep(t, { ghostBytes: 10 })) }",
+  "carried": 0,
+  "due": false,
+  "evidence": "testApp deletes everything but the built-in tracks before it returns an app, and all apps of a test file share one database, so asking for a second app wipes the data of the first. mine.test.ts and results.test.ts each wrote their own `keep` helper, which rebuilds the app and the request by hand, and the one in results.test.ts says why: 'testApp would empty the database'.",
+  "facts": {},
+  "fingerprint": "551c16a02126",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "`testApp` both changes state and returns a value",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Split it: a query that returns the value and changes nothing, and a command that changes state and returns nothing.",
+  "rule": "ctfiyh/command-query-separation",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §8.1.6",
+  "status": "open",
+  "symbols": [
+    "src/server/testkit.ts::testApp"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "fact",
+  "title": "Command Query Separation",
+  "what": "testApp empties the shared database while building an app",
+  "where": [
+    [
+      "src/server/testkit.ts",
+      21,
+      45
+    ]
+  ],
+  "who_pays": "Every test that needs a second app over the same data, for example with other limits, has to rebuild createApp and the request object itself, as the two keep helpers already do."
+}

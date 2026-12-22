@@ -1,8 +1,15 @@
 {
+  "about": [
+    "mine",
+    "online",
+    "paused",
+    "playing",
+    "trackDone"
+  ],
   "action": {
-    "assignee": "design",
+    "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 726ab90680e1 and the test command is green",
-    "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns src/app.ts, src/shell.ts (src/app.ts:1, src/shell.ts:1). app.ts `transition` decides which screen follows which, but shell.ts `dispatch` re-derives what each transition meant from (prev.screen, state.screen, mode) pairs, e.g. `state.screen === 'playing' && prev.screen !== 'paused'` starts a run and `prev.screen === 'trackDone'` means the next tutorial track; `viewFor` repeats the race return destination (`state.testing ? 'Back to My tracks' : ...`) that `transition` encodes as `s.testing ? 'mine' : 'online'`.",
+    "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns src/app.ts, src/shell.ts (src/app.ts:1, src/shell.ts:1). transition in app.ts sends a quit from 'paused' to raceHome(s) when the mode is 'race' and to the title otherwise. The paused case of viewFor in shell.ts writes the same condition again to word its button: state.mode !== 'race' ? 'Back to the title' : homeLabel(). raceHome owns only the race half of the rule.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -10,22 +17,24 @@
       "add or upgrade dependencies"
     ],
     "note": "",
-    "role": "design",
-    "trigger": "blocks-this-change"
+    "role": "build",
+    "trigger": "done"
   },
-  "caller_after": "const { state: next, effect } = transition(state, a); if (effect === 'startRun') { ... }",
-  "caller_before": "state = transition(state, a); if (state.screen === 'playing' && prev.screen !== 'paused') { ... }",
+  "caller_after": "label: BACK_TO[quitHome(state)]",
+  "caller_before": "label: state.mode !== 'race' ? 'Back to the title' : homeLabel()",
   "carried": 0,
-  "evidence": "app.ts `transition` decides which screen follows which, but shell.ts `dispatch` re-derives what each transition meant from (prev.screen, state.screen, mode) pairs, e.g. `state.screen === 'playing' && prev.screen !== 'paused'` starts a run and `prev.screen === 'trackDone'` means the next tutorial track; `viewFor` repeats the race return destination (`state.testing ? 'Back to My tracks' : ...`) that `transition` encodes as `s.testing ? 'mine' : 'online'`.",
+  "closed": "2026-12-22T10:16:13Z",
+  "closed_why": "The condition the finding named is no longer written twice. runHome in app.ts decides where a run goes back to for every mode, transition uses it through goHome for 'quit' from the pause menu and 'continue' from a race result, and the paused and raceDone cases of viewFor both take their label from homeLabel, which asks runHome.",
+  "commit": null,
+  "due": false,
+  "evidence": "transition in app.ts sends a quit from 'paused' to raceHome(s) when the mode is 'race' and to the title otherwise. The paused case of viewFor in shell.ts writes the same condition again to word its button: state.mode !== 'race' ? 'Back to the title' : homeLabel(). raceHome owns only the race half of the rule.",
   "facts": {
     "shared": [
       "arcade",
       "finished",
       "match",
-      "matchPick",
       "matchResult",
       "mine",
-      "online",
       "pause",
       "paused",
       "phase",
@@ -40,9 +49,10 @@
   },
   "fingerprint": "726ab90680e1",
   "first_seen": "2026-12-21T16:10:46Z",
-  "fix": "interface",
-  "headline": "{names} both know {what}",
-  "last_seen": "2026-12-21T16:10:46Z",
+  "fix": "local",
+  "headline": "`src/app.ts` and `src/shell.ts` both know where quitting a paused run leads",
+  "last_seen": "2026-12-22T10:07:46Z",
+  "level": "code",
   "pack": "aposd",
   "public": true,
   "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
@@ -50,7 +60,7 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "blocking",
   "source": "A Philosophy of Software Design (1st ed.), §5.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/app.ts",
     "src/shell.ts"
@@ -58,7 +68,7 @@
   "symptom": "change-amplification",
   "tier": "fact",
   "title": "Information leakage",
-  "what": "the screen flow",
+  "what": "where quitting a paused run leads",
   "where": [
     [
       "src/app.ts",
@@ -71,5 +81,5 @@
       1
     ]
   ],
-  "who_pays": "Anyone who adds or reroutes a screen (say a pause that quits a race to the title) must change transition and then find every prev/state comparison in dispatch and every button label in viewFor, with no compiler help, or runs start or fail to start on the wrong edges."
+  "who_pays": "Whoever makes quitting a match lead back to the match set-up changes transition and must also know about the paused case of viewFor, or the button promises the title and goes elsewhere."
 }

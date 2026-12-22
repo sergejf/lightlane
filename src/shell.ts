@@ -1,4 +1,4 @@
-import { initialApp, transition, type Action, type AppState } from './app';
+import { effects, initialApp, runHome, transition, type Action, type AppState, type Effect, type Screen } from './app';
 import { createAudio } from './audio/audio';
 import { createInput } from './input/input';
 import { advance } from './loop';
@@ -7,16 +7,16 @@ import { postable, type Params } from './params';
 import { track } from './online/analytics';
 import { createApi, type Posted, type Result, type TrackLoad } from './online/api';
 import { bragLine, challengeText, dareOutcome, type Dare } from './online/challenge';
-import { better, shown } from './online/format';
+import { better, shown, testLine } from './online/format';
 import { countryFromLanguage } from './online/countries';
-import { createGhost, type Ghost } from './online/ghost';
 import { holdKey, loadKey, newKey, settleKey, storeKey } from './online/identity';
 import { RIVALS } from './rivals';
+import { plainRun, raceRun, type RaceRun, type Run } from './run';
 import { loadSave, storeSave, soundHint } from './save';
 import { createBot, driverInput, LEVELS } from './sim/driver';
-import { createGame, ended, matchWinner, nextArcade, raceResult, roundWinner, stepGame } from './sim/game';
-import { createRecorder, encodeReplay, quantise } from './sim/replay';
+import { createGame, ended, matchWinner, nextArcade, raceResult, roundWinner } from './sim/game';
 import { parseTrack } from './sim/track';
+import { playsSmall } from './smallScreen';
 import { TUNING } from './sim/tuning';
 import { DT, type Game, type SimEvent, type Track } from './sim/types';
 import { difficultyNow, TRACKS } from './tracks/index';
@@ -26,6 +26,7 @@ import { askName } from './ui/nameBox';
 import { createScreens, type ScreenView } from './ui/screens';
 import { createMatchScreen, ONLINE } from './ui/matchScreen';
 import { createMineScreen } from './ui/mineScreen';
+import { beat, meter, playedTape, soundTape, speaker } from './ui/sound';
 import { voteBox } from './ui/voteBox';
 import { limitText } from './online/refusals';
 import { createTracksScreen } from './ui/tracksScreen';
@@ -37,7 +38,7 @@ const storage = (): Storage | null => {
 
 /** The game proper: menus, modes, HUD and saving around the sim. */
 export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Params): void {
-  track('$pageview', { $current_url: location.pathname, challenge: params.by > 0, small: sessionStorage.getItem('lightlane.small') === '1' });
+  track('$pageview', { $current_url: location.pathname, challenge: params.by > 0, small: playsSmall(window) });
   const T = TUNING;
   const tracks = TRACKS.map(parseTrack);
   const input = createInput(window);
@@ -54,13 +55,12 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   // a key replacement whose answer was lost: learn which key the server knows, and start again as that player if it is the new one
   void settleKey(storage(), key, async held => (await whoIs(held)).player !== null).then(k => { if (k !== key) location.reload(); });
 
-  /** The online race in hand: its track, the inputs being recorded, and what the server said about the run. */
+  /** The online race in hand: its track, the attempt at it, and what the server said about the run. */
   interface Race {
     load: TrackLoad; track: Track; rows: number; // rows = the track's length
     best: Result | null; // this player's best on the track, as far as this browser knows
-    recorder: ReturnType<typeof createRecorder>;
-    falls: number[]; // the rows where the ball fell in this run, for the track's statistics
-    record: Uint8Array | null; ghost: Ghost | null; // the record's replay, when racing against it, and the ball it drives
+    record: Uint8Array | null; // the record's replay, when it was asked for
+    run: RaceRun | null; // the attempt being driven, or the last one
     mine: Result | null; posted: Posted | null; status: string; // after the run: its result, the server's answer, and the line that says how posting went
   }
   let race: Race | null = null;
@@ -105,11 +105,11 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const TUNE_LEVEL = [0.17, 0.5, 0.83]; // a difficulty in the middle of each band, which is how the music picks its tune
 
   let state: AppState = initialApp();
-  let game: Game = attract(); // what is on screen: the run in progress, or the backdrop behind a menu
+  let run: Run = attract(), game = run.game; // what is on screen: the run in progress, or the backdrop behind a menu. Only begin() changes them
   let shownTrack = game.track;
   let totals: [number, number] = [0, 0];
   let rounds: (0 | 1 | -1)[] = []; // match: who took each round so far
-  let matchLevel = 3, opponent = driverInput; // match: the computer's level for this match, and its driver for this round
+  let matchLevel = 3; // match: the computer's level for this match
   let newRecord = false;
   let hintsShown = 0;
   let acc = 0, last = performance.now(), lastContact = 0;
@@ -126,8 +126,11 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   motion.addEventListener('change', applySettings);
 
   /** Behind the menus: the first track, driven by the computer. */
-  function attract(): Game {
-    return createGame('practice', tracks[0], 0, 1);
+  function attract(): Run {
+    return plain(createGame('practice', tracks[0], 0, 1));
+  }
+  function plain(g: Game, rival?: typeof driverInput): Run {
+    return plainRun(g, difficultyNow(g), T, rival);
   }
 
   function applySettings() {
@@ -169,44 +172,51 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     wish: () => api.wish(),
   });
 
+  /** The screens that cover the game: they draw themselves and take their own keys. */
+  interface Page { screen: { close(): void; key(code: string): boolean; readonly isOpen: boolean }; open(): void }
+  const pages = {
+    // opened on the track just raced, or on the one the link names; never on a private test track, which has no place in the public lists
+    online: { screen: tracksScreen, open: () => tracksScreen.open((race && !race.load.private ? race.load.id : undefined) ?? (params.t || undefined)) },
+    mine: { screen: mineScreen, open: () => mineScreen.open() },
+    matchPick: { screen: matchScreen, open: () => matchScreen.open() },
+  } satisfies Partial<Record<Screen, Page>>;
+  const isPage = (s: Screen): s is keyof typeof pages => s in pages;
+
+  function begin(next: Run) { run = next; game = run.game; hintsShown = 0; }
+  function beginArcade(next: Game) { begin(plain(next)); save.reached = Math.max(save.reached, next.trackIndex); persist(); }
+  const act: Record<Effect, () => void> = {
+    screenView: () => track('screen', { screen: state.screen, mode: state.mode }),
+    newMatch() { totals = [0, 0]; rounds = []; matchLevel = save.opponent; },
+    newRun() {
+      acc = 0;
+      if (state.mode === 'race') { restartRace(); return; }
+      if (state.mode === 'arcade') { beginArcade(createGame('arcade', tracks[0], 0, 1)); return; }
+      const rival = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
+      const g = createGame('match', trackAt(state.track), state.track, 2), players = fetched.get(state.track);
+      begin(players ? plainRun(g, TUNE_LEVEL[players.tune], T, rival) : plain(g, rival));
+    },
+    nextTrack() { acc = 0; beginArcade(nextArcade(game, tracks)!); }, // there is one: after the last track comes the win
+    matchOver() {
+      const w = matchWinner(rounds, totals);
+      if (w !== -1) { save.vs[matchLevel - 1][w]++; persist(); }
+      if (w === 0) { celebrate(ui, 'record', reducedNow(), 'YOU WIN'); audio.blip('record'); }
+    },
+    menuBackdrop: () => begin(attract()),
+  };
+
   function dispatch(a: Action) {
     const prev = state;
     state = transition(state, a);
     if (state === prev) return;
     if (a.type !== 'pause' && a.type !== 'phase') audio.blip('confirm');
-    if (state.screen !== prev.screen && state.screen !== 'paused' && prev.screen !== 'paused') track('screen', { screen: state.screen, mode: state.mode });
-
-    if (state.screen === 'playing' && prev.screen !== 'paused') {
-      if (state.mode === 'race') {
-        restartRace();
-      } else if (state.mode === 'arcade') {
-        game = (prev.screen === 'trackDone' && nextArcade(game, tracks)) || createGame('arcade', tracks[0], 0, 1);
-        save.reached = Math.max(save.reached, game.trackIndex);
-        persist();
-      } else {
-        if (state.mode === 'match' && state.round === 0) { totals = [0, 0]; rounds = []; matchLevel = save.opponent; }
-        opponent = createBot(LEVELS[matchLevel - 1], state.track * 3 + state.round + 1); // seeded: its slips differ per round but repeat
-        game = createGame(state.mode, trackAt(state.track), state.track, state.mode === 'match' ? 2 : 1);
-      }
-      hintsShown = 0;
-      acc = 0;
-    }
-    if (state.screen === 'matchResult' && prev.screen !== 'matchResult') {
-      const w = matchWinner(rounds, totals);
-      if (w !== -1) { save.vs[matchLevel - 1][w]++; persist(); }
-      if (w === 0) { celebrate(ui, 'record', reducedNow(), 'YOU WIN'); audio.blip('record'); }
-    }
-    if ((state.screen === 'title' || state.screen === 'online') && prev.screen !== state.screen) game = attract();
+    for (const e of effects(prev, state)) act[e]();
     const playing = state.screen === 'playing';
     if (playing) jumpLocked = true;
     audio.setMenu(!playing && state.screen !== 'paused');
     hud.show(playing || state.screen === 'paused');
     screens.show(viewFor());
-    if (state.screen === 'matchPick') matchScreen.open(); else matchScreen.close();
     if (state.screen !== 'raceDone') { voting?.close(); voting = null; }
-    if (state.screen === 'mine') mineScreen.open(); else mineScreen.close();
-    // never opened on a private test track: it has no place in the public lists
-    if (state.screen === 'online') tracksScreen.open((race && !race.load.private ? race.load.id : undefined) ?? (params.t || undefined)); else tracksScreen.close();
+    for (const [name, page] of Object.entries(pages)) if (name === state.screen) page.open(); else page.screen.close();
   }
 
   /** Loads an online track and resolves to the call that starts racing it. `best` is the player's best there, if the tracks screen knows it. */
@@ -228,39 +238,38 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     let track: Track;
     try { track = parseTrack(load.def); } catch { throw new Error('down'); } // never trust a payload to be a track
     return () => {
-      race = { load, track, rows: track.finishZ - track.startZ, best, recorder: createRecorder(), falls: [], record, ghost: null, mine: null, posted: null, status: '' };
+      race = { load, track, rows: track.finishZ - track.startZ, best, record, run: null, mine: null, posted: null, status: '' };
       dispatch({ type: 'start', ghost });
-      if (ghost && !race.ghost) hud.hint('No ghost for this track yet');
+      if (ghost && !run.ghost) hud.hint('No ghost for this track yet');
     };
   }
 
   function restartRace() {
     if (!race) return;
-    race.recorder = createRecorder();
-    race.falls = [];
     race.mine = race.posted = null;
     race.status = '';
-    race.ghost = race.record && state.ghost ? createGhost(race.load.def, race.record, T) : null;
-    game = createGame('race', race.track, 0, 1);
+    race.run = raceRun({ def: race.load.def, track: race.track, level: TUNE_LEVEL[race.load.tune], record: state.ghost ? race.record : null }, T);
+    begin(race.run);
   }
 
   /** The race ended: post the run if it beats what this browser knows of the player's best. The server replays it and answers with its own result. */
   function finishRace() {
     const r = race;
-    if (!r) return;
+    if (!r?.run) return;
+    const { falls, ghost, replay } = r.run;
     const mine = r.mine = raceResult(game);
     // every race on a public track is told to the server for the track's statistics, posted as a result or not. Not a private test, not a tuning session
-    const told = { rows: Math.max(0, Math.min(r.rows, Math.floor(mine.rows))), finished: game.phase === 'finished', falls: r.falls };
+    const told = { rows: Math.max(0, Math.min(r.rows, Math.floor(mine.rows))), finished: mine.finished, falls: [...falls] };
     const tell = () => { if (postable(params, import.meta.env.DEV) && !r.load.private) api.report(r.load.id, told); };
-    if (postable(params, import.meta.env.DEV)) track('race_end', { track: r.load.id, finished: told.finished, falls: told.falls.length, private: !!r.load.private, ghost: !!r.ghost });
+    if (postable(params, import.meta.env.DEV)) track('race_end', { track: r.load.id, finished: told.finished, falls: told.falls.length, private: !!r.load.private, ghost: !!ghost });
     if (!postable(params, import.meta.env.DEV) || mine.rows < 1 || !better(mine, r.best)) { r.status = r.best ? `Your best: ${shown(r.best, r.rows)}` : ''; tell(); return; }
     r.status = 'Checking your run…';
-    api.submit(r.load.id, encodeReplay(r.recorder.spans())).then(posted => {
+    api.submit(r.load.id, replay()).then(posted => {
       r.posted = posted;
       if (posted.improved) r.best = { rows: posted.rows, ticks: posted.ticks };
       r.status = posted.rank ? (posted.improved ? `Rank ${posted.rank}` : `Your best stays at rank ${posted.rank}`) : '';
       if (r.load.private) { // a private test: nobody to beat, and what matters is whether it opens publishing
-        r.status = !posted.rank ? '' : (r.best?.rows ?? 0) * 4 >= r.rows ? 'Test run saved: the track can be published.' : 'Test run saved. Reach a quarter of the track to publish it.';
+        r.status = !posted.rank ? '' : testLine(r.best?.rows ?? 0, r.rows, !!r.load.unproven);
         return;
       }
       const kind = posted.record ? 'record' : posted.top10 ? 'top10' : posted.improved ? 'best' : null;
@@ -311,9 +320,9 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
       if (view) screens.show({ ...view, focus });
     };
     return [
-      { chip: true, label: 'Music', beat: save.music, sub: save.music ? 'on' : 'off', onPress: again(first, () => { save.music = !save.music; save.soundAsked = true; }) },
-      { chip: true, label: 'Sounds', speaker: save.sounds, sub: save.sounds ? 'on' : 'off', onPress: again(first + 1, () => { save.sounds = !save.sounds; save.soundAsked = true; }) },
-      { chip: true, label: 'Volume', meter: save.volume, sub: save.volume ? `${Math.round(save.volume * 100)}%` : 'silent', onPress: again(first + 2, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
+      { chip: true, label: 'Music', icon: beat(save.music), sub: save.music ? 'on' : 'off', onPress: again(first, () => { save.music = !save.music; save.soundAsked = true; }) },
+      { chip: true, label: 'Sounds', icon: speaker(save.sounds), sub: save.sounds ? 'on' : 'off', onPress: again(first + 1, () => { save.sounds = !save.sounds; save.soundAsked = true; }) },
+      { chip: true, label: 'Volume', icon: meter(save.volume), sub: save.volume ? `${Math.round(save.volume * 100)}%` : 'silent', onPress: again(first + 2, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
       { // reduced motion, in plain words: for players whom shake and flashes make queasy; auto follows the device's own setting
         chip: true, label: `Effects: ${save.reducedMotion === null ? 'auto' : save.reducedMotion ? 'calm' : 'full'}`,
         sub: save.reducedMotion === false ? 'shake, flashes and streaks' : save.reducedMotion ? 'no shake or flashes' : `follows your device: ${motion.matches ? 'calm' : 'full'}`,
@@ -325,10 +334,13 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let credits = false; // the title screen is showing its credits
   function showCredits(on: boolean) { credits = on; audio.blip('confirm'); const view = viewFor(); if (view) screens.show(on ? view : { ...view, focus: 8 }); }
 
+  const homeLabel = () => ({ title: 'Back to the title', online: 'Back to the tracks', mine: 'Back to My tracks' })[runHome(state)];
   function viewFor(): ScreenView | null {
+    const { screen } = state;
+    if (isPage(screen)) return null;
     const go = { label: 'Continue', onPress: () => dispatch({ type: 'continue' }) };
     const b = game.balls[0];
-    switch (state.screen) {
+    switch (screen) {
       case 'playing': return null;
       case 'title': return credits ? {
         title: 'CREDITS',
@@ -355,29 +367,24 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
           ...settings(4),
           { chip: true, label: 'Credits', sub: 'and inspiration', onPress: () => showCredits(true) },
         ],
-        tape: soundHint(save) ? {
-          play: () => { // both at once; the tape spins away while the chips show the change
-            save.music = save.sounds = save.soundAsked = true; persist(); applySettings();
-            track('sound_on');
-            const view = viewFor();
-            if (view) screens.show({ ...view, tape: 'played' });
-          },
-          skip: () => { save.soundAsked = true; persist(); const view = viewFor(); if (view) screens.show(view); },
-        } : undefined,
+        beside: soundHint(save) ? soundTape(() => { // music and sounds at once; the tape spins away while the chips show the change
+          save.music = save.sounds = save.soundAsked = true; persist(); applySettings();
+          track('sound_on');
+          const view = viewFor();
+          if (view) screens.show({ ...view, beside: playedTape() });
+        }, () => { save.soundAsked = true; persist(); const view = viewFor(); if (view) screens.show(view); }) : undefined,
       };
-      case 'online': case 'mine': return null; // these screens draw themselves
       case 'raceDone': return {
         title: game.phase === 'finished' ? 'FINISHED' : game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
         lines: race ? [race.load.name, ...(game.stranded ? ['No jumps left to cross the gap'] : []), ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : []),
           ...(dare?.track === race.load.id && race.mine ? [dareOutcome(dare, race.best ?? race.mine, race.rows)] : []), ...[brag(race)].filter(l => l !== null)] : [],
-        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: state.testing ? 'Back to My tracks' : 'Back to the tracks', onPress: () => dispatch({ type: 'continue' }) },
+        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: homeLabel(), onPress: () => dispatch({ type: 'continue' }) },
           ...(race && shareable(race) ? [{ label: copiedFor === race ? '✓ Challenge copied' : 'Copy challenge', sub: copiedFor === race ? 'Paste it in a message' : 'Dare a friend to beat you', onPress: () => copyChallenge(race!) }] : [])],
         focus: copiedFor === race && race ? 2 : 0,
       };
-      case 'matchPick': return null; // the match screen draws itself
       case 'paused': return {
         title: 'PAUSED',
-        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: state.mode !== 'race' ? 'Back to the title' : state.testing ? 'Back to My tracks' : 'Back to the tracks', onPress: () => dispatch({ type: 'quit' }) }],
+        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: homeLabel(), onPress: () => dispatch({ type: 'quit' }) }],
       };
       case 'trackDone': {
         if (game.mode === 'arcade') return {
@@ -445,7 +452,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     const r = advance(acc, (now - last) / 1000);
     acc = r.acc; last = now;
     let stepped = false; // a scene that is not being stepped is drawn at its last tick, or it jitters
-    const menu = tracksScreen.isOpen ? tracksScreen : matchScreen.isOpen ? matchScreen : mineScreen.isOpen ? mineScreen : null;
+    const menu = Object.values(pages).find(p => p.screen.isOpen)?.screen;
     if (menu) { // it covers the game and has its own backdrop: nothing to step or draw, only the gamepad to pass on
       for (const [pad, ...codes] of PAD_KEYS) if (input.pressed(pad)) codes.forEach(code => menu.key(code));
       requestAnimationFrame(frame);
@@ -464,17 +471,13 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     }
 
     if (state.screen === 'playing') {
-      if (restart && game.mode === 'race') { restartRace(); hintsShown = 0; audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
-      let controls = params.autopilot ? driverInput(game, 0, T) : input.read();
+      if (restart && race?.run === run) { restartRace(); audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
+      const controls = params.autopilot ? driverInput(game, 0, T) : input.read();
       if (!controls.jump) jumpLocked = false;
       if (jumpLocked) controls.jump = false;
-      if (game.mode === 'race') controls = quantise(controls); // what is recorded must be exactly what is played
       stepped = true;
       for (let n = 0; n < r.steps && state.screen === 'playing'; n++) {
-        if (game.mode === 'race') race?.recorder.push(controls);
-        stepGame(game, game.balls.length > 1 ? [controls, opponent(game, 1, T)] : [controls], T);
-        if (game.mode === 'race') race?.ghost?.follow(game.ticks);
-        if (game.mode === 'race' && race && race.falls.length < 40 && game.events.some(e => e.type === 'fall' && e.ball === 0)) race.falls.push(Math.max(0, Math.min(race.rows, Math.floor(game.balls[0].z - race.track.startZ))));
+        run.step(controls);
         const events = calm(game.events);
         renderer.handle(events);
         audio.handle(events, game);
@@ -484,20 +487,20 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         while (hintsShown < hints.length && game.balls[0].z >= hints[hintsShown].row) hud.hint(hints[hintsShown++].text);
         if (ended(game.phase)) trackEnded();
       }
-      audio.frame(game, T, game.mode === 'race' ? TUNE_LEVEL[race?.load.tune ?? 0] : fetched.has(game.trackIndex) ? TUNE_LEVEL[fetched.get(game.trackIndex)!.tune] : difficultyNow(game));
+      audio.frame(game, T, run.level);
     } else if (state.screen !== 'paused' && game.mode === 'practice' && state.screen !== 'trackDone') {
       // backdrop: the computer drives the first track round and round
       stepped = true;
       for (let n = 0; n < r.steps; n++) {
-        stepGame(game, [driverInput(game, 0, T)], T);
+        run.step(driverInput(game, 0, T));
         renderer.handle(game.events.filter(e => e.type === 'land'));
-        if (game.phase !== 'ready' && game.phase !== 'running') game = attract();
+        if (ended(game.phase)) begin(attract());
       }
     }
 
     if (game.track !== shownTrack) { shownTrack = game.track; renderer.setTrack(shownTrack); }
-    renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }], game.mode === 'race' ? race?.ghost?.ball : undefined);
-    hud.update(game, T, hudLabel(), game.mode === 'race' ? race?.ghost?.ball.z : undefined);
+    renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }], run.ghost);
+    hud.update(game, T, hudLabel(), run.ghost?.z);
     if (fps) {
       times.push(now - lastFrame);
       if (times.length > 600) times.shift();
@@ -531,7 +534,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     dispatch({ type: 'arcade' });
     if (params.track > 0) { // jump straight to a later track with a fresh clock
       state = { ...state, track: params.track };
-      game = createGame('arcade', tracks[params.track], params.track, 1);
+      begin(plain(createGame('arcade', tracks[params.track], params.track, 1)));
     }
   } else if (params.mode === 'match') {
     dispatch({ type: 'match' });

@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding d06171a86045 and the test command is green",
-    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp (src/shell.ts:39). startApp is 503 lines: setup, the race and match helpers, dispatch, finishRace, trackEnded, settings, viewFor, frame and the start-up switches all live inside one closure sharing its variables.",
+    "instruction": "Extract the parts that have a clear description of their own. This concerns startApp (src/shell.ts:40). startApp is 505 lines: setup, the race and match helpers, the act table, dispatch, finishRace, trackEnded, settings, viewFor, frame and the start-up switches all live inside one closure and share its variables.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -16,16 +16,18 @@
   "caller_after": "",
   "caller_before": "",
   "carried": 0,
-  "evidence": "startApp is 503 lines: setup, the race and match helpers, dispatch, finishRace, trackEnded, settings, viewFor, frame and the start-up switches all live inside one closure sharing its variables.",
+  "due": false,
+  "evidence": "startApp is 505 lines: setup, the race and match helpers, the act table, dispatch, finishRace, trackEnded, settings, viewFor, frame and the start-up switches all live inside one closure and share its variables.",
   "facts": {
-    "lines": 503,
+    "lines": 505,
     "widest_line": 280
   },
   "fingerprint": "d06171a86045",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
-  "headline": "{names} does not fit on one screen",
-  "last_seen": "2026-12-21T16:10:46Z",
+  "headline": "`startApp` does not fit on one screen",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
   "pack": "ctfiyh",
   "public": true,
   "remedy": "Extract the parts that have a clear description of their own.",
@@ -44,9 +46,9 @@
   "where": [
     [
       "src/shell.ts",
-      39,
-      541
+      40,
+      544
     ]
   ],
-  "who_pays": "Every change to the shell means scrolling a 500-line function and tracking closure state defined hundreds of lines away (times, lastFrame and fps are declared after frame, which uses them)."
+  "who_pays": "Whoever changes any one of them has to scroll the whole closure to see what else touches the same variables, and cannot call or test the part on its own."
 }

@@ -1,0 +1,52 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 18a21e3cb015 and the test command is green",
+    "instruction": "Rename it to say what it is, precisely enough to form a picture. This concerns src/tracks/slice.ts, slice (src/tracks/slice.ts:1). slice in src/tracks/slice.ts is a track with every kind of tile, used only by the driver tests. The name suggests a function that cuts something, or a part of a track, and the file lies among the shipped tracks.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "import { everyTile } from './everyTile'",
+  "caller_before": "import { slice } from '../tracks/slice'",
+  "carried": 0,
+  "due": false,
+  "evidence": "slice in src/tracks/slice.ts is a track with every kind of tile, used only by the driver tests. The name suggests a function that cuts something, or a part of a track, and the file lies among the shipped tracks.",
+  "facts": {},
+  "fingerprint": "18a21e3cb015",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "The name does not say what it stands for: `slice` and `src/tracks/slice.ts`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Rename it to say what it is, precisely enough to form a picture.",
+  "rule": "aposd/vague-name",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §14.3",
+  "status": "open",
+  "symbols": [
+    "src/tracks/slice.ts",
+    "src/tracks/slice.ts::slice"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "judgment",
+  "title": "Vague name",
+  "what": "a test track named slice",
+  "where": [
+    [
+      "src/tracks/slice.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "A reader of driver.test.ts sees parseTrack(slice) and has to open the file to learn that it is a sampler of tiles, and someone listing the game's tracks has to open it to rule it out."
+}

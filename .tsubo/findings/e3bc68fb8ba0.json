@@ -1,0 +1,69 @@
+{
+  "action": {
+    "assignee": "plan",
+    "done_when": "`tsubo.py check` no longer raises finding e3bc68fb8ba0 and the test command is green",
+    "instruction": "Give the decision one owner, whose interface does not mention it, used by all of them. This concerns GUIDE, resultRoutes, LONG, createTracksScreen (src/tracks/judge.ts:1, src/online/trackFile.ts:1, src/server/results.ts:1, src/ui/tracksScreen.ts:1). judge.ts keeps LONG = 1000 to itself. The SQL in server/results.ts repeats it (case when rows > 1000 then seconds), trackFile.ts tells makers '1000 rows' and 'every 250 rows' in its GUIDE, and tracksScreen.ts tells players 'every 250 rows' while CHECK_EVERY sits in endurance.ts.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "plan",
+    "trigger": "backlog"
+  },
+  "caller_after": "seconds = $3, from a judge.ts function that takes rows, ticks and the present clock",
+  "caller_before": "case when rows > 1000 then seconds else $3 end",
+  "carried": 0,
+  "due": false,
+  "evidence": "judge.ts keeps LONG = 1000 to itself. The SQL in server/results.ts repeats it (case when rows > 1000 then seconds), trackFile.ts tells makers '1000 rows' and 'every 250 rows' in its GUIDE, and tracksScreen.ts tells players 'every 250 rows' while CHECK_EVERY sits in endurance.ts.",
+  "facts": {},
+  "fingerprint": "e3bc68fb8ba0",
+  "first_seen": "2026-12-22T01:21:42Z",
+  "fix": "interface",
+  "headline": "Several places each have to know when a track is long and gets checkpoints, and nothing says so: `GUIDE`, `LONG`, `createTracksScreen` and `resultRoutes`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner, whose interface does not mention it, used by all of them.",
+  "rule": "aposd/back-door-leakage",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §5.2",
+  "status": "open",
+  "symbols": [
+    "src/online/trackFile.ts::GUIDE",
+    "src/server/results.ts::resultRoutes",
+    "src/tracks/judge.ts::LONG",
+    "src/ui/tracksScreen.ts::createTracksScreen"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Back-door leakage",
+  "what": "when a track is long and gets checkpoints",
+  "where": [
+    [
+      "src/tracks/judge.ts",
+      1,
+      1
+    ],
+    [
+      "src/online/trackFile.ts",
+      1,
+      1
+    ],
+    [
+      "src/server/results.ts",
+      1,
+      1
+    ],
+    [
+      "src/ui/tracksScreen.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever moves the limit in judge.ts and misses the SQL gives an overruled track between the old and the new limit the wrong clock once its maker has finished it, and leaves the guide and the track panel telling players the old numbers."
+}

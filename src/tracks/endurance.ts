@@ -1,4 +1,5 @@
 import { generateTrack } from '../gen/generate';
+import { ZONE } from '../sim/track';
 import type { TrackDef } from '../sim/types';
 
 // Endurance: one long fixed track that goes from low to high difficulty. Each checkpoint
@@ -13,7 +14,7 @@ export const pace = (d: number) => 9 + 3 * d;
 export function makeEndurance(seed: number): TrackDef {
   const def = generateTrack({ name: 'Endurance', seed, rows: ENDURANCE_ROWS, difficulty: enduranceDifficulty, seconds: Math.round(CHECK_EVERY / pace(0)) });
   const checkpoints = [];
-  for (let row = 3 + CHECK_EVERY; row < ENDURANCE_ROWS - 3; row += CHECK_EVERY) {
+  for (let row = ZONE + CHECK_EVERY; row < ENDURANCE_ROWS - ZONE; row += CHECK_EVERY) {
     checkpoints.push({ row, seconds: Math.round(CHECK_EVERY / pace(enduranceDifficulty(row / ENDURANCE_ROWS))) });
   }
   return { ...def, checkpoints };

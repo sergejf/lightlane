@@ -1,4 +1,4 @@
-import { createGame, stepGame } from '../sim/game';
+import { createGame, ended, stepGame } from '../sim/game';
 import { decodeReplay, maxTicks, type Span } from '../sim/replay';
 import { parseTrack } from '../sim/track';
 import type { Tuning } from '../sim/tuning';
@@ -22,7 +22,7 @@ export function createGhost(def: TrackDef, replay: Uint8Array, T: Tuning): Ghost
   let at = 0, used = 0; // the span being played and how much of it is spent
   const step = (): boolean => {
     while (at < spans.length && used >= spans[at].count) { at++; used = 0; }
-    if (at >= spans.length || (g.phase !== 'ready' && g.phase !== 'running')) return false;
+    if (at >= spans.length || ended(g.phase)) return false;
     const s = spans[at];
     used++;
     stepGame(g, [{ throttle: s.throttle / 8, steer: s.steer / 8, jump: s.jump }], T);

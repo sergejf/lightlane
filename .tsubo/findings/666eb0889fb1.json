@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 666eb0889fb1 and the test command is green",
+    "instruction": "Make it obvious: a named type, an explicit call, a rename. This concerns seedKey (src/server/testkit.ts:1). The comment on seedKey says 'The player behind a key, made if need be', but the body is a bare insert into player, whose key_hash is unique. For a key that already has a player it fails instead of returning them.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "const me = await seedKey(t.db, KEY_A) // returns the existing player, or the comment says it must be new",
+  "caller_before": "const me = await seedKey(t.db, KEY_A) // fails if KEY_A already played",
+  "carried": 0,
+  "due": false,
+  "evidence": "The comment on seedKey says 'The player behind a key, made if need be', but the body is a bare insert into player, whose key_hash is unique. For a key that already has a player it fails instead of returning them.",
+  "facts": {},
+  "fingerprint": "666eb0889fb1",
+  "first_seen": "2026-12-22T10:07:46Z",
+  "fix": "local",
+  "headline": "A quick reading is not enough to understand `seedKey`",
+  "last_seen": "2026-12-22T10:16:13Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Make it obvious: a named type, an explicit call, a rename.",
+  "rule": "aposd/nonobvious-code",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "A Philosophy of Software Design (1st ed.), §18.2",
+  "status": "open",
+  "symbols": [
+    "src/server/testkit.ts::seedKey"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Nonobvious code",
+  "what": "seedKey's promise to find an existing player",
+  "where": [
+    [
+      "src/server/testkit.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever writes a test that posts a run with KEY_A and then calls seedKey(t.db, KEY_A) to get the player's id gets a unique-key error the comment rules out."
+}

@@ -4,6 +4,20 @@ const TILES: Record<string, Tile> = {
   '.': 'normal', G: 'fast', R: 'slow', B: 'jump', C: 'reverse', P: 'throw', W: 'warp', ' ': 'hole', S: 'start', F: 'finish',
 };
 
+/** The rows of a start or finish zone, and how many of them the game puts at each end of a road. */
+export const START_ROW = 'SSSSS', FINISH_ROW = 'FFFFF', ZONE = 3;
+/** A road as the game plays it, with its zones. */
+export const withZones = (road: string[]): string[] => [...Array<string>(ZONE).fill(START_ROW), ...road, ...Array<string>(ZONE).fill(FINISH_ROW)];
+/** Where the road lies between the zones, however many rows those have: rows[from] up to, not including, rows[to]. */
+export function roadSpan(rows: string[]): [from: number, to: number] {
+  let from = 0, to = rows.length;
+  while (rows[from] === START_ROW) from++;
+  while (rows[to - 1] === FINISH_ROW) to--;
+  return [from, to];
+}
+/** The road without its zones. */
+export const roadOf = (rows: string[]): string[] => rows.slice(...roadSpan(rows));
+
 export function parseTrack(def: TrackDef): Track {
   if (!(def.seconds > 0)) throw new Error(`track "${def.name}": seconds must be positive`);
   const rows = def.rows.map((row, r) => {
@@ -39,5 +53,6 @@ export function parseTrack(def: TrackDef): Track {
       if (z >= rows.length) return 'finish';
       return rows[Math.floor(z)][Math.floor(x)];
     },
+    isGap: row => all(row, 'hole'),
   };
 }
