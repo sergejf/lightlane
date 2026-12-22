@@ -55,4 +55,4 @@ export function storeSave(storage: Pick<Storage, 'setItem'> | null, save: Save):
 }
 
 /** Whether the title screen suggests turning the sound on: the game is silent and the player has not chosen that. */
-export const soundHint = (s: Save): boolean => !s.music && !s.sounds && !s.soundAsked;
+export const soundHint = (s: Pick<Save, 'music' | 'sounds' | 'soundAsked'>): boolean => !s.music && !s.sounds && !s.soundAsked;

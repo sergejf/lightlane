@@ -1,4 +1,4 @@
-import { effects, initialApp, runHome, transition, type Action, type AppState, type Effect, type Screen } from './app';
+import { effects, initialApp, transition, type Action, type AppState, type Effect, type Screen } from './app';
 import { createAudio } from './audio/audio';
 import { createInput } from './input/input';
 import { advance } from './loop';
@@ -12,7 +12,7 @@ import { countryFromLanguage } from './online/countries';
 import { holdKey, loadKey, newKey, settleKey, storeKey } from './online/identity';
 import { RIVALS } from './rivals';
 import { plainRun, raceRun, type RaceRun, type Run } from './run';
-import { loadSave, storeSave, soundHint } from './save';
+import { loadSave, storeSave } from './save';
 import { createBot, driverInput, LEVELS } from './sim/driver';
 import { createGame, ended, matchWinner, nextArcade, raceResult, roundWinner } from './sim/game';
 import { parseTrack } from './sim/track';
@@ -26,7 +26,7 @@ import { askName } from './ui/nameBox';
 import { createScreens, type ScreenView } from './ui/screens';
 import { createMatchScreen, ONLINE } from './ui/matchScreen';
 import { createMineScreen } from './ui/mineScreen';
-import { beat, meter, playedTape, soundTape, speaker } from './ui/sound';
+import { createMenus, homeLabel } from './ui/menus';
 import { voteBox } from './ui/voteBox';
 import { limitText } from './online/refusals';
 import { createTracksScreen } from './ui/tracksScreen';
@@ -67,21 +67,21 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   let dare: (Dare & { track: number }) | null = null; // the challenge the link came with, once the server has named its sender's result
   let copiedFor: Race | null = null; // the race whose challenge was just copied: its button says so
   let voting: { close(): void } | null = null; // the two questions under a race result
-  const reducedNow = () => save.reducedMotion ?? motion.matches;
+  const menus = createMenus({ save, persist, renderer, audio, dispatch, redraw });
   const tracksScreen = createTracksScreen(ui, api, {
     prepare: (t, ghost, best) => prepareRace(t.id, ghost, best),
     back: () => dispatch({ type: 'quit' }),
     move: () => audio.blip('move'),
-    reduced: reducedNow,
+    reduced: menus.reduced,
     mine: () => dispatch({ type: 'mine' }),
   });
   const mineScreen = createMineScreen(ui, api, {
     back: () => dispatch({ type: 'quit' }),
     test: (id, best) => prepareRace(id, false, best),
     move: () => audio.blip('move'),
-    reduced: reducedNow,
+    reduced: menus.reduced,
     preview: tune => audio.preview(tune),
-    cheer: text => { celebrate(ui, 'record', reducedNow(), text); audio.blip('record'); },
+    cheer: text => { celebrate(ui, 'record', menus.reduced(), text); audio.blip('record'); },
     keys: {
       key: () => key,
       check: whoIs,
@@ -122,8 +122,6 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   // a hidden or unfocused game must not keep running
   window.addEventListener('blur', () => dispatch({ type: 'pause' }));
   document.addEventListener('visibilitychange', () => { if (document.hidden) dispatch({ type: 'pause' }); });
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  motion.addEventListener('change', applySettings);
 
   /** Behind the menus: the first track, driven by the computer. */
   function attract(): Run {
@@ -131,16 +129,6 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   }
   function plain(g: Game, rival?: typeof driverInput): Run {
     return plainRun(g, difficultyNow(g), T, rival);
-  }
-
-  function applySettings() {
-    const reduced = reducedNow();
-    renderer.setReducedMotion(reduced);
-    document.body.classList.toggle('reduced', reduced);
-    audio.setVolume(save.volume);
-    audio.setMuted(save.muted);
-    audio.setMusic(save.music);
-    audio.setSounds(save.sounds);
   }
 
   const seconds = (t: number) => `${t.toFixed(2)} s`;
@@ -164,7 +152,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     online: (band, list) => api.tracks(band, list, 0),
     back: () => dispatch({ type: 'quit' }),
     move: () => audio.blip('move'),
-    reduced: reducedNow,
+    reduced: menus.reduced,
     rival: () => save.opponent,
     setRival: n => { save.opponent = n; persist(); },
     record: n => save.vs[n - 1],
@@ -199,7 +187,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     matchOver() {
       const w = matchWinner(rounds, totals);
       if (w !== -1) { save.vs[matchLevel - 1][w]++; persist(); }
-      if (w === 0) { celebrate(ui, 'record', reducedNow(), 'YOU WIN'); audio.blip('record'); }
+      if (w === 0) { celebrate(ui, 'record', menus.reduced(), 'YOU WIN'); audio.blip('record'); }
     },
     menuBackdrop: () => begin(attract()),
   };
@@ -273,7 +261,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
         return;
       }
       const kind = posted.record ? 'record' : posted.top10 ? 'top10' : posted.improved ? 'best' : null;
-      if (kind && race === r) { celebrate(ui, kind, reducedNow()); audio.blip(kind); }
+      if (kind && race === r) { celebrate(ui, kind, menus.reduced()); audio.blip(kind); }
       // a top 10 deserves a name on it: ask, unless they already have one; declining leaves them Anonymous until the next top 10
       // then, if they drove enough of it to judge: how hard, how good. After the banner and the name box have had their moment; not if they already raced on.
       const still = () => race === r && r.posted === posted && state.screen === 'raceDone';
@@ -311,30 +299,9 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     dispatch({ type: 'phase', phase: game.phase, last: game.trackIndex === tracks.length - 1 });
   }
 
-  const cycle = <V>(values: V[], current: V): V => values[(values.indexOf(current) + 1) % values.length];
-  /** Settings shown on the title and pause screens. Each button changes one thing and redraws the menu. */
-  function settings(first: number): ScreenView['buttons'] {
-    const again = (focus: number, change: () => void) => () => {
-      change(); persist(); applySettings();
-      const view = viewFor();
-      if (view) screens.show({ ...view, focus });
-    };
-    return [
-      { chip: true, label: 'Music', icon: beat(save.music), sub: save.music ? 'on' : 'off', onPress: again(first, () => { save.music = !save.music; save.soundAsked = true; }) },
-      { chip: true, label: 'Sounds', icon: speaker(save.sounds), sub: save.sounds ? 'on' : 'off', onPress: again(first + 1, () => { save.sounds = !save.sounds; save.soundAsked = true; }) },
-      { chip: true, label: 'Volume', icon: meter(save.volume), sub: save.volume ? `${Math.round(save.volume * 100)}%` : 'silent', onPress: again(first + 2, () => { save.volume = cycle([0, 0.2, 0.4, 0.6, 0.8, 1], Math.round(save.volume * 5) / 5); }) },
-      { // reduced motion, in plain words: for players whom shake and flashes make queasy; auto follows the device's own setting
-        chip: true, label: `Effects: ${save.reducedMotion === null ? 'auto' : save.reducedMotion ? 'calm' : 'full'}`,
-        sub: save.reducedMotion === false ? 'shake, flashes and streaks' : save.reducedMotion ? 'no shake or flashes' : `follows your device: ${motion.matches ? 'calm' : 'full'}`,
-        onPress: again(first + 3, () => { save.reducedMotion = cycle([null, true, false], save.reducedMotion); }),
-      },
-    ];
-  }
+  /** Draws the menu again, if there is one, with these changes to it. */
+  function redraw(change?: Partial<ScreenView>) { const view = viewFor(); if (view) screens.show({ ...view, ...change }); }
 
-  let credits = false; // the title screen is showing its credits
-  function showCredits(on: boolean) { credits = on; audio.blip('confirm'); const view = viewFor(); if (view) screens.show(on ? view : { ...view, focus: 8 }); }
-
-  const homeLabel = () => ({ title: 'Back to the title', online: 'Back to the tracks', mine: 'Back to My tracks' })[runHome(state)];
   function viewFor(): ScreenView | null {
     const { screen } = state;
     if (isPage(screen)) return null;
@@ -342,50 +309,16 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     const b = game.balls[0];
     switch (screen) {
       case 'playing': return null;
-      case 'title': return credits ? {
-        title: 'CREDITS',
-        lines: [
-          'Lightlane is an original game, inspired by Trailblazer (1986).',
-          'Designed and made by Serge Kruppa, with code written by Claude Fable 5.2 (Anthropic).',
-          'Built with three.js. Typeface: Orbitron. Flags: flag-icons.',
-          'Feedback and ideas: serge@kruppa.app',
-        ],
-        buttons: [
-          { label: 'Trailblazer on MobyGames  ↗', sub: 'opens in a new tab', onPress: () => window.open('https://www.mobygames.com/game/14296/trailblazer/', '_blank', 'noopener,noreferrer') },
-          { label: 'Back', onPress: () => showCredits(false) },
-        ],
-        focus: 1,
-      } : {
-        title: 'LIGHTLANE', big: true,
-        lines: ['Race the clock down a track of light'],
-        keys: [['↑ ↓', 'speed'], ['← →', 'steer'], ['Space', 'jump'], ['Esc', 'pause']],
-        buttons: [
-          { label: 'Race', sub: 'Online tracks, top 10s and ghosts', onPress: () => dispatch({ type: 'race' }) },
-          { label: 'Match', sub: 'Best of three against a rival', onPress: () => dispatch({ type: 'match' }) },
-          { label: 'Tutorial', sub: 'Twelve tracks to learn the tiles', onPress: () => dispatch({ type: 'arcade' }) },
-          { label: 'My tracks', sub: 'Upload, test and publish your own', onPress: () => dispatch({ type: 'mine' }) },
-          ...settings(4),
-          { chip: true, label: 'Credits', sub: 'and inspiration', onPress: () => showCredits(true) },
-        ],
-        beside: soundHint(save) ? soundTape(() => { // music and sounds at once; the tape spins away while the chips show the change
-          save.music = save.sounds = save.soundAsked = true; persist(); applySettings();
-          track('sound_on');
-          const view = viewFor();
-          if (view) screens.show({ ...view, beside: playedTape() });
-        }, () => { save.soundAsked = true; persist(); const view = viewFor(); if (view) screens.show(view); }) : undefined,
-      };
+      case 'title': return menus.title();
       case 'raceDone': return {
         title: game.phase === 'finished' ? 'FINISHED' : game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
         lines: race ? [race.load.name, ...(game.stranded ? ['No jumps left to cross the gap'] : []), ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : []),
           ...(dare?.track === race.load.id && race.mine ? [dareOutcome(dare, race.best ?? race.mine, race.rows)] : []), ...[brag(race)].filter(l => l !== null)] : [],
-        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: homeLabel(), onPress: () => dispatch({ type: 'continue' }) },
+        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: homeLabel(state), onPress: () => dispatch({ type: 'continue' }) },
           ...(race && shareable(race) ? [{ label: copiedFor === race ? '✓ Challenge copied' : 'Copy challenge', sub: copiedFor === race ? 'Paste it in a message' : 'Dare a friend to beat you', onPress: () => copyChallenge(race!) }] : [])],
         focus: copiedFor === race && race ? 2 : 0,
       };
-      case 'paused': return {
-        title: 'PAUSED',
-        buttons: [{ label: 'Resume', onPress: () => dispatch({ type: 'resume' }) }, ...settings(1), { label: homeLabel(), onPress: () => dispatch({ type: 'quit' }) }],
-      };
+      case 'paused': return menus.paused(state);
       case 'trackDone': {
         if (game.mode === 'arcade') return {
           title: 'TRACK COMPLETE',
@@ -461,8 +394,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
     // keys that work outside the sim
     if (input.pressed('Escape') || input.pressed('Pad9')) dispatch({ type: state.screen === 'paused' ? 'resume' : 'pause' });
-    if (input.pressed('KeyM')) { save.muted = !save.muted; persist(); applySettings(); }
-    if (input.pressed('KeyN')) { save.music = !save.music; persist(); applySettings(); }
+    if (input.pressed('KeyM')) menus.toggle('muted');
+    if (input.pressed('KeyN')) menus.toggle('music');
     const restart = input.pressed('KeyR');
     if (screens.open) { // gamepad in menus
       if (input.pressed('Pad12') || input.pressed('Pad14')) screens.move(-1);
@@ -524,7 +457,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   }
   if (params.tune) mountTuningPanel(ui, T);
 
-  applySettings();
+  menus.apply();
   screens.show(viewFor());
   if (params.mode === 'race' || params.t) {
     dispatch({ type: 'race' });
