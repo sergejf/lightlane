@@ -5,31 +5,27 @@ import { advance } from './loop';
 import { createRenderer } from './render/renderer';
 import { postable, type Params } from './params';
 import { track } from './online/analytics';
-import { createApi, type Posted, type Result, type TrackLoad } from './online/api';
-import { bragLine, challengeText, dareOutcome, type Dare } from './online/challenge';
-import { better, shown, testLine } from './online/format';
-import { countryFromLanguage } from './online/countries';
+import { createApi } from './online/api';
 import { holdKey, loadKey, newKey, settleKey, storeKey } from './online/identity';
 import { createMatch } from './modes/match';
+import type { ModePlay } from './modes/mode';
+import { createRace } from './modes/race';
 import { createTutorial } from './modes/tutorial';
-import { plainRun, raceRun, TUNE_LEVEL, type RaceRun, type Run } from './run';
+import { plainRun, type Run } from './run';
 import { loadSave, storeSave } from './save';
 import { driverInput } from './sim/driver';
-import { createGame, ended, raceResult } from './sim/game';
+import { createGame, ended } from './sim/game';
 import { parseTrack } from './sim/track';
 import { playsSmall } from './smallScreen';
 import { TUNING } from './sim/tuning';
-import { DT, type Game, type SimEvent, type Track } from './sim/types';
+import { DT, type Game, type SimEvent } from './sim/types';
 import { difficultyNow, TRACKS } from './tracks/index';
 import { celebrate } from './ui/celebrate';
 import { createHud } from './ui/hud';
-import { askName } from './ui/nameBox';
 import { createScreens, type ScreenView } from './ui/screens';
 import { createMatchScreen } from './ui/matchScreen';
 import { createMineScreen } from './ui/mineScreen';
-import { createMenus, homeLabel } from './ui/menus';
-import { voteBox } from './ui/voteBox';
-import { limitText } from './online/refusals';
+import { createMenus } from './ui/menus';
 import { createTracksScreen } from './ui/tracksScreen';
 import { mountTuningPanel } from './ui/tuningPanel';
 
@@ -56,21 +52,9 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   // a key replacement whose answer was lost: learn which key the server knows, and start again as that player if it is the new one
   void settleKey(storage(), key, async held => (await whoIs(held)).player !== null).then(k => { if (k !== key) location.reload(); });
 
-  /** The online race in hand: its track, the attempt at it, and what the server said about the run. */
-  interface Race {
-    load: TrackLoad; track: Track; rows: number; // rows = the track's length
-    best: Result | null; // this player's best on the track, as far as this browser knows
-    record: Uint8Array | null; // the record's replay, when it was asked for
-    run: RaceRun | null; // the attempt being driven, or the last one
-    mine: Result | null; posted: Posted | null; status: string; // after the run: its result, the server's answer, and the line that says how posting went
-  }
-  let race: Race | null = null;
-  let dare: (Dare & { track: number }) | null = null; // the challenge the link came with, once the server has named its sender's result
-  let copiedFor: Race | null = null; // the race whose challenge was just copied: its button says so
-  let voting: { close(): void } | null = null; // the two questions under a race result
   const menus = createMenus({ save, persist, renderer, audio, dispatch, redraw });
   const tracksScreen = createTracksScreen(ui, api, {
-    prepare: (t, ghost, best) => prepareRace(t.id, ghost, best),
+    prepare: (t, ghost, best) => race.prepare(t.id, ghost, best),
     back: () => dispatch({ type: 'quit' }),
     move: () => audio.blip('move'),
     reduced: menus.reduced,
@@ -78,7 +62,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   });
   const mineScreen = createMineScreen(ui, api, {
     back: () => dispatch({ type: 'quit' }),
-    test: (id, best) => prepareRace(id, false, best),
+    test: (id, best) => race.prepare(id, false, best),
     move: () => audio.blip('move'),
     reduced: menus.reduced,
     preview: tune => audio.preview(tune),
@@ -130,7 +114,11 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const cheer = (kind: 'best' | 'top10' | 'record', text?: string) => { celebrate(ui, kind, menus.reduced(), text); audio.blip(kind); };
   const tutorial = createTutorial({ tracks, T, save, persist, dispatch, recordSound: () => audio.blip('record') });
   const match = createMatch({ tracks, T, api, save, persist, dispatch, cheerWin: () => cheer('record', 'YOU WIN'), roundWonSound: () => audio.blip('best') });
-  const hudLabel = () => (game.mode === 'race' ? game.track.name : game.mode === 'match' ? match.label(state) : game.mode === 'arcade' ? tutorial.label(state) : '');
+  const race = createRace({
+    ui, T, api, posting: postable(params, import.meta.env.DEV), link: { t: params.t, by: params.by }, dispatch, redraw,
+    onResult: () => state.screen === 'raceDone', hint: text => hud.hint(text), cheer, dared: d => tracksScreen.dare(d),
+  });
+  const modes: Record<AppState['mode'], ModePlay> = { arcade: tutorial, match, race };
   const matchScreen = createMatchScreen(ui, tracks.map(t => ({ name: t.name, rows: t.finishZ - t.startZ })), {
     start: async picks => { await match.load(picks); dispatch({ type: 'picks', tracks: picks }); },
     online: (band, list) => api.tracks(band, list, 0),
@@ -147,8 +135,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   /** The screens that cover the game: they draw themselves and take their own keys. */
   interface Page { screen: { close(): void; key(code: string): boolean; readonly isOpen: boolean }; open(): void }
   const pages = {
-    // opened on the track just raced, or on the one the link names; never on a private test track, which has no place in the public lists
-    online: { screen: tracksScreen, open: () => tracksScreen.open((race && !race.load.private ? race.load.id : undefined) ?? (params.t || undefined)) },
+    // opened on the track just raced, or on the one the link names
+    online: { screen: tracksScreen, open: () => tracksScreen.open(race.publicTrack() ?? (params.t || undefined)) },
     mine: { screen: mineScreen, open: () => mineScreen.open() },
     matchPick: { screen: matchScreen, open: () => matchScreen.open() },
   } satisfies Partial<Record<Screen, Page>>;
@@ -158,12 +146,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   const act: Record<Effect, () => void> = {
     screenView: () => track('screen', { screen: state.screen, mode: state.mode }),
     newMatch() {}, // the match sees it by itself, from the round
-    newRun() {
-      acc = 0;
-      if (state.mode === 'race') { restartRace(); return; }
-      if (state.mode === 'arcade') { begin(tutorial.newRun(state)); return; }
-      begin(match.newRun(state));
-    },
+    newRun() { acc = 0; begin(modes[state.mode].newRun(state)); },
     nextTrack() { acc = 0; begin(tutorial.next()); },
     matchOver: match.over,
     menuBackdrop: () => begin(attract()),
@@ -180,89 +163,13 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     audio.setMenu(!playing && state.screen !== 'paused');
     hud.show(playing || state.screen === 'paused');
     screens.show(viewFor());
-    if (state.screen !== 'raceDone') { voting?.close(); voting = null; }
+    if (state.screen !== 'raceDone') race.closeVote();
     for (const [name, page] of Object.entries(pages)) if (name === state.screen) page.open(); else page.screen.close();
-  }
-
-  /** Loads an online track and resolves to the call that starts racing it. `best` is the player's best there, if the tracks screen knows it. */
-  // a public track, a posted result: something to brag about and to send
-  const shareable = (r: Race): r is Race & { posted: Posted; best: Result } => !!r.posted?.rank && !!r.best && !r.load.private;
-  const brag = (r: Race) => shareable(r) ? bragLine({ finished: r.best.rows >= r.rows, rank: r.posted.rank, players: r.posted.players, finishers: r.posted.finishers }) : null;
-  function copyChallenge(r: Race) {
-    if (!shareable(r)) return;
-    const done = r.best.rows >= r.rows ? 1 : 0, url = `${location.origin}${location.pathname}?t=${r.load.id}&by=${r.posted.player}`;
-    const text = challengeText({ track: r.load.name, rows: r.rows, mine: r.best, finished: r.posted.finishers - done, players: r.posted.players - 1, url });
-    (navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard'))).then(() => { copiedFor = r; }, () => { r.status = `Copy this link and send it: ${url}`; })
-      .then(() => { if (race === r && state.screen === 'raceDone') screens.show(viewFor()); });
-  }
-  // the link was a challenge: ask whose, and show it on the track (no ghost of their run: that would give the way through away)
-  if (params.t && params.by) api.challenger(params.t, params.by).then(d => { dare = { name: d.name, rows: d.rows, ticks: d.ticks, track: params.t }; tracksScreen.dare(dare); }, () => {});
-
-  async function prepareRace(id: number, ghost: boolean, best: Result | null): Promise<() => void> {
-    const [load, record] = await Promise.all([api.track(id), ghost ? api.ghost(id).catch(() => null) : null]); // no ghost is no reason not to race
-    let track: Track;
-    try { track = parseTrack(load.def); } catch { throw new Error('down'); } // never trust a payload to be a track
-    return () => {
-      race = { load, track, rows: track.finishZ - track.startZ, best, record, run: null, mine: null, posted: null, status: '' };
-      dispatch({ type: 'start', ghost });
-      if (ghost && !run.ghost) hud.hint('No ghost for this track yet');
-    };
-  }
-
-  function restartRace() {
-    if (!race) return;
-    race.mine = race.posted = null;
-    race.status = '';
-    race.run = raceRun({ def: race.load.def, track: race.track, level: TUNE_LEVEL[race.load.tune], record: state.ghost ? race.record : null }, T);
-    begin(race.run);
-  }
-
-  /** The race ended: post the run if it beats what this browser knows of the player's best. The server replays it and answers with its own result. */
-  function finishRace() {
-    const r = race;
-    if (!r?.run) return;
-    const { falls, ghost, replay } = r.run;
-    const mine = r.mine = raceResult(game);
-    // every race on a public track is told to the server for the track's statistics, posted as a result or not. Not a private test, not a tuning session
-    const told = { rows: Math.max(0, Math.min(r.rows, Math.floor(mine.rows))), finished: mine.finished, falls: [...falls] };
-    const tell = () => { if (postable(params, import.meta.env.DEV) && !r.load.private) api.report(r.load.id, told); };
-    if (postable(params, import.meta.env.DEV)) track('race_end', { track: r.load.id, finished: told.finished, falls: told.falls.length, private: !!r.load.private, ghost: !!ghost });
-    if (!postable(params, import.meta.env.DEV) || mine.rows < 1 || !better(mine, r.best)) { r.status = r.best ? `Your best: ${shown(r.best, r.rows)}` : ''; tell(); return; }
-    r.status = 'Checking your run…';
-    api.submit(r.load.id, replay()).then(posted => {
-      r.posted = posted;
-      if (posted.improved) r.best = { rows: posted.rows, ticks: posted.ticks };
-      r.status = posted.rank ? (posted.improved ? `Rank ${posted.rank}` : `Your best stays at rank ${posted.rank}`) : '';
-      if (r.load.private) { // a private test: nobody to beat, and what matters is whether it opens publishing
-        r.status = !posted.rank ? '' : testLine(r.best?.rows ?? 0, r.rows, !!r.load.unproven);
-        return;
-      }
-      const kind = posted.record ? 'record' : posted.top10 ? 'top10' : posted.improved ? 'best' : null;
-      if (kind && race === r) cheer(kind);
-      // a top 10 deserves a name on it: ask, unless they already have one; declining leaves them Anonymous until the next top 10
-      // then, if they drove enough of it to judge: how hard, how good. After the banner and the name box have had their moment; not if they already raced on.
-      const still = () => race === r && r.posted === posted && state.screen === 'raceDone';
-      const ask = () => { if (posted.canVote && still()) { voting?.close(); voting = voteBox(ui, posted.vote, (stars, hard) => api.vote(r.load.id, stars, hard)); } };
-      if (posted.top10 && !posted.named) setTimeout(() => {
-        if (still()) void askName(ui, countryFromLanguage(navigator.language), (name, country) => api.setMe(name, country)).then(ask);
-      }, 2400);
-      else setTimeout(ask, kind ? 2400 : 0);
-    }, (e: Error) => {
-      const limit = limitText(e);
-      r.status = limit ? `Your result was not posted. ${limit}`
-        : e.message === 'bad' ? 'The server could not confirm this run: it was not posted.'
-        : 'Could not reach the server: your result was not posted.';
-    }).finally(() => {
-      tell(); // after the result, so that a player's first ever race is from someone the server knows
-      if (race === r && r.mine === mine && state.screen === 'raceDone') screens.show(viewFor());
-    });
   }
 
   /** The track just ended: remember what there is to remember, then let the flow move on. */
   function trackEnded() {
-    if (game.mode === 'race') finishRace();
-    if (game.mode === 'arcade') tutorial.ended();
-    if (game.mode === 'match') match.ended();
+    modes[state.mode].ended();
     persist();
     dispatch({ type: 'phase', phase: game.phase, last: game.trackIndex === tracks.length - 1 });
   }
@@ -272,24 +179,9 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
   function viewFor(): ScreenView | null {
     const { screen } = state;
-    if (isPage(screen)) return null;
-    switch (screen) {
-      case 'playing': return null;
-      case 'title': return menus.title();
-      case 'raceDone': return {
-        title: game.phase === 'finished' ? 'FINISHED' : game.stranded ? 'OUT OF JUMPS' : 'OUT OF TIME',
-        lines: race ? [race.load.name, ...(game.stranded ? ['No jumps left to cross the gap'] : []), ...(race.mine ? [`Your result: ${shown(race.mine, race.rows)}`] : []), ...(race.status ? [race.status] : []),
-          ...(dare?.track === race.load.id && race.mine ? [dareOutcome(dare, race.best ?? race.mine, race.rows)] : []), ...[brag(race)].filter(l => l !== null)] : [],
-        buttons: [{ label: 'Race again', onPress: () => dispatch({ type: 'start', ghost: state.ghost }) }, { label: homeLabel(state), onPress: () => dispatch({ type: 'continue' }) },
-          ...(race && shareable(race) ? [{ label: copiedFor === race ? '✓ Challenge copied' : 'Copy challenge', sub: copiedFor === race ? 'Paste it in a message' : 'Dare a friend to beat you', onPress: () => copyChallenge(race!) }] : [])],
-        focus: copiedFor === race && race ? 2 : 0,
-      };
-      case 'paused': return menus.paused(state);
-      case 'trackDone': return game.mode === 'arcade' ? tutorial.view(state) : match.view(state);
-      case 'runOver':
-      case 'win': return tutorial.view(state);
-      case 'matchResult': return match.view(state);
-    }
+    if (screen === 'playing' || isPage(screen)) return null;
+    if (screen === 'title') return menus.title();
+    return screen === 'paused' ? menus.paused(state) : modes[state.mode].view(state);
   }
 
   /** Two balls pressed together report contact every tick: let one through at a time. */
@@ -327,7 +219,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     }
 
     if (state.screen === 'playing') {
-      if (restart && race?.run === run) { restartRace(); audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
+      if (restart && modes[state.mode].canRestart) { begin(modes[state.mode].newRun(state)); audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
       const controls = params.autopilot ? driverInput(game, 0, T) : input.read();
       if (!controls.jump) jumpLocked = false;
       if (jumpLocked) controls.jump = false;
@@ -356,7 +248,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
 
     if (game.track !== shownTrack) { shownTrack = game.track; renderer.setTrack(shownTrack); }
     renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }], run.ghost);
-    hud.update(game, T, hudLabel(), run.ghost?.z);
+    hud.update(game, T, game.mode === 'practice' ? '' : modes[state.mode].label(state), run.ghost?.z);
     if (fps) {
       times.push(now - lastFrame);
       if (times.length > 600) times.shift();
@@ -384,7 +276,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   screens.show(viewFor());
   if (params.mode === 'race' || params.t) {
     dispatch({ type: 'race' });
-    if (params.mode === 'race' && params.t) prepareRace(params.t, false, null).then(begin => begin(), () => {}); // on failure the tracks screen is already there, saying so
+    if (params.mode === 'race' && params.t) race.prepare(params.t, false, null).then(begin => begin(), () => {}); // on failure the tracks screen is already there, saying so
   }
   else if (params.mode === 'arcade') {
     dispatch({ type: 'arcade' });

@@ -417,6 +417,21 @@ test('a track that is no track keeps the list and says so', async () => {
   expect(g.$('section.tracks footer')!.textContent).toBe('The track could not be loaded. Try again in a moment.');
 });
 
+test('the track of the address arrives late, while another is being raced: the race goes on and ends', async () => {
+  let give!: () => void;
+  const first = new Promise<{ body: unknown }>(done => { give = () => done({ body: { id: 7, name: 'Neon', band: 0, tune: 1, def: ONLINE_TRACK } }); });
+  let n = 0;
+  const g = await openGame({ search: RACE, routes: { 'GET /api/tracks/7': () => (n++ ? { body: { id: 7, name: 'Neon', band: 0, tune: 1, def: ONLINE_TRACK } } : first) } });
+  await g.pass(100); await g.tap('Enter'); await g.pass(1200); await g.pass(50);
+  const run = g.game();
+  give(); await g.pass(50);
+  await g.tap('KeyR');
+  expect(g.game()).toBe(run);
+  g.hold('ArrowUp'); await ended(g);
+  expect(g.menu()).toEqual(['FINISHED', 'Neon', '> [Race again]', '  [Back to the tracks]']);
+  expect(posts(g)).toEqual([]);
+});
+
 // The next two look like bugs. They are written down as they are, so that a change to them is a decision.
 test('odd: after a copied challenge, the next result has the focus on leaving until the server answers', async () => {
   const wait = later();
