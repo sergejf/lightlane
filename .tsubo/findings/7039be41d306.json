@@ -1,0 +1,54 @@
+{
+  "action": {
+    "assignee": "design",
+    "done_when": "`tsubo.py check` no longer raises finding 7039be41d306 and the test command is green",
+    "instruction": "Move the rules into functions or a module that take values and return values, and let the technical code call them. This concerns src/modes/race.ts (docs/design/shell.md:1). `race.ts` holds posting, ranks, banner delays, the name and rating boxes and challenges together (line 140). The rules in it (post only a better, untuned run; never report a private test; which banner; ask a name only for an unnamed top 10; rate only after that) sit with the server calls, timers, boxes and clipboard. The document proposes no part that takes the result and the answer and returns what to do.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "design",
+    "trigger": "done"
+  },
+  "caller_after": "const next = afterPost(posted, race);  // plain values in and out; race.ts carries it out",
+  "caller_before": "race.ended();  // decides, posts, waits and opens boxes in one place",
+  "carried": 0,
+  "closed": "2026-12-22T17:21:54Z",
+  "closed_why": "Line 281 now writes what a server answer means (which line, which banner) as plain functions without side effects, apart from the calls. Whether to post rests on `better` and `postable`, which already are plain functions in other files.",
+  "commit": null,
+  "due": false,
+  "evidence": "`race.ts` holds posting, ranks, banner delays, the name and rating boxes and challenges together (line 140). The rules in it (post only a better, untuned run; never report a private test; which banner; ask a name only for an unnamed top 10; rate only after that) sit with the server calls, timers, boxes and clipboard. The document proposes no part that takes the result and the answer and returns what to do.",
+  "facts": {},
+  "fingerprint": "7039be41d306",
+  "first_seen": "2026-12-22T17:15:40Z",
+  "fix": "interface",
+  "headline": "The product's own rules would depend on technical details in `src/modes/race.ts`",
+  "last_seen": "2026-12-22T17:15:40Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Move the rules into functions or a module that take values and return values, and let the technical code call them.",
+  "rule": "ctfiyh/design-unpolluted-core",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, ch. 4 and §13.1.3",
+  "status": "resolved",
+  "symbols": [
+    "docs/design/shell.md::src/modes/race.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "document",
+  "title": "Design: rules tied to technical details",
+  "what": "the rules for what happens to a race result",
+  "where": [
+    [
+      "docs/design/shell.md",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Each of the frequent additions after a race can be tested only with a faked server, clock and page, though the decision itself needs none of them."
+}

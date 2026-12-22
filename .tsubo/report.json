@@ -1,5 +1,1429 @@
 {
+  "change_cost": [],
   "findings": [
+    {
+      "action": {
+        "assignee": "design",
+        "done_when": "`tsubo.py check` no longer raises finding 6b34dc80e9d8 and the test command is green",
+        "instruction": "Sketch a second, materially different interface and record why the chosen one is better for callers. This concerns Stage (docs/design/shell.md:1). The stage has grown from two calls to five, one taking a function that reads keys and may start a run in the middle of a frame (lines 258-275), and only this form is shown. Designs A and B share the stage, so comparing them does not compare it. The chosen form asks the shell for three calls in the right combination for one new run (`play`, `fromNow`, `holdJump`, line 272), and `fromNow` hands out the leftover time that line 132 says is hidden.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "design",
+        "trigger": "blocks-this-change"
+      },
+      "caller_after": "stage.start(run, label);  // for example, beside restart(run), resume() and backdrop()",
+      "caller_before": "stage.fromNow(); stage.play(run, label); stage.holdJump();",
+      "carried": 0,
+      "due": false,
+      "evidence": "The stage has grown from two calls to five, one taking a function that reads keys and may start a run in the middle of a frame (lines 258-275), and only this form is shown. Designs A and B share the stage, so comparing them does not compare it. The chosen form asks the shell for three calls in the right combination for one new run (`play`, `fromNow`, `holdJump`, line 272), and `fromNow` hands out the leftover time that line 132 says is hidden.",
+      "facts": {},
+      "fingerprint": "6b34dc80e9d8",
+      "first_seen": "2026-12-22T17:21:54Z",
+      "fix": "interface",
+      "headline": "Only one design was considered for `Stage`",
+      "last_seen": "2026-12-22T17:21:54Z",
+      "level": "code",
+      "pack": "aposd",
+      "public": true,
+      "remedy": "Sketch a second, materially different interface and record why the chosen one is better for callers.",
+      "rule": "aposd/design-twice",
+      "seen_in_change": null,
+      "severity": "blocking",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 11",
+      "status": "open",
+      "symbols": [
+        "docs/design/shell.md::Stage"
+      ],
+      "symptom": "cognitive-load",
+      "tier": "document",
+      "title": "Design it twice",
+      "what": "the calls between the shell and the stage",
+      "where": [
+        [
+          "docs/design/shell.md",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "The shell, and every later mode with an effect of its own (line 199), must repeat the right combination; a forgotten call shows only as a jump spent by itself or a run that starts part of a tick late."
+    },
+    {
+      "action": {
+        "assignee": "design",
+        "done_when": "`tsubo.py check` no longer raises finding 97bed153d807 and the test command is green",
+        "instruction": "Change the interface so the invalid use cannot be expressed: required constructor arguments, distinct types, one call instead of a sequence. This concerns ModePlay (docs/design/shell.md:1). Line 231 now states the two conditions, but the interface still permits breaking them: `newRun(s)` must return a run although a race has none until the start call from `prepare` was used, and a match keeps the old rounds and rival unless `newMatch` came first. `view(s)` still accepts every screen, with a comment that it is called only on the mode's own. The document says why the wrong order should not occur today, not why the calls cannot rule it out; a match could, for example, reset itself when `newRun` sees round 0.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "design",
+        "trigger": "next-change-to-file"
+      },
+      "caller_after": "stage.play(modes[state.mode].newRun(state));  // match resets itself on round 0; race gets its loaded track with the start",
+      "caller_before": "match.newMatch(); stage.play(modes[state.mode].newRun(state));",
+      "carried": 0,
+      "due": false,
+      "evidence": "Line 231 now states the two conditions, but the interface still permits breaking them: `newRun(s)` must return a run although a race has none until the start call from `prepare` was used, and a match keeps the old rounds and rival unless `newMatch` came first. `view(s)` still accepts every screen, with a comment that it is called only on the mode's own. The document says why the wrong order should not occur today, not why the calls cannot rule it out; a match could, for example, reset itself when `newRun` sees round 0.",
+      "facts": {},
+      "fingerprint": "97bed153d807",
+      "first_seen": "2026-12-22T17:15:40Z",
+      "fix": "interface",
+      "headline": "`ModePlay` would let callers use it wrongly",
+      "last_seen": "2026-12-22T17:21:54Z",
+      "level": "code",
+      "pack": "ctfiyh",
+      "public": true,
+      "remedy": "Change the interface so the invalid use cannot be expressed: required constructor arguments, distinct types, one call instead of a sequence.",
+      "rule": "ctfiyh/design-poka-yoke",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "Code That Fits in Your Head, §8.1.1 and §8.1.2",
+      "status": "open",
+      "symbols": [
+        "docs/design/shell.md::ModePlay"
+      ],
+      "symptom": "unknown-unknowns",
+      "tier": "document",
+      "title": "Design: affordance and poka-yoke",
+      "what": "mode calls that are only valid after another call, or for some screens",
+      "where": [
+        [
+          "docs/design/shell.md",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Whoever adds a mode or changes the shell's flow has to find the order by reading all three modes; a missed 'new match' silently carries rounds and totals into the next match."
+    },
+    {
+      "action": {
+        "assignee": "design",
+        "done_when": "`tsubo.py check` no longer raises finding cc6bdb56488c and the test command is green",
+        "instruction": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in. This concerns src/modes/race.ts, src/shell.ts (docs/design/shell.md:1). `race.ts` is given the banner delays, the rating box and the late server answer (line 140), all of which act only while the screen is 'raceDone', must redraw it, and must close the box when it is left (shell.ts 218, 231, 279, 292). The screen belongs to the shell, and `ModePlay` (lines 149-157) has calls only from shell to mode: nothing says the result was left, and the document does not say how a mode asks for a redraw, although it lists 'draw the menu again' as shared by nearly everything (line 16).",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "design",
+        "trigger": "done"
+      },
+      "caller_after": "modes[prev.mode].left?.();  // race.ts closes its box and drops late answers; it is given one redraw() call",
+      "caller_before": "if (state.screen !== 'raceDone') { voting?.close(); voting = null; }  // in the shell",
+      "carried": 0,
+      "closed": "2026-12-22T17:21:54Z",
+      "closed_why": "The race is now given `onResult`, `redraw` and `dispatch` (line 248), offers `closeVote` for when the result is left (line 239), and line 254 keeps late answers inside it. The shell alone decides which screen is on.",
+      "commit": null,
+      "due": false,
+      "evidence": "`race.ts` is given the banner delays, the rating box and the late server answer (line 140), all of which act only while the screen is 'raceDone', must redraw it, and must close the box when it is left (shell.ts 218, 231, 279, 292). The screen belongs to the shell, and `ModePlay` (lines 149-157) has calls only from shell to mode: nothing says the result was left, and the document does not say how a mode asks for a redraw, although it lists 'draw the menu again' as shared by nearly everything (line 16).",
+      "facts": {},
+      "fingerprint": "cc6bdb56488c",
+      "first_seen": "2026-12-22T17:15:40Z",
+      "fix": "interface",
+      "headline": "Whether the result of this race is still the screen being shown would be known to `src/modes/race.ts` and `src/shell.ts`",
+      "last_seen": "2026-12-22T17:15:40Z",
+      "level": "code",
+      "pack": "aposd",
+      "public": true,
+      "remedy": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in.",
+      "rule": "aposd/design-information-hiding",
+      "seen_in_change": null,
+      "severity": "blocking",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+      "status": "resolved",
+      "symbols": [
+        "docs/design/shell.md::src/modes/race.ts",
+        "docs/design/shell.md::src/shell.ts"
+      ],
+      "symptom": "change-amplification",
+      "tier": "document",
+      "title": "Design: decision with several owners",
+      "what": "whether the result of this race is still the screen being shown",
+      "where": [
+        [
+          "docs/design/shell.md",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "The next thing added after a race, the second most frequent reason to change, needs the same screen check, redraw and clean-up, so it lands in `race.ts` and `shell.ts` and not in one file as line 219 promises."
+    },
+    {
+      "action": {
+        "assignee": "design",
+        "done_when": "`tsubo.py check` no longer raises finding e294ddeea37e and the test command is green",
+        "instruction": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in. This concerns src/shell.ts, src/stage.ts (docs/design/shell.md:1). The stage offers only `play` and `frame` and is said to hide the jump lock and the backdrop (lines 126-132, 144), but both depend on `state.screen`, which the shell owns (line 168). Today `frame` steps a run only while the screen is 'playing' and stands still when paused, and `dispatch` locks the jump on every way into 'playing', also on resume, when no new run is played (shell.ts 214, 473, 491). No call tells the stage about pause, resume or the backdrop.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "design",
+        "trigger": "done"
+      },
+      "caller_after": "stage.play(run, label); stage.pause(); stage.resume(); stage.backdrop();",
+      "caller_before": "stage.play(run, label);  // pause, resume and backdrop have no call",
+      "carried": 0,
+      "closed": "2026-12-22T17:21:54Z",
+      "closed_why": "The shell now tells the stage through `look` whether it is playing, behind a menu or covered, and the stage has `backdrop` and `holdJump` (lines 258-275). The shell alone knows the flow and the stage only time.",
+      "commit": null,
+      "due": false,
+      "evidence": "The stage offers only `play` and `frame` and is said to hide the jump lock and the backdrop (lines 126-132, 144), but both depend on `state.screen`, which the shell owns (line 168). Today `frame` steps a run only while the screen is 'playing' and stands still when paused, and `dispatch` locks the jump on every way into 'playing', also on resume, when no new run is played (shell.ts 214, 473, 491). No call tells the stage about pause, resume or the backdrop.",
+      "facts": {},
+      "fingerprint": "e294ddeea37e",
+      "first_seen": "2026-12-22T17:15:40Z",
+      "fix": "interface",
+      "headline": "When the run on screen moves, waits or gives way to the backdrop would be known to `src/shell.ts` and `src/stage.ts`",
+      "last_seen": "2026-12-22T17:15:40Z",
+      "level": "code",
+      "pack": "aposd",
+      "public": true,
+      "remedy": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in.",
+      "rule": "aposd/design-information-hiding",
+      "seen_in_change": null,
+      "severity": "blocking",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+      "status": "resolved",
+      "symbols": [
+        "docs/design/shell.md::src/shell.ts",
+        "docs/design/shell.md::src/stage.ts"
+      ],
+      "symptom": "change-amplification",
+      "tier": "document",
+      "title": "Design: decision with several owners",
+      "what": "when the run on screen moves, waits or gives way to the backdrop",
+      "where": [
+        [
+          "docs/design/shell.md",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Whoever builds the stage has to invent these calls or hand it `state`; then a change to pausing or to the way into a run means editing both files, which is the flow repair that came up in 7 commits."
+    },
+    {
+      "action": {
+        "assignee": "design",
+        "done_when": "`tsubo.py check` no longer raises finding 19b17fa8359a and the test command is green",
+        "instruction": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in. This concerns src/shell.ts, src/ui/menus.ts (docs/design/shell.md:1). `menus.ts` hides the sound settings (line 143) but offers only 'apply settings', while the shell keeps the keys outside a run (line 145). Those are M and N, which today write `save.muted` and `save.music`, persist and apply (shell.ts 464-465). So the shell must still know the fields and the order of the three steps; `muted` is changed nowhere else.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "design",
+        "trigger": "done"
+      },
+      "caller_after": "menus.toggleMuted();",
+      "caller_before": "save.muted = !save.muted; persist(); menus.applySettings();",
+      "carried": 0,
+      "closed": "2026-12-22T17:21:54Z",
+      "closed_why": "`menus.ts` now offers `toggle('muted' | 'music')`, and lines 71 and 277 say the shell only reads the key while the menus change the setting, store it and apply it.",
+      "commit": null,
+      "due": false,
+      "evidence": "`menus.ts` hides the sound settings (line 143) but offers only 'apply settings', while the shell keeps the keys outside a run (line 145). Those are M and N, which today write `save.muted` and `save.music`, persist and apply (shell.ts 464-465). So the shell must still know the fields and the order of the three steps; `muted` is changed nowhere else.",
+      "facts": {},
+      "fingerprint": "19b17fa8359a",
+      "first_seen": "2026-12-22T17:15:40Z",
+      "fix": "interface",
+      "headline": "How a sound setting is changed, kept and applied would be known to `src/shell.ts` and `src/ui/menus.ts`",
+      "last_seen": "2026-12-22T17:15:40Z",
+      "level": "code",
+      "pack": "aposd",
+      "public": true,
+      "remedy": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in.",
+      "rule": "aposd/design-information-hiding",
+      "seen_in_change": null,
+      "severity": "blocking",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+      "status": "resolved",
+      "symbols": [
+        "docs/design/shell.md::src/shell.ts",
+        "docs/design/shell.md::src/ui/menus.ts"
+      ],
+      "symptom": "change-amplification",
+      "tier": "document",
+      "title": "Design: decision with several owners",
+      "what": "how a sound setting is changed, kept and applied",
+      "where": [
+        [
+          "docs/design/shell.md",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Any change to how a setting is stored or applied has to be made in the menu's chips and again in the shell's key handling, and forgetting one step leaves the sound and the saved choice apart."
+    },
+    {
+      "action": {
+        "assignee": "design",
+        "done_when": "`tsubo.py check` no longer raises finding 7039be41d306 and the test command is green",
+        "instruction": "Move the rules into functions or a module that take values and return values, and let the technical code call them. This concerns src/modes/race.ts (docs/design/shell.md:1). `race.ts` holds posting, ranks, banner delays, the name and rating boxes and challenges together (line 140). The rules in it (post only a better, untuned run; never report a private test; which banner; ask a name only for an unnamed top 10; rate only after that) sit with the server calls, timers, boxes and clipboard. The document proposes no part that takes the result and the answer and returns what to do.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "design",
+        "trigger": "done"
+      },
+      "caller_after": "const next = afterPost(posted, race);  // plain values in and out; race.ts carries it out",
+      "caller_before": "race.ended();  // decides, posts, waits and opens boxes in one place",
+      "carried": 0,
+      "closed": "2026-12-22T17:21:54Z",
+      "closed_why": "Line 281 now writes what a server answer means (which line, which banner) as plain functions without side effects, apart from the calls. Whether to post rests on `better` and `postable`, which already are plain functions in other files.",
+      "commit": null,
+      "due": false,
+      "evidence": "`race.ts` holds posting, ranks, banner delays, the name and rating boxes and challenges together (line 140). The rules in it (post only a better, untuned run; never report a private test; which banner; ask a name only for an unnamed top 10; rate only after that) sit with the server calls, timers, boxes and clipboard. The document proposes no part that takes the result and the answer and returns what to do.",
+      "facts": {},
+      "fingerprint": "7039be41d306",
+      "first_seen": "2026-12-22T17:15:40Z",
+      "fix": "interface",
+      "headline": "The product's own rules would depend on technical details in `src/modes/race.ts`",
+      "last_seen": "2026-12-22T17:15:40Z",
+      "level": "code",
+      "pack": "ctfiyh",
+      "public": true,
+      "remedy": "Move the rules into functions or a module that take values and return values, and let the technical code call them.",
+      "rule": "ctfiyh/design-unpolluted-core",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "Code That Fits in Your Head, ch. 4 and §13.1.3",
+      "status": "resolved",
+      "symbols": [
+        "docs/design/shell.md::src/modes/race.ts"
+      ],
+      "symptom": "change-amplification",
+      "tier": "document",
+      "title": "Design: rules tied to technical details",
+      "what": "the rules for what happens to a race result",
+      "where": [
+        [
+          "docs/design/shell.md",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Each of the frequent additions after a race can be tested only with a faked server, clock and page, though the decision itself needs none of them."
+    }
+  ],
+  "mode": "design",
+  "new": [],
+  "not_checked": [],
+  "open_elsewhere": [
+    {
+      "action": {
+        "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding 902212d16072 and the test command is green",
+        "instruction": "Move the work its users repeat into the module, so that the common use is one short call. This concerns src/online/identity.ts (src/shell.ts:91, src/shell.ts:55, src/online/identity.ts:38, src/online/identity.ts:51). src/online/identity.ts offers single steps (newKey, holdKey, storeKey, settleKey) and leaves the order to its user. To replace a key, src/shell.ts has to make one, hold it aside, ask the server, let go of it only if the server really refused, store it and let go again, and call settleKey at the next start. The reasons for this order are in comments in both files.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "const { key, kept } = await replaceKey(storage(), random, api.replaceKey)",
+      "caller_before": "holdKey(...); await api.replaceKey(next); storeKey(...); holdKey(storage(), null)",
+      "carried": 0,
+      "due": false,
+      "evidence": "src/online/identity.ts offers single steps (newKey, holdKey, storeKey, settleKey) and leaves the order to its user. To replace a key, src/shell.ts has to make one, hold it aside, ask the server, let go of it only if the server really refused, store it and let go again, and call settleKey at the next start. The reasons for this order are in comments in both files.",
+      "facts": {},
+      "fingerprint": "902212d16072",
+      "first_seen": "2026-12-22T00:55:04Z",
+      "fix": "interface",
+      "headline": "`src/online/identity.ts` asks its users to know nearly as much as it hides",
+      "last_seen": "2026-12-22T00:55:04Z",
+      "level": "architecture",
+      "pack": "aposd",
+      "places": [
+        "src/shell.ts:91",
+        "src/shell.ts:55",
+        "src/online/identity.ts:38",
+        "src/online/identity.ts:51"
+      ],
+      "public": true,
+      "remedy": "Move the work its users repeat into the module, so that the common use is one short call.",
+      "rule": "aposd/architecture-deep-modules",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 4",
+      "status": "open",
+      "symbols": [
+        "src/online/identity.ts"
+      ],
+      "symptom": "cognitive-load",
+      "tier": "judgment",
+      "title": "Architecture: shallow module",
+      "what": "",
+      "where": [
+        [
+          "src/online/identity.ts",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Whoever touches the key replacement has to know the whole protocol from two files, and a step in the wrong order locks a player out of their tracks and results for good, since there is no other way to log in."
+    },
+    {
+      "action": {
+        "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding dc5428e65e22 and the test command is green",
+        "instruction": "Move each feature's decisions into the module that owns the feature, and leave only the wiring here. This concerns src/shell.ts (src/shell.ts:248, src/shell.ts:288, src/shell.ts:187, src/shell.ts:328, src/shell.ts:91, src/shell.ts:105). startApp in src/shell.ts connects the parts, but also decides what belongs to single features: when a race is posted and what the player is told about it (finishRace), how a match is scored and recorded (dispatch, trackEnded), the text of every result screen (viewFor), how a player's secret key is replaced, which music level goes with a difficulty, and how a challenge link is made. All of it shares one set of variables inside one function, and there is no test file for it.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "",
+      "caller_before": "",
+      "carried": 0,
+      "due": false,
+      "evidence": "startApp in src/shell.ts connects the parts, but also decides what belongs to single features: when a race is posted and what the player is told about it (finishRace), how a match is scored and recorded (dispatch, trackEnded), the text of every result screen (viewFor), how a player's secret key is replaced, which music level goes with a difficulty, and how a challenge link is made. All of it shares one set of variables inside one function, and there is no test file for it.",
+      "facts": {
+        "imports": {
+          "src": 5,
+          "src/audio": 1,
+          "src/input": 1,
+          "src/online": 8,
+          "src/render": 1,
+          "src/sim": 6,
+          "src/tracks": 1,
+          "src/ui": 9
+        }
+      },
+      "fingerprint": "dc5428e65e22",
+      "first_seen": "2026-12-22T00:55:04Z",
+      "fix": "interface",
+      "headline": "Almost everything runs through `src/shell.ts`",
+      "last_seen": "2026-12-22T00:55:04Z",
+      "level": "architecture",
+      "pack": "aposd",
+      "places": [
+        "src/shell.ts:248",
+        "src/shell.ts:288",
+        "src/shell.ts:187",
+        "src/shell.ts:328",
+        "src/shell.ts:91",
+        "src/shell.ts:105"
+      ],
+      "public": true,
+      "remedy": "Move each feature's decisions into the module that owns the feature, and leave only the wiring here.",
+      "rule": "aposd/architecture-hub",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 2",
+      "status": "open",
+      "symbols": [
+        "src/shell.ts"
+      ],
+      "symptom": "cognitive-load",
+      "tier": "fact",
+      "title": "Architecture: everything runs through one file",
+      "what": "",
+      "where": [
+        [
+          "src/shell.ts",
+          1,
+          516
+        ]
+      ],
+      "who_pays": "Whoever changes the online race, the match, the key replacement or a result screen edits the same 500-line function, has to work out which shared variables the other features rely on, and has no test to say what broke."
+    },
+    {
+      "action": {
+        "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding 552999aa32af and the test command is green",
+        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/gen/check.ts, src/online/trackFile.ts, src/sim, src/tracks/playable.ts, src/ui/mineScreen.ts (src/sim/track.ts:3, src/online/trackFile.ts:5, src/gen/check.ts:4, src/gen/check.ts:128, src/tracks/playable.ts:10, src/ui/mineScreen.ts:36). src/sim/track.ts knows which letter is which tile but keeps the table to itself. src/online/trackFile.ts has its own list of allowed letters, src/ui/mineScreen.ts its own legend, and src/gen/check.ts (twice) and src/tracks/playable.ts each say again that a space and P cannot be stood on.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "import { TILE_LETTERS, isFloor } from '../sim/track'",
+      "caller_before": "const TILES = '.GRBCPW ';",
+      "carried": 0,
+      "due": false,
+      "evidence": "src/sim/track.ts knows which letter is which tile but keeps the table to itself. src/online/trackFile.ts has its own list of allowed letters, src/ui/mineScreen.ts its own legend, and src/gen/check.ts (twice) and src/tracks/playable.ts each say again that a space and P cannot be stood on.",
+      "facts": {},
+      "fingerprint": "552999aa32af",
+      "first_seen": "2026-12-22T00:55:04Z",
+      "fix": "interface",
+      "headline": "Several parts each have to know the letters of a track and which of them are floor: `src/gen/check.ts`, `src/online/trackFile.ts`, `src/sim`, `src/tracks/playable.ts` and 1 more",
+      "last_seen": "2026-12-22T00:55:04Z",
+      "level": "architecture",
+      "pack": "aposd",
+      "places": [
+        "src/sim/track.ts:3",
+        "src/online/trackFile.ts:5",
+        "src/gen/check.ts:4",
+        "src/gen/check.ts:128",
+        "src/tracks/playable.ts:10",
+        "src/ui/mineScreen.ts:36"
+      ],
+      "public": true,
+      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+      "rule": "aposd/architecture-one-owner",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+      "status": "open",
+      "symbols": [
+        "src/gen/check.ts",
+        "src/online/trackFile.ts",
+        "src/sim",
+        "src/tracks/playable.ts",
+        "src/ui/mineScreen.ts"
+      ],
+      "symptom": "change-amplification",
+      "tier": "judgment",
+      "title": "Architecture: decision with several owners",
+      "what": "the letters of a track and which of them are floor",
+      "where": [
+        [
+          "src/gen/check.ts",
+          1,
+          1
+        ],
+        [
+          "src/online/trackFile.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/ball.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/collide.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/driver.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/game.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/replay.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/testkit.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/track.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/tuning.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/types.ts",
+          1,
+          1
+        ],
+        [
+          "src/tracks/playable.ts",
+          1,
+          1
+        ],
+        [
+          "src/ui/mineScreen.ts",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Whoever adds a kind of tile has to edit five files besides the physics; a missed one means that uploads with the new letter are refused, or that the route check takes a tile nobody can stand on for ordinary floor."
+    },
+    {
+      "action": {
+        "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding 020d116e65a8 and the test command is green",
+        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/gen/check.ts, src/sim (src/gen/check.ts:132, src/gen/check.ts:136, src/gen/check.ts:151, src/sim/tuning.ts:7, src/sim/ball.ts:31). The physics decide this through src/sim/tuning.ts (jump speed, gravity, respawnBack: 6) and respawnSpot in src/sim/ball.ts. reachable in src/gen/check.ts, which decides whether an uploaded track is possible at all, has it again as fixed numbers: up to 3 rows for a jump, up to 5 from blue, and a return 6 rows back to the nearest lane that is not blue or white.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "",
+      "caller_before": "",
+      "carried": 0,
+      "due": false,
+      "evidence": "The physics decide this through src/sim/tuning.ts (jump speed, gravity, respawnBack: 6) and respawnSpot in src/sim/ball.ts. reachable in src/gen/check.ts, which decides whether an uploaded track is possible at all, has it again as fixed numbers: up to 3 rows for a jump, up to 5 from blue, and a return 6 rows back to the nearest lane that is not blue or white.",
+      "facts": {},
+      "fingerprint": "020d116e65a8",
+      "first_seen": "2026-12-22T00:55:04Z",
+      "fix": "interface",
+      "headline": "Several parts each have to know how far the ball can jump and where it comes back: `src/gen/check.ts` and `src/sim`",
+      "last_seen": "2026-12-22T00:55:04Z",
+      "level": "architecture",
+      "pack": "aposd",
+      "places": [
+        "src/gen/check.ts:132",
+        "src/gen/check.ts:136",
+        "src/gen/check.ts:151",
+        "src/sim/tuning.ts:7",
+        "src/sim/ball.ts:31"
+      ],
+      "public": true,
+      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+      "rule": "aposd/architecture-one-owner",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+      "status": "open",
+      "symbols": [
+        "src/gen/check.ts",
+        "src/sim"
+      ],
+      "symptom": "change-amplification",
+      "tier": "judgment",
+      "title": "Architecture: decision with several owners",
+      "what": "how far the ball can jump and where it comes back",
+      "where": [
+        [
+          "src/gen/check.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/ball.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/collide.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/driver.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/game.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/replay.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/testkit.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/track.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/tuning.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/types.ts",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Whoever retunes the jump or the respawn distance changes the game but not the check, so the server turns down tracks that can be finished, or lets through a gap nobody can jump until the test drivers fail on it, and the reason given to the maker is wrong."
+    },
+    {
+      "action": {
+        "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding 007bc06259eb and the test command is green",
+        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/online/api.ts, src/server (src/server/app.ts:18, src/online/api.ts:28, src/server/mine.ts:15, src/online/api.ts:8, src/server/players.ts:7, src/online/identity.ts:2). The shapes of the answers are written by hand on both sides: Mine in src/server/mine.ts and again in src/online/api.ts, and the refusal codes as Code in src/server/app.ts and as Fail and FAILS in api.ts. The lists already differ: the server can refuse with 'nokey' and 'big', which api.ts does not know and shows as 'down'. The pattern of a player's key is written three times, in src/server/players.ts, src/online/identity.ts and src/online/keyText.ts. api.ts casts what arrives to its own types, so the compiler cannot notice a difference.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "import type { Mine, Code } from '../protocol'",
+      "caller_before": "export interface Mine { ... } // in both src/server/mine.ts and src/online/api.ts",
+      "carried": 0,
+      "due": false,
+      "evidence": "The shapes of the answers are written by hand on both sides: Mine in src/server/mine.ts and again in src/online/api.ts, and the refusal codes as Code in src/server/app.ts and as Fail and FAILS in api.ts. The lists already differ: the server can refuse with 'nokey' and 'big', which api.ts does not know and shows as 'down'. The pattern of a player's key is written three times, in src/server/players.ts, src/online/identity.ts and src/online/keyText.ts. api.ts casts what arrives to its own types, so the compiler cannot notice a difference.",
+      "facts": {},
+      "fingerprint": "007bc06259eb",
+      "first_seen": "2026-12-22T00:55:04Z",
+      "fix": "interface",
+      "headline": "Several parts each have to know what the page and the server send each other: `src/online/api.ts` and `src/server`",
+      "last_seen": "2026-12-22T00:55:04Z",
+      "level": "architecture",
+      "pack": "aposd",
+      "places": [
+        "src/server/app.ts:18",
+        "src/online/api.ts:28",
+        "src/server/mine.ts:15",
+        "src/online/api.ts:8",
+        "src/server/players.ts:7",
+        "src/online/identity.ts:2"
+      ],
+      "public": true,
+      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+      "rule": "aposd/architecture-one-owner",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+      "status": "open",
+      "symbols": [
+        "src/online/api.ts",
+        "src/server"
+      ],
+      "symptom": "change-amplification",
+      "tier": "judgment",
+      "title": "Architecture: decision with several owners",
+      "what": "what the page and the server send each other",
+      "where": [
+        [
+          "src/online/api.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/app.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/cleanup.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/db.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/http.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/jobs.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/limits.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/main.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/mine.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/players.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/results.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/routes.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/snapshot.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/stats.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/testkit.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/tracks.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/votes.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/worker.ts",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Whoever adds a field or a refusal on the server gets no error when the page is not changed with it; the player sees a missing value or is told that the server is down."
+    },
+    {
+      "action": {
+        "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding 10eba32535b9 and the test command is green",
+        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/rivals.ts, src/save.ts, src/sim/driver.ts (src/rivals.ts:2, src/sim/driver.ts:24, src/save.ts:16, src/save.ts:36, src/save.ts:38). The five match opponents are two lists that have to be kept in step by position: names in src/rivals.ts and skills as LEVELS in src/sim/driver.ts. src/save.ts has the number five again in its defaults and in the checks on a stored game.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "",
+      "caller_before": "",
+      "carried": 0,
+      "due": false,
+      "evidence": "The five match opponents are two lists that have to be kept in step by position: names in src/rivals.ts and skills as LEVELS in src/sim/driver.ts. src/save.ts has the number five again in its defaults and in the checks on a stored game.",
+      "facts": {},
+      "fingerprint": "10eba32535b9",
+      "first_seen": "2026-12-22T00:55:04Z",
+      "fix": "interface",
+      "headline": "Several parts each have to know how many rivals there are and in which order: `src/rivals.ts`, `src/save.ts` and `src/sim/driver.ts`",
+      "last_seen": "2026-12-22T00:55:04Z",
+      "level": "architecture",
+      "pack": "aposd",
+      "places": [
+        "src/rivals.ts:2",
+        "src/sim/driver.ts:24",
+        "src/save.ts:16",
+        "src/save.ts:36",
+        "src/save.ts:38"
+      ],
+      "public": true,
+      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+      "rule": "aposd/architecture-one-owner",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+      "status": "open",
+      "symbols": [
+        "src/rivals.ts",
+        "src/save.ts",
+        "src/sim/driver.ts"
+      ],
+      "symptom": "change-amplification",
+      "tier": "judgment",
+      "title": "Architecture: decision with several owners",
+      "what": "how many rivals there are and in which order",
+      "where": [
+        [
+          "src/rivals.ts",
+          1,
+          1
+        ],
+        [
+          "src/save.ts",
+          1,
+          1
+        ],
+        [
+          "src/sim/driver.ts",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Whoever adds a sixth rival has to edit three files; if save.ts is missed, choosing the new rival is not remembered, and if its length check is raised without converting old saves, players lose their record of wins and losses."
+    },
+    {
+      "action": {
+        "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding 23743bb89d85 and the test command is green",
+        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/server, src/shell.ts, src/ui/mineScreen.ts (src/server/mine.ts:44, src/server/mine.ts:154, src/shell.ts:263, src/ui/mineScreen.ts:194, src/ui/mineScreen.ts:31, src/server/votes.ts:22). A track may be published once its maker has driven a quarter of it, or all of it if the test drivers could not finish. src/server/mine.ts writes this three times (canPublish, the publish route, the difficulty route), and src/shell.ts and src/ui/mineScreen.ts work it out again from the row numbers. The same quarter decides who may vote, in src/server/votes.ts and src/server/results.ts. The goals for another public place (25 players, 10 votes, 3.5 stars) and the 6 months and 100 best that keep a track are also typed twice, in the server and in mineScreen.ts. They already disagree: shell.ts forgets the second half of the rule and tells the maker of a track the drivers could not finish that it can be published after a quarter, which the server then refuses.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "posted.canPublish ? 'the track can be published' : ...",
+      "caller_before": "(r.best?.rows ?? 0) * 4 >= r.rows ? 'the track can be published' : ...",
+      "carried": 0,
+      "due": false,
+      "evidence": "A track may be published once its maker has driven a quarter of it, or all of it if the test drivers could not finish. src/server/mine.ts writes this three times (canPublish, the publish route, the difficulty route), and src/shell.ts and src/ui/mineScreen.ts work it out again from the row numbers. The same quarter decides who may vote, in src/server/votes.ts and src/server/results.ts. The goals for another public place (25 players, 10 votes, 3.5 stars) and the 6 months and 100 best that keep a track are also typed twice, in the server and in mineScreen.ts. They already disagree: shell.ts forgets the second half of the rule and tells the maker of a track the drivers could not finish that it can be published after a quarter, which the server then refuses.",
+      "facts": {},
+      "fingerprint": "23743bb89d85",
+      "first_seen": "2026-12-22T00:55:04Z",
+      "fix": "interface",
+      "headline": "Several parts each have to know the rules for publishing a track and keeping it: `src/server`, `src/shell.ts` and `src/ui/mineScreen.ts`",
+      "last_seen": "2026-12-22T00:55:04Z",
+      "level": "architecture",
+      "pack": "aposd",
+      "places": [
+        "src/server/mine.ts:44",
+        "src/server/mine.ts:154",
+        "src/shell.ts:263",
+        "src/ui/mineScreen.ts:194",
+        "src/ui/mineScreen.ts:31",
+        "src/server/votes.ts:22"
+      ],
+      "public": true,
+      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+      "rule": "aposd/architecture-one-owner",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+      "status": "open",
+      "symbols": [
+        "src/server",
+        "src/shell.ts",
+        "src/ui/mineScreen.ts"
+      ],
+      "symptom": "change-amplification",
+      "tier": "judgment",
+      "title": "Architecture: decision with several owners",
+      "what": "the rules for publishing a track and keeping it",
+      "where": [
+        [
+          "src/server/app.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/cleanup.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/db.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/http.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/jobs.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/limits.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/main.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/mine.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/players.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/results.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/routes.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/snapshot.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/stats.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/testkit.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/tracks.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/votes.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/worker.ts",
+          1,
+          1
+        ],
+        [
+          "src/shell.ts",
+          1,
+          1
+        ],
+        [
+          "src/ui/mineScreen.ts",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Whoever changes what it takes to publish, vote or keep a track has to find the server routes, their SQL and two screens, or makers are promised something the server refuses, as happens today."
+    },
+    {
+      "action": {
+        "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding fb21c957ca2f and the test command is green",
+        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/server, src/tracks/endurance.ts, src/tracks/judge.ts, src/tracks/proof.ts (src/tracks/judge.ts:18, src/server/results.ts:47, src/server/mine.ts:42, src/tracks/judge.ts:77, src/tracks/endurance.ts:7, src/tracks/proof.ts:1). src/tracks/judge.ts holds most of this rule, but takes the checkpoint distance and the pace from the file about the Endurance track (src/tracks/endurance.ts) and the time allowance from src/tracks/proof.ts, whose first line says it is test support that the game does not use, although the server runs it. The limit of 1000 rows is LONG in judge.ts and a bare number in the SQL of src/server/results.ts; the predicted time (expert time times 1.2) is worked out in judge.ts and again in src/server/mine.ts.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "",
+      "caller_before": "",
+      "carried": 0,
+      "due": false,
+      "evidence": "src/tracks/judge.ts holds most of this rule, but takes the checkpoint distance and the pace from the file about the Endurance track (src/tracks/endurance.ts) and the time allowance from src/tracks/proof.ts, whose first line says it is test support that the game does not use, although the server runs it. The limit of 1000 rows is LONG in judge.ts and a bare number in the SQL of src/server/results.ts; the predicted time (expert time times 1.2) is worked out in judge.ts and again in src/server/mine.ts.",
+      "facts": {},
+      "fingerprint": "fb21c957ca2f",
+      "first_seen": "2026-12-22T00:55:04Z",
+      "fix": "interface",
+      "headline": "Several parts each have to know how a track gets its clock and checkpoints: `src/server`, `src/tracks/endurance.ts`, `src/tracks/judge.ts` and `src/tracks/proof.ts`",
+      "last_seen": "2026-12-22T00:55:04Z",
+      "level": "architecture",
+      "pack": "aposd",
+      "places": [
+        "src/tracks/judge.ts:18",
+        "src/server/results.ts:47",
+        "src/server/mine.ts:42",
+        "src/tracks/judge.ts:77",
+        "src/tracks/endurance.ts:7",
+        "src/tracks/proof.ts:1"
+      ],
+      "public": true,
+      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+      "rule": "aposd/architecture-one-owner",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+      "status": "open",
+      "symbols": [
+        "src/server",
+        "src/tracks/endurance.ts",
+        "src/tracks/judge.ts",
+        "src/tracks/proof.ts"
+      ],
+      "symptom": "change-amplification",
+      "tier": "judgment",
+      "title": "Architecture: decision with several owners",
+      "what": "how a track gets its clock and checkpoints",
+      "where": [
+        [
+          "src/server/app.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/cleanup.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/db.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/http.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/jobs.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/limits.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/main.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/mine.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/players.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/results.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/routes.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/snapshot.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/stats.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/testkit.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/tracks.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/votes.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/worker.ts",
+          1,
+          1
+        ],
+        [
+          "src/tracks/endurance.ts",
+          1,
+          1
+        ],
+        [
+          "src/tracks/judge.ts",
+          1,
+          1
+        ],
+        [
+          "src/tracks/proof.ts",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Whoever makes checkpoints closer together or gives long tracks another clock has to find five files, one of them labelled as test code; if the SQL is missed, a long track that the drivers could not finish gets the wrong clock once its maker finishes it."
+    },
+    {
+      "action": {
+        "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding 6e6c815f7b8b and the test command is green",
+        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/server/mine.ts, src/server/stats.ts, src/server/tracks.ts, src/server/votes.ts (src/server/tracks.ts:33, src/server/tracks.ts:52, src/server/mine.ts:30, src/server/mine.ts:58, src/server/stats.ts:73, src/server/votes.ts:29). Results and votes of hidden players do not count. src/server/tracks.ts has this as VISIBLE but does not export it; the condition 'not hidden', with the join to the player that it needs, is typed out again in the queries of src/server/mine.ts, src/server/stats.ts, src/server/votes.ts and in FIGURES in tracks.ts itself.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "",
+      "caller_before": "",
+      "carried": 0,
+      "due": false,
+      "evidence": "Results and votes of hidden players do not count. src/server/tracks.ts has this as VISIBLE but does not export it; the condition 'not hidden', with the join to the player that it needs, is typed out again in the queries of src/server/mine.ts, src/server/stats.ts, src/server/votes.ts and in FIGURES in tracks.ts itself.",
+      "facts": {},
+      "fingerprint": "6e6c815f7b8b",
+      "first_seen": "2026-12-22T00:55:04Z",
+      "fix": "interface",
+      "headline": "Several parts each have to know which results and votes count: `src/server/mine.ts`, `src/server/stats.ts`, `src/server/tracks.ts` and `src/server/votes.ts`",
+      "last_seen": "2026-12-22T00:55:04Z",
+      "level": "architecture",
+      "pack": "aposd",
+      "places": [
+        "src/server/tracks.ts:33",
+        "src/server/tracks.ts:52",
+        "src/server/mine.ts:30",
+        "src/server/mine.ts:58",
+        "src/server/stats.ts:73",
+        "src/server/votes.ts:29"
+      ],
+      "public": true,
+      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
+      "rule": "aposd/architecture-one-owner",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+      "status": "open",
+      "symbols": [
+        "src/server/mine.ts",
+        "src/server/stats.ts",
+        "src/server/tracks.ts",
+        "src/server/votes.ts"
+      ],
+      "symptom": "change-amplification",
+      "tier": "judgment",
+      "title": "Architecture: decision with several owners",
+      "what": "which results and votes count",
+      "where": [
+        [
+          "src/server/mine.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/stats.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/tracks.ts",
+          1,
+          1
+        ],
+        [
+          "src/server/votes.ts",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Whoever adds another reason for not counting someone, such as a flagged result, has to change about a dozen queries in four files; a missed one lets those results still earn a maker public places or move a track's rating."
+    },
+    {
+      "about": [
+        "ready",
+        "running"
+      ],
+      "action": {
+        "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding d38fe769fd31 and the test command is green",
+        "instruction": "Let the module that owns the decision answer the question its users are really asking, such as is_open(order) instead of comparing states, and use that everywhere. This concerns the whole codebase (src/sim/game.ts:56, src/sim/replay.ts:63, src/online/ghost.ts:25, src/tracks/judge.ts:35, src/tracks/proof.ts:15, src/shell.ts:494). src/sim/game.ts has ended(phase), which src/app.ts and one place in src/shell.ts use. Six files still work it out themselves by comparing the phase with 'ready' and 'running': src/online/ghost.ts, src/tracks/judge.ts, src/tracks/proof.ts, src/sim/replay.ts, src/server/testkit.ts and the backdrop in src/shell.ts.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "while (!ended(g.phase)) stepGame(...)",
+      "caller_before": "while (g.phase === 'ready' || g.phase === 'running') stepGame(...)",
+      "carried": 0,
+      "due": false,
+      "evidence": "src/sim/game.ts has ended(phase), which src/app.ts and one place in src/shell.ts use. Six files still work it out themselves by comparing the phase with 'ready' and 'running': src/online/ghost.ts, src/tracks/judge.ts, src/tracks/proof.ts, src/sim/replay.ts, src/server/testkit.ts and the backdrop in src/shell.ts.",
+      "facts": {
+        "shared": [
+          "fall",
+          "ready",
+          "running"
+        ],
+        "spelled_out_in": {
+          "fall": [
+            "src/audio/audio.ts",
+            "src/shell.ts",
+            "src/sim/driver.ts",
+            "src/tracks/judge.ts",
+            "src/tracks/proof.ts"
+          ],
+          "ready": [
+            "src/online/ghost.ts",
+            "src/server/testkit.ts",
+            "src/shell.ts",
+            "src/sim/game.ts",
+            "src/sim/replay.ts",
+            "src/tracks/judge.ts",
+            "src/tracks/proof.ts"
+          ],
+          "running": [
+            "src/audio/audio.ts",
+            "src/online/ghost.ts",
+            "src/server/testkit.ts",
+            "src/shell.ts",
+            "src/sim/game.ts",
+            "src/sim/replay.ts",
+            "src/tracks/judge.ts",
+            "src/tracks/proof.ts",
+            "src/ui/hud.ts"
+          ]
+        }
+      },
+      "fingerprint": "d38fe769fd31",
+      "first_seen": "2026-12-22T00:55:04Z",
+      "fix": "interface",
+      "headline": "Which phases mean that a run is still going is worked out separately in many modules",
+      "last_seen": "2026-12-22T00:55:04Z",
+      "level": "architecture",
+      "pack": "aposd",
+      "places": [
+        "src/sim/game.ts:56",
+        "src/sim/replay.ts:63",
+        "src/online/ghost.ts:25",
+        "src/tracks/judge.ts:35",
+        "src/tracks/proof.ts:15",
+        "src/shell.ts:494"
+      ],
+      "public": true,
+      "remedy": "Let the module that owns the decision answer the question its users are really asking, such as is_open(order) instead of comparing states, and use that everywhere.",
+      "rule": "aposd/architecture-spread-decision",
+      "seen_in_change": null,
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), §5.2",
+      "status": "open",
+      "symbols": [
+        "the whole codebase"
+      ],
+      "symptom": "change-amplification",
+      "tier": "fact",
+      "title": "Architecture: decision spread over many modules",
+      "what": "which phases mean that a run is still going",
+      "where": [
+        [
+          "src/audio/audio.ts",
+          1,
+          148
+        ],
+        [
+          "src/online/ghost.ts",
+          1,
+          34
+        ],
+        [
+          "src/server/testkit.ts",
+          1,
+          87
+        ],
+        [
+          "src/shell.ts",
+          1,
+          516
+        ],
+        [
+          "src/sim/driver.ts",
+          1,
+          114
+        ],
+        [
+          "src/sim/game.ts",
+          1,
+          130
+        ],
+        [
+          "src/sim/replay.ts",
+          1,
+          59
+        ],
+        [
+          "src/tracks/judge.ts",
+          1,
+          74
+        ],
+        [
+          "src/tracks/proof.ts",
+          1,
+          36
+        ],
+        [
+          "src/ui/hud.ts",
+          1,
+          115
+        ]
+      ],
+      "who_pays": "Whoever adds a phase, such as a countdown before the start, has to find all six: the server's replay, the ghost and the track judge would otherwise stop early and give results that differ from the game the player saw."
+    },
     {
       "action": {
         "assignee": "plan",
@@ -6487,6 +7911,57 @@
     {
       "action": {
         "assignee": "plan",
+        "done_when": "`tsubo.py check` no longer raises finding 1bdcd419f232 and the test command is green",
+        "instruction": "Refactor first, so the design is what it would have been with this feature known from the start, then add the feature. This concerns startApp.dispatch, startApp.finishRace, startApp.shareable (src/shell.ts:1). Racing a private test track from My tracks is handled by `r.load.private` checks scattered through the race code: a special branch and early return inside finishRace's submit callback, a guard in `tell`, a flag in the race_end event, a condition in shareable, and another in dispatch's tracksScreen.open.",
+        "must_not": [
+          "change what existing tests assert",
+          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+          "add or upgrade dependencies"
+        ],
+        "note": "",
+        "role": "plan",
+        "trigger": "backlog"
+      },
+      "caller_after": "",
+      "caller_before": "",
+      "carried": 0,
+      "evidence": "Racing a private test track from My tracks is handled by `r.load.private` checks scattered through the race code: a special branch and early return inside finishRace's submit callback, a guard in `tell`, a flag in the race_end event, a condition in shareable, and another in dispatch's tracksScreen.open.",
+      "facts": {},
+      "fingerprint": "1bdcd419f232",
+      "first_seen": "2026-12-21T16:10:46Z",
+      "fix": "interface",
+      "headline": "`startApp.dispatch`, `startApp.finishRace` and `startApp.shareable` was extended by bolting on, not by redesign",
+      "last_seen": "2026-12-21T16:10:46Z",
+      "pack": "aposd",
+      "public": true,
+      "remedy": "Refactor first, so the design is what it would have been with this feature known from the start, then add the feature.",
+      "rule": "aposd/tactical-patch",
+      "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+      "severity": "advisory",
+      "source": "A Philosophy of Software Design (1st ed.), ch. 3 and §16.1",
+      "status": "open",
+      "symbols": [
+        "src/shell.ts::startApp.dispatch",
+        "src/shell.ts::startApp.finishRace",
+        "src/shell.ts::startApp.shareable"
+      ],
+      "symptom": "cognitive-load",
+      "tier": "judgment",
+      "title": "Tactical patch",
+      "what": "private test tracks",
+      "where": [
+        [
+          "src/shell.ts",
+          1,
+          1
+        ]
+      ],
+      "who_pays": "Each new race feature must remember to ask whether it applies to private tests, and the race-result flow can no longer be described without 'except on a private track' at several points."
+    },
+    {
+      "action": {
+        "assignee": "plan",
         "done_when": "`tsubo.py check` no longer raises finding 5a47eb4aeaf5 and the test command is green",
         "instruction": "Reorganise around knowledge: one module owns each decision and offers every operation that depends on it. This concerns startApp.dispatch, startApp.trackEnded, startApp.viewFor (src/shell.ts:1). The match state (totals, rounds, matchLevel) is reset in act.newMatch when round 0 starts, accumulated in trackEnded when a round ends, turned into a winner and saved in act.matchOver, and worked out again in viewFor and hudLabel: split by when things happen, all sharing the raw arrays inside startApp.",
         "must_not": [
@@ -10236,1245 +11711,9 @@
         ]
       ],
       "who_pays": "addTrack.test.ts, which tests two plain functions (stepsFor and refusalText), has to load three.js and the style sheets first, and an error in the backdrop or the tracks screen breaks it."
-    },
-    {
-      "about": [
-        "mine",
-        "online",
-        "paused",
-        "playing",
-        "trackDone"
-      ],
-      "action": {
-        "assignee": "build",
-        "done_when": "`tsubo.py check` no longer raises finding 726ab90680e1 and the test command is green",
-        "instruction": "Give the decision one owner: a single module whose interface does not mention it, used by both. This concerns src/app.ts, src/shell.ts (src/app.ts:1, src/shell.ts:1). transition in app.ts sends a quit from 'paused' to raceHome(s) when the mode is 'race' and to the title otherwise. The paused case of viewFor in shell.ts writes the same condition again to word its button: state.mode !== 'race' ? 'Back to the title' : homeLabel(). raceHome owns only the race half of the rule.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "build",
-        "trigger": "done"
-      },
-      "caller_after": "label: BACK_TO[quitHome(state)]",
-      "caller_before": "label: state.mode !== 'race' ? 'Back to the title' : homeLabel()",
-      "carried": 0,
-      "closed": "2026-12-22T10:16:13Z",
-      "closed_why": "The condition the finding named is no longer written twice. runHome in app.ts decides where a run goes back to for every mode, transition uses it through goHome for 'quit' from the pause menu and 'continue' from a race result, and the paused and raceDone cases of viewFor both take their label from homeLabel, which asks runHome.",
-      "commit": null,
-      "due": false,
-      "evidence": "transition in app.ts sends a quit from 'paused' to raceHome(s) when the mode is 'race' and to the title otherwise. The paused case of viewFor in shell.ts writes the same condition again to word its button: state.mode !== 'race' ? 'Back to the title' : homeLabel(). raceHome owns only the race half of the rule.",
-      "facts": {
-        "shared": [
-          "arcade",
-          "finished",
-          "match",
-          "matchResult",
-          "mine",
-          "pause",
-          "paused",
-          "phase",
-          "playing",
-          "race",
-          "raceDone",
-          "runOver",
-          "title",
-          "trackDone",
-          "win"
-        ]
-      },
-      "fingerprint": "726ab90680e1",
-      "first_seen": "2026-12-21T16:10:46Z",
-      "fix": "local",
-      "headline": "`src/app.ts` and `src/shell.ts` both know where quitting a paused run leads",
-      "last_seen": "2026-12-22T10:07:46Z",
-      "level": "code",
-      "pack": "aposd",
-      "public": true,
-      "remedy": "Give the decision one owner: a single module whose interface does not mention it, used by both.",
-      "rule": "aposd/information-leakage",
-      "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
-      "severity": "blocking",
-      "source": "A Philosophy of Software Design (1st ed.), §5.2",
-      "status": "resolved",
-      "symbols": [
-        "src/app.ts",
-        "src/shell.ts"
-      ],
-      "symptom": "change-amplification",
-      "tier": "fact",
-      "title": "Information leakage",
-      "what": "where quitting a paused run leads",
-      "where": [
-        [
-          "src/app.ts",
-          1,
-          1
-        ],
-        [
-          "src/shell.ts",
-          1,
-          1
-        ]
-      ],
-      "who_pays": "Whoever makes quitting a match lead back to the match set-up changes transition and must also know about the paused case of viewFor, or the button promises the title and goes elsewhere."
     }
   ],
-  "mode": "audit",
-  "not_checked": [],
-  "open_elsewhere": [
-    {
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding 902212d16072 and the test command is green",
-        "instruction": "Move the work its users repeat into the module, so that the common use is one short call. This concerns src/online/identity.ts (src/shell.ts:91, src/shell.ts:55, src/online/identity.ts:38, src/online/identity.ts:51). src/online/identity.ts offers single steps (newKey, holdKey, storeKey, settleKey) and leaves the order to its user. To replace a key, src/shell.ts has to make one, hold it aside, ask the server, let go of it only if the server really refused, store it and let go again, and call settleKey at the next start. The reasons for this order are in comments in both files.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "const { key, kept } = await replaceKey(storage(), random, api.replaceKey)",
-      "caller_before": "holdKey(...); await api.replaceKey(next); storeKey(...); holdKey(storage(), null)",
-      "carried": 0,
-      "due": false,
-      "evidence": "src/online/identity.ts offers single steps (newKey, holdKey, storeKey, settleKey) and leaves the order to its user. To replace a key, src/shell.ts has to make one, hold it aside, ask the server, let go of it only if the server really refused, store it and let go again, and call settleKey at the next start. The reasons for this order are in comments in both files.",
-      "facts": {},
-      "fingerprint": "902212d16072",
-      "first_seen": "2026-12-22T00:55:04Z",
-      "fix": "interface",
-      "headline": "`src/online/identity.ts` asks its users to know nearly as much as it hides",
-      "last_seen": "2026-12-22T00:55:04Z",
-      "level": "architecture",
-      "pack": "aposd",
-      "places": [
-        "src/shell.ts:91",
-        "src/shell.ts:55",
-        "src/online/identity.ts:38",
-        "src/online/identity.ts:51"
-      ],
-      "public": true,
-      "remedy": "Move the work its users repeat into the module, so that the common use is one short call.",
-      "rule": "aposd/architecture-deep-modules",
-      "seen_in_change": null,
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), ch. 4",
-      "status": "open",
-      "symbols": [
-        "src/online/identity.ts"
-      ],
-      "symptom": "cognitive-load",
-      "tier": "judgment",
-      "title": "Architecture: shallow module",
-      "what": "",
-      "where": [
-        [
-          "src/online/identity.ts",
-          1,
-          1
-        ]
-      ],
-      "who_pays": "Whoever touches the key replacement has to know the whole protocol from two files, and a step in the wrong order locks a player out of their tracks and results for good, since there is no other way to log in."
-    },
-    {
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding dc5428e65e22 and the test command is green",
-        "instruction": "Move each feature's decisions into the module that owns the feature, and leave only the wiring here. This concerns src/shell.ts (src/shell.ts:248, src/shell.ts:288, src/shell.ts:187, src/shell.ts:328, src/shell.ts:91, src/shell.ts:105). startApp in src/shell.ts connects the parts, but also decides what belongs to single features: when a race is posted and what the player is told about it (finishRace), how a match is scored and recorded (dispatch, trackEnded), the text of every result screen (viewFor), how a player's secret key is replaced, which music level goes with a difficulty, and how a challenge link is made. All of it shares one set of variables inside one function, and there is no test file for it.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "",
-      "caller_before": "",
-      "carried": 0,
-      "due": false,
-      "evidence": "startApp in src/shell.ts connects the parts, but also decides what belongs to single features: when a race is posted and what the player is told about it (finishRace), how a match is scored and recorded (dispatch, trackEnded), the text of every result screen (viewFor), how a player's secret key is replaced, which music level goes with a difficulty, and how a challenge link is made. All of it shares one set of variables inside one function, and there is no test file for it.",
-      "facts": {
-        "imports": {
-          "src": 5,
-          "src/audio": 1,
-          "src/input": 1,
-          "src/online": 8,
-          "src/render": 1,
-          "src/sim": 6,
-          "src/tracks": 1,
-          "src/ui": 9
-        }
-      },
-      "fingerprint": "dc5428e65e22",
-      "first_seen": "2026-12-22T00:55:04Z",
-      "fix": "interface",
-      "headline": "Almost everything runs through `src/shell.ts`",
-      "last_seen": "2026-12-22T00:55:04Z",
-      "level": "architecture",
-      "pack": "aposd",
-      "places": [
-        "src/shell.ts:248",
-        "src/shell.ts:288",
-        "src/shell.ts:187",
-        "src/shell.ts:328",
-        "src/shell.ts:91",
-        "src/shell.ts:105"
-      ],
-      "public": true,
-      "remedy": "Move each feature's decisions into the module that owns the feature, and leave only the wiring here.",
-      "rule": "aposd/architecture-hub",
-      "seen_in_change": null,
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), ch. 2",
-      "status": "open",
-      "symbols": [
-        "src/shell.ts"
-      ],
-      "symptom": "cognitive-load",
-      "tier": "fact",
-      "title": "Architecture: everything runs through one file",
-      "what": "",
-      "where": [
-        [
-          "src/shell.ts",
-          1,
-          516
-        ]
-      ],
-      "who_pays": "Whoever changes the online race, the match, the key replacement or a result screen edits the same 500-line function, has to work out which shared variables the other features rely on, and has no test to say what broke."
-    },
-    {
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding 552999aa32af and the test command is green",
-        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/gen/check.ts, src/online/trackFile.ts, src/sim, src/tracks/playable.ts, src/ui/mineScreen.ts (src/sim/track.ts:3, src/online/trackFile.ts:5, src/gen/check.ts:4, src/gen/check.ts:128, src/tracks/playable.ts:10, src/ui/mineScreen.ts:36). src/sim/track.ts knows which letter is which tile but keeps the table to itself. src/online/trackFile.ts has its own list of allowed letters, src/ui/mineScreen.ts its own legend, and src/gen/check.ts (twice) and src/tracks/playable.ts each say again that a space and P cannot be stood on.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "import { TILE_LETTERS, isFloor } from '../sim/track'",
-      "caller_before": "const TILES = '.GRBCPW ';",
-      "carried": 0,
-      "due": false,
-      "evidence": "src/sim/track.ts knows which letter is which tile but keeps the table to itself. src/online/trackFile.ts has its own list of allowed letters, src/ui/mineScreen.ts its own legend, and src/gen/check.ts (twice) and src/tracks/playable.ts each say again that a space and P cannot be stood on.",
-      "facts": {},
-      "fingerprint": "552999aa32af",
-      "first_seen": "2026-12-22T00:55:04Z",
-      "fix": "interface",
-      "headline": "Several parts each have to know the letters of a track and which of them are floor: `src/gen/check.ts`, `src/online/trackFile.ts`, `src/sim`, `src/tracks/playable.ts` and 1 more",
-      "last_seen": "2026-12-22T00:55:04Z",
-      "level": "architecture",
-      "pack": "aposd",
-      "places": [
-        "src/sim/track.ts:3",
-        "src/online/trackFile.ts:5",
-        "src/gen/check.ts:4",
-        "src/gen/check.ts:128",
-        "src/tracks/playable.ts:10",
-        "src/ui/mineScreen.ts:36"
-      ],
-      "public": true,
-      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
-      "rule": "aposd/architecture-one-owner",
-      "seen_in_change": null,
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
-      "status": "open",
-      "symbols": [
-        "src/gen/check.ts",
-        "src/online/trackFile.ts",
-        "src/sim",
-        "src/tracks/playable.ts",
-        "src/ui/mineScreen.ts"
-      ],
-      "symptom": "change-amplification",
-      "tier": "judgment",
-      "title": "Architecture: decision with several owners",
-      "what": "the letters of a track and which of them are floor",
-      "where": [
-        [
-          "src/gen/check.ts",
-          1,
-          1
-        ],
-        [
-          "src/online/trackFile.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/ball.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/collide.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/driver.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/game.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/replay.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/testkit.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/track.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/tuning.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/types.ts",
-          1,
-          1
-        ],
-        [
-          "src/tracks/playable.ts",
-          1,
-          1
-        ],
-        [
-          "src/ui/mineScreen.ts",
-          1,
-          1
-        ]
-      ],
-      "who_pays": "Whoever adds a kind of tile has to edit five files besides the physics; a missed one means that uploads with the new letter are refused, or that the route check takes a tile nobody can stand on for ordinary floor."
-    },
-    {
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding 020d116e65a8 and the test command is green",
-        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/gen/check.ts, src/sim (src/gen/check.ts:132, src/gen/check.ts:136, src/gen/check.ts:151, src/sim/tuning.ts:7, src/sim/ball.ts:31). The physics decide this through src/sim/tuning.ts (jump speed, gravity, respawnBack: 6) and respawnSpot in src/sim/ball.ts. reachable in src/gen/check.ts, which decides whether an uploaded track is possible at all, has it again as fixed numbers: up to 3 rows for a jump, up to 5 from blue, and a return 6 rows back to the nearest lane that is not blue or white.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "",
-      "caller_before": "",
-      "carried": 0,
-      "due": false,
-      "evidence": "The physics decide this through src/sim/tuning.ts (jump speed, gravity, respawnBack: 6) and respawnSpot in src/sim/ball.ts. reachable in src/gen/check.ts, which decides whether an uploaded track is possible at all, has it again as fixed numbers: up to 3 rows for a jump, up to 5 from blue, and a return 6 rows back to the nearest lane that is not blue or white.",
-      "facts": {},
-      "fingerprint": "020d116e65a8",
-      "first_seen": "2026-12-22T00:55:04Z",
-      "fix": "interface",
-      "headline": "Several parts each have to know how far the ball can jump and where it comes back: `src/gen/check.ts` and `src/sim`",
-      "last_seen": "2026-12-22T00:55:04Z",
-      "level": "architecture",
-      "pack": "aposd",
-      "places": [
-        "src/gen/check.ts:132",
-        "src/gen/check.ts:136",
-        "src/gen/check.ts:151",
-        "src/sim/tuning.ts:7",
-        "src/sim/ball.ts:31"
-      ],
-      "public": true,
-      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
-      "rule": "aposd/architecture-one-owner",
-      "seen_in_change": null,
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
-      "status": "open",
-      "symbols": [
-        "src/gen/check.ts",
-        "src/sim"
-      ],
-      "symptom": "change-amplification",
-      "tier": "judgment",
-      "title": "Architecture: decision with several owners",
-      "what": "how far the ball can jump and where it comes back",
-      "where": [
-        [
-          "src/gen/check.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/ball.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/collide.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/driver.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/game.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/replay.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/testkit.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/track.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/tuning.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/types.ts",
-          1,
-          1
-        ]
-      ],
-      "who_pays": "Whoever retunes the jump or the respawn distance changes the game but not the check, so the server turns down tracks that can be finished, or lets through a gap nobody can jump until the test drivers fail on it, and the reason given to the maker is wrong."
-    },
-    {
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding 007bc06259eb and the test command is green",
-        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/online/api.ts, src/server (src/server/app.ts:18, src/online/api.ts:28, src/server/mine.ts:15, src/online/api.ts:8, src/server/players.ts:7, src/online/identity.ts:2). The shapes of the answers are written by hand on both sides: Mine in src/server/mine.ts and again in src/online/api.ts, and the refusal codes as Code in src/server/app.ts and as Fail and FAILS in api.ts. The lists already differ: the server can refuse with 'nokey' and 'big', which api.ts does not know and shows as 'down'. The pattern of a player's key is written three times, in src/server/players.ts, src/online/identity.ts and src/online/keyText.ts. api.ts casts what arrives to its own types, so the compiler cannot notice a difference.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "import type { Mine, Code } from '../protocol'",
-      "caller_before": "export interface Mine { ... } // in both src/server/mine.ts and src/online/api.ts",
-      "carried": 0,
-      "due": false,
-      "evidence": "The shapes of the answers are written by hand on both sides: Mine in src/server/mine.ts and again in src/online/api.ts, and the refusal codes as Code in src/server/app.ts and as Fail and FAILS in api.ts. The lists already differ: the server can refuse with 'nokey' and 'big', which api.ts does not know and shows as 'down'. The pattern of a player's key is written three times, in src/server/players.ts, src/online/identity.ts and src/online/keyText.ts. api.ts casts what arrives to its own types, so the compiler cannot notice a difference.",
-      "facts": {},
-      "fingerprint": "007bc06259eb",
-      "first_seen": "2026-12-22T00:55:04Z",
-      "fix": "interface",
-      "headline": "Several parts each have to know what the page and the server send each other: `src/online/api.ts` and `src/server`",
-      "last_seen": "2026-12-22T00:55:04Z",
-      "level": "architecture",
-      "pack": "aposd",
-      "places": [
-        "src/server/app.ts:18",
-        "src/online/api.ts:28",
-        "src/server/mine.ts:15",
-        "src/online/api.ts:8",
-        "src/server/players.ts:7",
-        "src/online/identity.ts:2"
-      ],
-      "public": true,
-      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
-      "rule": "aposd/architecture-one-owner",
-      "seen_in_change": null,
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
-      "status": "open",
-      "symbols": [
-        "src/online/api.ts",
-        "src/server"
-      ],
-      "symptom": "change-amplification",
-      "tier": "judgment",
-      "title": "Architecture: decision with several owners",
-      "what": "what the page and the server send each other",
-      "where": [
-        [
-          "src/online/api.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/app.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/cleanup.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/db.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/http.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/jobs.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/limits.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/main.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/mine.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/players.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/results.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/routes.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/snapshot.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/stats.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/testkit.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/tracks.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/votes.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/worker.ts",
-          1,
-          1
-        ]
-      ],
-      "who_pays": "Whoever adds a field or a refusal on the server gets no error when the page is not changed with it; the player sees a missing value or is told that the server is down."
-    },
-    {
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding 10eba32535b9 and the test command is green",
-        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/rivals.ts, src/save.ts, src/sim/driver.ts (src/rivals.ts:2, src/sim/driver.ts:24, src/save.ts:16, src/save.ts:36, src/save.ts:38). The five match opponents are two lists that have to be kept in step by position: names in src/rivals.ts and skills as LEVELS in src/sim/driver.ts. src/save.ts has the number five again in its defaults and in the checks on a stored game.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "",
-      "caller_before": "",
-      "carried": 0,
-      "due": false,
-      "evidence": "The five match opponents are two lists that have to be kept in step by position: names in src/rivals.ts and skills as LEVELS in src/sim/driver.ts. src/save.ts has the number five again in its defaults and in the checks on a stored game.",
-      "facts": {},
-      "fingerprint": "10eba32535b9",
-      "first_seen": "2026-12-22T00:55:04Z",
-      "fix": "interface",
-      "headline": "Several parts each have to know how many rivals there are and in which order: `src/rivals.ts`, `src/save.ts` and `src/sim/driver.ts`",
-      "last_seen": "2026-12-22T00:55:04Z",
-      "level": "architecture",
-      "pack": "aposd",
-      "places": [
-        "src/rivals.ts:2",
-        "src/sim/driver.ts:24",
-        "src/save.ts:16",
-        "src/save.ts:36",
-        "src/save.ts:38"
-      ],
-      "public": true,
-      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
-      "rule": "aposd/architecture-one-owner",
-      "seen_in_change": null,
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
-      "status": "open",
-      "symbols": [
-        "src/rivals.ts",
-        "src/save.ts",
-        "src/sim/driver.ts"
-      ],
-      "symptom": "change-amplification",
-      "tier": "judgment",
-      "title": "Architecture: decision with several owners",
-      "what": "how many rivals there are and in which order",
-      "where": [
-        [
-          "src/rivals.ts",
-          1,
-          1
-        ],
-        [
-          "src/save.ts",
-          1,
-          1
-        ],
-        [
-          "src/sim/driver.ts",
-          1,
-          1
-        ]
-      ],
-      "who_pays": "Whoever adds a sixth rival has to edit three files; if save.ts is missed, choosing the new rival is not remembered, and if its length check is raised without converting old saves, players lose their record of wins and losses."
-    },
-    {
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding 23743bb89d85 and the test command is green",
-        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/server, src/shell.ts, src/ui/mineScreen.ts (src/server/mine.ts:44, src/server/mine.ts:154, src/shell.ts:263, src/ui/mineScreen.ts:194, src/ui/mineScreen.ts:31, src/server/votes.ts:22). A track may be published once its maker has driven a quarter of it, or all of it if the test drivers could not finish. src/server/mine.ts writes this three times (canPublish, the publish route, the difficulty route), and src/shell.ts and src/ui/mineScreen.ts work it out again from the row numbers. The same quarter decides who may vote, in src/server/votes.ts and src/server/results.ts. The goals for another public place (25 players, 10 votes, 3.5 stars) and the 6 months and 100 best that keep a track are also typed twice, in the server and in mineScreen.ts. They already disagree: shell.ts forgets the second half of the rule and tells the maker of a track the drivers could not finish that it can be published after a quarter, which the server then refuses.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "posted.canPublish ? 'the track can be published' : ...",
-      "caller_before": "(r.best?.rows ?? 0) * 4 >= r.rows ? 'the track can be published' : ...",
-      "carried": 0,
-      "due": false,
-      "evidence": "A track may be published once its maker has driven a quarter of it, or all of it if the test drivers could not finish. src/server/mine.ts writes this three times (canPublish, the publish route, the difficulty route), and src/shell.ts and src/ui/mineScreen.ts work it out again from the row numbers. The same quarter decides who may vote, in src/server/votes.ts and src/server/results.ts. The goals for another public place (25 players, 10 votes, 3.5 stars) and the 6 months and 100 best that keep a track are also typed twice, in the server and in mineScreen.ts. They already disagree: shell.ts forgets the second half of the rule and tells the maker of a track the drivers could not finish that it can be published after a quarter, which the server then refuses.",
-      "facts": {},
-      "fingerprint": "23743bb89d85",
-      "first_seen": "2026-12-22T00:55:04Z",
-      "fix": "interface",
-      "headline": "Several parts each have to know the rules for publishing a track and keeping it: `src/server`, `src/shell.ts` and `src/ui/mineScreen.ts`",
-      "last_seen": "2026-12-22T00:55:04Z",
-      "level": "architecture",
-      "pack": "aposd",
-      "places": [
-        "src/server/mine.ts:44",
-        "src/server/mine.ts:154",
-        "src/shell.ts:263",
-        "src/ui/mineScreen.ts:194",
-        "src/ui/mineScreen.ts:31",
-        "src/server/votes.ts:22"
-      ],
-      "public": true,
-      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
-      "rule": "aposd/architecture-one-owner",
-      "seen_in_change": null,
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
-      "status": "open",
-      "symbols": [
-        "src/server",
-        "src/shell.ts",
-        "src/ui/mineScreen.ts"
-      ],
-      "symptom": "change-amplification",
-      "tier": "judgment",
-      "title": "Architecture: decision with several owners",
-      "what": "the rules for publishing a track and keeping it",
-      "where": [
-        [
-          "src/server/app.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/cleanup.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/db.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/http.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/jobs.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/limits.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/main.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/mine.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/players.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/results.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/routes.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/snapshot.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/stats.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/testkit.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/tracks.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/votes.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/worker.ts",
-          1,
-          1
-        ],
-        [
-          "src/shell.ts",
-          1,
-          1
-        ],
-        [
-          "src/ui/mineScreen.ts",
-          1,
-          1
-        ]
-      ],
-      "who_pays": "Whoever changes what it takes to publish, vote or keep a track has to find the server routes, their SQL and two screens, or makers are promised something the server refuses, as happens today."
-    },
-    {
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding fb21c957ca2f and the test command is green",
-        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/server, src/tracks/endurance.ts, src/tracks/judge.ts, src/tracks/proof.ts (src/tracks/judge.ts:18, src/server/results.ts:47, src/server/mine.ts:42, src/tracks/judge.ts:77, src/tracks/endurance.ts:7, src/tracks/proof.ts:1). src/tracks/judge.ts holds most of this rule, but takes the checkpoint distance and the pace from the file about the Endurance track (src/tracks/endurance.ts) and the time allowance from src/tracks/proof.ts, whose first line says it is test support that the game does not use, although the server runs it. The limit of 1000 rows is LONG in judge.ts and a bare number in the SQL of src/server/results.ts; the predicted time (expert time times 1.2) is worked out in judge.ts and again in src/server/mine.ts.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "",
-      "caller_before": "",
-      "carried": 0,
-      "due": false,
-      "evidence": "src/tracks/judge.ts holds most of this rule, but takes the checkpoint distance and the pace from the file about the Endurance track (src/tracks/endurance.ts) and the time allowance from src/tracks/proof.ts, whose first line says it is test support that the game does not use, although the server runs it. The limit of 1000 rows is LONG in judge.ts and a bare number in the SQL of src/server/results.ts; the predicted time (expert time times 1.2) is worked out in judge.ts and again in src/server/mine.ts.",
-      "facts": {},
-      "fingerprint": "fb21c957ca2f",
-      "first_seen": "2026-12-22T00:55:04Z",
-      "fix": "interface",
-      "headline": "Several parts each have to know how a track gets its clock and checkpoints: `src/server`, `src/tracks/endurance.ts`, `src/tracks/judge.ts` and `src/tracks/proof.ts`",
-      "last_seen": "2026-12-22T00:55:04Z",
-      "level": "architecture",
-      "pack": "aposd",
-      "places": [
-        "src/tracks/judge.ts:18",
-        "src/server/results.ts:47",
-        "src/server/mine.ts:42",
-        "src/tracks/judge.ts:77",
-        "src/tracks/endurance.ts:7",
-        "src/tracks/proof.ts:1"
-      ],
-      "public": true,
-      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
-      "rule": "aposd/architecture-one-owner",
-      "seen_in_change": null,
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
-      "status": "open",
-      "symbols": [
-        "src/server",
-        "src/tracks/endurance.ts",
-        "src/tracks/judge.ts",
-        "src/tracks/proof.ts"
-      ],
-      "symptom": "change-amplification",
-      "tier": "judgment",
-      "title": "Architecture: decision with several owners",
-      "what": "how a track gets its clock and checkpoints",
-      "where": [
-        [
-          "src/server/app.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/cleanup.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/db.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/http.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/jobs.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/limits.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/main.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/mine.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/players.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/results.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/routes.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/snapshot.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/stats.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/testkit.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/tracks.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/votes.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/worker.ts",
-          1,
-          1
-        ],
-        [
-          "src/tracks/endurance.ts",
-          1,
-          1
-        ],
-        [
-          "src/tracks/judge.ts",
-          1,
-          1
-        ],
-        [
-          "src/tracks/proof.ts",
-          1,
-          1
-        ]
-      ],
-      "who_pays": "Whoever makes checkpoints closer together or gives long tracks another clock has to find five files, one of them labelled as test code; if the SQL is missed, a long track that the drivers could not finish gets the wrong clock once its maker finishes it."
-    },
-    {
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding 6e6c815f7b8b and the test command is green",
-        "instruction": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. This concerns src/server/mine.ts, src/server/stats.ts, src/server/tracks.ts, src/server/votes.ts (src/server/tracks.ts:33, src/server/tracks.ts:52, src/server/mine.ts:30, src/server/mine.ts:58, src/server/stats.ts:73, src/server/votes.ts:29). Results and votes of hidden players do not count. src/server/tracks.ts has this as VISIBLE but does not export it; the condition 'not hidden', with the join to the player that it needs, is typed out again in the queries of src/server/mine.ts, src/server/stats.ts, src/server/votes.ts and in FIGURES in tracks.ts itself.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "",
-      "caller_before": "",
-      "carried": 0,
-      "due": false,
-      "evidence": "Results and votes of hidden players do not count. src/server/tracks.ts has this as VISIBLE but does not export it; the condition 'not hidden', with the join to the player that it needs, is typed out again in the queries of src/server/mine.ts, src/server/stats.ts, src/server/votes.ts and in FIGURES in tracks.ts itself.",
-      "facts": {},
-      "fingerprint": "6e6c815f7b8b",
-      "first_seen": "2026-12-22T00:55:04Z",
-      "fix": "interface",
-      "headline": "Several parts each have to know which results and votes count: `src/server/mine.ts`, `src/server/stats.ts`, `src/server/tracks.ts` and `src/server/votes.ts`",
-      "last_seen": "2026-12-22T00:55:04Z",
-      "level": "architecture",
-      "pack": "aposd",
-      "places": [
-        "src/server/tracks.ts:33",
-        "src/server/tracks.ts:52",
-        "src/server/mine.ts:30",
-        "src/server/mine.ts:58",
-        "src/server/stats.ts:73",
-        "src/server/votes.ts:29"
-      ],
-      "public": true,
-      "remedy": "Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen.",
-      "rule": "aposd/architecture-one-owner",
-      "seen_in_change": null,
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), ch. 5",
-      "status": "open",
-      "symbols": [
-        "src/server/mine.ts",
-        "src/server/stats.ts",
-        "src/server/tracks.ts",
-        "src/server/votes.ts"
-      ],
-      "symptom": "change-amplification",
-      "tier": "judgment",
-      "title": "Architecture: decision with several owners",
-      "what": "which results and votes count",
-      "where": [
-        [
-          "src/server/mine.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/stats.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/tracks.ts",
-          1,
-          1
-        ],
-        [
-          "src/server/votes.ts",
-          1,
-          1
-        ]
-      ],
-      "who_pays": "Whoever adds another reason for not counting someone, such as a flagged result, has to change about a dozen queries in four files; a missed one lets those results still earn a maker public places or move a track's rating."
-    },
-    {
-      "about": [
-        "ready",
-        "running"
-      ],
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding d38fe769fd31 and the test command is green",
-        "instruction": "Let the module that owns the decision answer the question its users are really asking, such as is_open(order) instead of comparing states, and use that everywhere. This concerns the whole codebase (src/sim/game.ts:56, src/sim/replay.ts:63, src/online/ghost.ts:25, src/tracks/judge.ts:35, src/tracks/proof.ts:15, src/shell.ts:494). src/sim/game.ts has ended(phase), which src/app.ts and one place in src/shell.ts use. Six files still work it out themselves by comparing the phase with 'ready' and 'running': src/online/ghost.ts, src/tracks/judge.ts, src/tracks/proof.ts, src/sim/replay.ts, src/server/testkit.ts and the backdrop in src/shell.ts.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "while (!ended(g.phase)) stepGame(...)",
-      "caller_before": "while (g.phase === 'ready' || g.phase === 'running') stepGame(...)",
-      "carried": 0,
-      "due": false,
-      "evidence": "src/sim/game.ts has ended(phase), which src/app.ts and one place in src/shell.ts use. Six files still work it out themselves by comparing the phase with 'ready' and 'running': src/online/ghost.ts, src/tracks/judge.ts, src/tracks/proof.ts, src/sim/replay.ts, src/server/testkit.ts and the backdrop in src/shell.ts.",
-      "facts": {
-        "shared": [
-          "fall",
-          "ready",
-          "running"
-        ],
-        "spelled_out_in": {
-          "fall": [
-            "src/audio/audio.ts",
-            "src/shell.ts",
-            "src/sim/driver.ts",
-            "src/tracks/judge.ts",
-            "src/tracks/proof.ts"
-          ],
-          "ready": [
-            "src/online/ghost.ts",
-            "src/server/testkit.ts",
-            "src/shell.ts",
-            "src/sim/game.ts",
-            "src/sim/replay.ts",
-            "src/tracks/judge.ts",
-            "src/tracks/proof.ts"
-          ],
-          "running": [
-            "src/audio/audio.ts",
-            "src/online/ghost.ts",
-            "src/server/testkit.ts",
-            "src/shell.ts",
-            "src/sim/game.ts",
-            "src/sim/replay.ts",
-            "src/tracks/judge.ts",
-            "src/tracks/proof.ts",
-            "src/ui/hud.ts"
-          ]
-        }
-      },
-      "fingerprint": "d38fe769fd31",
-      "first_seen": "2026-12-22T00:55:04Z",
-      "fix": "interface",
-      "headline": "Which phases mean that a run is still going is worked out separately in many modules",
-      "last_seen": "2026-12-22T00:55:04Z",
-      "level": "architecture",
-      "pack": "aposd",
-      "places": [
-        "src/sim/game.ts:56",
-        "src/sim/replay.ts:63",
-        "src/online/ghost.ts:25",
-        "src/tracks/judge.ts:35",
-        "src/tracks/proof.ts:15",
-        "src/shell.ts:494"
-      ],
-      "public": true,
-      "remedy": "Let the module that owns the decision answer the question its users are really asking, such as is_open(order) instead of comparing states, and use that everywhere.",
-      "rule": "aposd/architecture-spread-decision",
-      "seen_in_change": null,
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), §5.2",
-      "status": "open",
-      "symbols": [
-        "the whole codebase"
-      ],
-      "symptom": "change-amplification",
-      "tier": "fact",
-      "title": "Architecture: decision spread over many modules",
-      "what": "which phases mean that a run is still going",
-      "where": [
-        [
-          "src/audio/audio.ts",
-          1,
-          148
-        ],
-        [
-          "src/online/ghost.ts",
-          1,
-          34
-        ],
-        [
-          "src/server/testkit.ts",
-          1,
-          87
-        ],
-        [
-          "src/shell.ts",
-          1,
-          516
-        ],
-        [
-          "src/sim/driver.ts",
-          1,
-          114
-        ],
-        [
-          "src/sim/game.ts",
-          1,
-          130
-        ],
-        [
-          "src/sim/replay.ts",
-          1,
-          59
-        ],
-        [
-          "src/tracks/judge.ts",
-          1,
-          74
-        ],
-        [
-          "src/tracks/proof.ts",
-          1,
-          36
-        ],
-        [
-          "src/ui/hud.ts",
-          1,
-          115
-        ]
-      ],
-      "who_pays": "Whoever adds a phase, such as a countdown before the start, has to find all six: the server's replay, the ghost and the track judge would otherwise stop early and give results that differ from the game the player saw."
-    },
-    {
-      "action": {
-        "assignee": "plan",
-        "done_when": "`tsubo.py check` no longer raises finding 1bdcd419f232 and the test command is green",
-        "instruction": "Refactor first, so the design is what it would have been with this feature known from the start, then add the feature. This concerns startApp.dispatch, startApp.finishRace, startApp.shareable (src/shell.ts:1). Racing a private test track from My tracks is handled by `r.load.private` checks scattered through the race code: a special branch and early return inside finishRace's submit callback, a guard in `tell`, a flag in the race_end event, a condition in shareable, and another in dispatch's tracksScreen.open.",
-        "must_not": [
-          "change what existing tests assert",
-          "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
-          "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
-          "add or upgrade dependencies"
-        ],
-        "note": "",
-        "role": "plan",
-        "trigger": "backlog"
-      },
-      "caller_after": "",
-      "caller_before": "",
-      "carried": 0,
-      "evidence": "Racing a private test track from My tracks is handled by `r.load.private` checks scattered through the race code: a special branch and early return inside finishRace's submit callback, a guard in `tell`, a flag in the race_end event, a condition in shareable, and another in dispatch's tracksScreen.open.",
-      "facts": {},
-      "fingerprint": "1bdcd419f232",
-      "first_seen": "2026-12-21T16:10:46Z",
-      "fix": "interface",
-      "headline": "`startApp.dispatch`, `startApp.finishRace` and `startApp.shareable` was extended by bolting on, not by redesign",
-      "last_seen": "2026-12-21T16:10:46Z",
-      "pack": "aposd",
-      "public": true,
-      "remedy": "Refactor first, so the design is what it would have been with this feature known from the start, then add the feature.",
-      "rule": "aposd/tactical-patch",
-      "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
-      "severity": "advisory",
-      "source": "A Philosophy of Software Design (1st ed.), ch. 3 and §16.1",
-      "status": "open",
-      "symbols": [
-        "src/shell.ts::startApp.dispatch",
-        "src/shell.ts::startApp.finishRace",
-        "src/shell.ts::startApp.shareable"
-      ],
-      "symptom": "cognitive-load",
-      "tier": "judgment",
-      "title": "Tactical patch",
-      "what": "private test tracks",
-      "where": [
-        [
-          "src/shell.ts",
-          1,
-          1
-        ]
-      ],
-      "who_pays": "Each new race feature must remember to ask whether it applies to private tests, and the race-result flow can no longer be described without 'except on a private track' at several points."
-    }
-  ],
+  "possible_bugs": [],
   "roles": {
     "build": "build",
     "design": "design",
@@ -11482,115 +11721,29 @@
     "plan": "plan",
     "tsubo": "tsubo"
   },
-  "route_to": [],
-  "scope": [
-    "src/app.ts",
-    "src/audio/audio.ts",
-    "src/audio/music.ts",
-    "src/audio/sfx.ts",
-    "src/audio/tunes.ts",
-    "src/gen/check.ts",
-    "src/gen/generate.ts",
-    "src/gen/levels.ts",
-    "src/gen/pieces.ts",
-    "src/gen/rng.ts",
-    "src/input/input.ts",
-    "src/loop.ts",
-    "src/main.ts",
-    "src/online/analytics.ts",
-    "src/online/api.ts",
-    "src/online/challenge.ts",
-    "src/online/countries.ts",
-    "src/online/format.ts",
-    "src/online/ghost.ts",
-    "src/online/identity.ts",
-    "src/online/keyText.ts",
-    "src/online/names.ts",
-    "src/online/refusals.ts",
-    "src/online/stats.ts",
-    "src/online/trackFile.ts",
-    "src/params.ts",
-    "src/render/ballView.ts",
-    "src/render/feedback.ts",
-    "src/render/gates.ts",
-    "src/render/renderer.ts",
-    "src/render/world.ts",
-    "src/rivals.ts",
-    "src/run.ts",
-    "src/save.ts",
-    "src/server/app.ts",
-    "src/server/cleanup.ts",
-    "src/server/db.ts",
-    "src/server/http.ts",
-    "src/server/jobs.ts",
-    "src/server/limits.ts",
-    "src/server/main.ts",
-    "src/server/mine.ts",
-    "src/server/players.ts",
-    "src/server/results.ts",
-    "src/server/routes.ts",
-    "src/server/snapshot.ts",
-    "src/server/stats.ts",
-    "src/server/testkit.ts",
-    "src/server/tracks.ts",
-    "src/server/votes.ts",
-    "src/server/worker.ts",
-    "src/shell.ts",
-    "src/sim/ball.ts",
-    "src/sim/collide.ts",
-    "src/sim/driver.ts",
-    "src/sim/game.ts",
-    "src/sim/replay.ts",
-    "src/sim/testkit.ts",
-    "src/sim/track.ts",
-    "src/sim/tuning.ts",
-    "src/sim/types.ts",
-    "src/smallScreen.ts",
-    "src/tracks/builtin.ts",
-    "src/tracks/convert.slow.ts",
-    "src/tracks/endurance.ts",
-    "src/tracks/generated.slow.ts",
-    "src/tracks/generated.ts",
-    "src/tracks/hints.ts",
-    "src/tracks/index.ts",
-    "src/tracks/judge.slow.ts",
-    "src/tracks/judge.ts",
-    "src/tracks/playable.ts",
-    "src/tracks/proof.ts",
-    "src/tracks/slice.ts",
-    "src/ui/addTrack.ts",
-    "src/ui/backdrop.ts",
-    "src/ui/celebrate.ts",
-    "src/ui/dom.ts",
-    "src/ui/hud.ts",
-    "src/ui/keyBox.ts",
-    "src/ui/keys.ts",
-    "src/ui/matchScreen.ts",
-    "src/ui/mineScreen.ts",
-    "src/ui/nameBox.ts",
-    "src/ui/screens.ts",
-    "src/ui/sound.ts",
-    "src/ui/statsView.ts",
-    "src/ui/trackLists.ts",
-    "src/ui/tracksScreen.ts",
-    "src/ui/tuningPanel.ts",
-    "src/ui/voteBox.ts"
+  "route_to": [
+    "design"
   ],
+  "scope": [
+    "docs/design/shell.md"
+  ],
+  "since": null,
   "stamp": {
     "base": null,
     "change": null,
-    "head": "fd9cd9c8ebab77f7a3ba64434c8663ed842e5b83",
+    "head": "f9137b4f408f718671f2846a7a182b71a6d936d0",
     "model": "claude-opus-5-6",
     "packs": {
-      "aposd": "1.3.0+063b4593",
+      "aposd": "1.4.1+afc83b75",
       "cleanarch": "1.0.0+fd6a2a7d",
-      "ctfiyh": "1.2.1+303d5e51"
+      "ctfiyh": "1.2.1+303d5e51",
+      "slips": "0.1.1+84fa46af"
     },
-    "time": "2026-12-22T10:16:13Z"
+    "time": "2026-12-22T17:21:54Z"
   },
   "tests": "green",
   "tool": "tsubo",
-  "verdict": "pass",
-  "version": "3.0.0",
+  "verdict": "revise",
+  "version": "3.1.1",
   "waived": []
 }

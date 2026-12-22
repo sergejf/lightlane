@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "design",
+    "done_when": "`tsubo.py check` no longer raises finding 97bed153d807 and the test command is green",
+    "instruction": "Change the interface so the invalid use cannot be expressed: required constructor arguments, distinct types, one call instead of a sequence. This concerns ModePlay (docs/design/shell.md:1). Line 231 now states the two conditions, but the interface still permits breaking them: `newRun(s)` must return a run although a race has none until the start call from `prepare` was used, and a match keeps the old rounds and rival unless `newMatch` came first. `view(s)` still accepts every screen, with a comment that it is called only on the mode's own. The document says why the wrong order should not occur today, not why the calls cannot rule it out; a match could, for example, reset itself when `newRun` sees round 0.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "design",
+    "trigger": "next-change-to-file"
+  },
+  "caller_after": "stage.play(modes[state.mode].newRun(state));  // match resets itself on round 0; race gets its loaded track with the start",
+  "caller_before": "match.newMatch(); stage.play(modes[state.mode].newRun(state));",
+  "carried": 0,
+  "due": false,
+  "evidence": "Line 231 now states the two conditions, but the interface still permits breaking them: `newRun(s)` must return a run although a race has none until the start call from `prepare` was used, and a match keeps the old rounds and rival unless `newMatch` came first. `view(s)` still accepts every screen, with a comment that it is called only on the mode's own. The document says why the wrong order should not occur today, not why the calls cannot rule it out; a match could, for example, reset itself when `newRun` sees round 0.",
+  "facts": {},
+  "fingerprint": "97bed153d807",
+  "first_seen": "2026-12-22T17:15:40Z",
+  "fix": "interface",
+  "headline": "`ModePlay` would let callers use it wrongly",
+  "last_seen": "2026-12-22T17:21:54Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": true,
+  "remedy": "Change the interface so the invalid use cannot be expressed: required constructor arguments, distinct types, one call instead of a sequence.",
+  "rule": "ctfiyh/design-poka-yoke",
+  "seen_in_change": null,
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §8.1.1 and §8.1.2",
+  "status": "open",
+  "symbols": [
+    "docs/design/shell.md::ModePlay"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "document",
+  "title": "Design: affordance and poka-yoke",
+  "what": "mode calls that are only valid after another call, or for some screens",
+  "where": [
+    [
+      "docs/design/shell.md",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever adds a mode or changes the shell's flow has to find the order by reading all three modes; a missed 'new match' silently carries rounds and totals into the next match."
+}

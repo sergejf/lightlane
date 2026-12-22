@@ -1,0 +1,55 @@
+{
+  "action": {
+    "assignee": "design",
+    "done_when": "`tsubo.py check` no longer raises finding 19b17fa8359a and the test command is green",
+    "instruction": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in. This concerns src/shell.ts, src/ui/menus.ts (docs/design/shell.md:1). `menus.ts` hides the sound settings (line 143) but offers only 'apply settings', while the shell keeps the keys outside a run (line 145). Those are M and N, which today write `save.muted` and `save.music`, persist and apply (shell.ts 464-465). So the shell must still know the fields and the order of the three steps; `muted` is changed nowhere else.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "design",
+    "trigger": "done"
+  },
+  "caller_after": "menus.toggleMuted();",
+  "caller_before": "save.muted = !save.muted; persist(); menus.applySettings();",
+  "carried": 0,
+  "closed": "2026-12-22T17:21:54Z",
+  "closed_why": "`menus.ts` now offers `toggle('muted' | 'music')`, and lines 71 and 277 say the shell only reads the key while the menus change the setting, store it and apply it.",
+  "commit": null,
+  "due": false,
+  "evidence": "`menus.ts` hides the sound settings (line 143) but offers only 'apply settings', while the shell keeps the keys outside a run (line 145). Those are M and N, which today write `save.muted` and `save.music`, persist and apply (shell.ts 464-465). So the shell must still know the fields and the order of the three steps; `muted` is changed nowhere else.",
+  "facts": {},
+  "fingerprint": "19b17fa8359a",
+  "first_seen": "2026-12-22T17:15:40Z",
+  "fix": "interface",
+  "headline": "How a sound setting is changed, kept and applied would be known to `src/shell.ts` and `src/ui/menus.ts`",
+  "last_seen": "2026-12-22T17:15:40Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in.",
+  "rule": "aposd/design-information-hiding",
+  "seen_in_change": null,
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+  "status": "resolved",
+  "symbols": [
+    "docs/design/shell.md::src/shell.ts",
+    "docs/design/shell.md::src/ui/menus.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "document",
+  "title": "Design: decision with several owners",
+  "what": "how a sound setting is changed, kept and applied",
+  "where": [
+    [
+      "docs/design/shell.md",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Any change to how a setting is stored or applied has to be made in the menu's chips and again in the shell's key handling, and forgetting one step leaves the sound and the saved choice apart."
+}

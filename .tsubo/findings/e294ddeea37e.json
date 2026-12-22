@@ -1,0 +1,55 @@
+{
+  "action": {
+    "assignee": "design",
+    "done_when": "`tsubo.py check` no longer raises finding e294ddeea37e and the test command is green",
+    "instruction": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in. This concerns src/shell.ts, src/stage.ts (docs/design/shell.md:1). The stage offers only `play` and `frame` and is said to hide the jump lock and the backdrop (lines 126-132, 144), but both depend on `state.screen`, which the shell owns (line 168). Today `frame` steps a run only while the screen is 'playing' and stands still when paused, and `dispatch` locks the jump on every way into 'playing', also on resume, when no new run is played (shell.ts 214, 473, 491). No call tells the stage about pause, resume or the backdrop.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "design",
+    "trigger": "done"
+  },
+  "caller_after": "stage.play(run, label); stage.pause(); stage.resume(); stage.backdrop();",
+  "caller_before": "stage.play(run, label);  // pause, resume and backdrop have no call",
+  "carried": 0,
+  "closed": "2026-12-22T17:21:54Z",
+  "closed_why": "The shell now tells the stage through `look` whether it is playing, behind a menu or covered, and the stage has `backdrop` and `holdJump` (lines 258-275). The shell alone knows the flow and the stage only time.",
+  "commit": null,
+  "due": false,
+  "evidence": "The stage offers only `play` and `frame` and is said to hide the jump lock and the backdrop (lines 126-132, 144), but both depend on `state.screen`, which the shell owns (line 168). Today `frame` steps a run only while the screen is 'playing' and stands still when paused, and `dispatch` locks the jump on every way into 'playing', also on resume, when no new run is played (shell.ts 214, 473, 491). No call tells the stage about pause, resume or the backdrop.",
+  "facts": {},
+  "fingerprint": "e294ddeea37e",
+  "first_seen": "2026-12-22T17:15:40Z",
+  "fix": "interface",
+  "headline": "When the run on screen moves, waits or gives way to the backdrop would be known to `src/shell.ts` and `src/stage.ts`",
+  "last_seen": "2026-12-22T17:15:40Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in.",
+  "rule": "aposd/design-information-hiding",
+  "seen_in_change": null,
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+  "status": "resolved",
+  "symbols": [
+    "docs/design/shell.md::src/shell.ts",
+    "docs/design/shell.md::src/stage.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "document",
+  "title": "Design: decision with several owners",
+  "what": "when the run on screen moves, waits or gives way to the backdrop",
+  "where": [
+    [
+      "docs/design/shell.md",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Whoever builds the stage has to invent these calls or hand it `state`; then a change to pausing or to the way into a run means editing both files, which is the flow repair that came up in 7 commits."
+}

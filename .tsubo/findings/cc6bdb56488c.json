@@ -1,0 +1,55 @@
+{
+  "action": {
+    "assignee": "design",
+    "done_when": "`tsubo.py check` no longer raises finding cc6bdb56488c and the test command is green",
+    "instruction": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in. This concerns src/modes/race.ts, src/shell.ts (docs/design/shell.md:1). `race.ts` is given the banner delays, the rating box and the late server answer (line 140), all of which act only while the screen is 'raceDone', must redraw it, and must close the box when it is left (shell.ts 218, 231, 279, 292). The screen belongs to the shell, and `ModePlay` (lines 149-157) has calls only from shell to mode: nothing says the result was left, and the document does not say how a mode asks for a redraw, although it lists 'draw the menu again' as shared by nearly everything (line 16).",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "design",
+    "trigger": "done"
+  },
+  "caller_after": "modes[prev.mode].left?.();  // race.ts closes its box and drops late answers; it is given one redraw() call",
+  "caller_before": "if (state.screen !== 'raceDone') { voting?.close(); voting = null; }  // in the shell",
+  "carried": 0,
+  "closed": "2026-12-22T17:21:54Z",
+  "closed_why": "The race is now given `onResult`, `redraw` and `dispatch` (line 248), offers `closeVote` for when the result is left (line 239), and line 254 keeps late answers inside it. The shell alone decides which screen is on.",
+  "commit": null,
+  "due": false,
+  "evidence": "`race.ts` is given the banner delays, the rating box and the late server answer (line 140), all of which act only while the screen is 'raceDone', must redraw it, and must close the box when it is left (shell.ts 218, 231, 279, 292). The screen belongs to the shell, and `ModePlay` (lines 149-157) has calls only from shell to mode: nothing says the result was left, and the document does not say how a mode asks for a redraw, although it lists 'draw the menu again' as shared by nearly everything (line 16).",
+  "facts": {},
+  "fingerprint": "cc6bdb56488c",
+  "first_seen": "2026-12-22T17:15:40Z",
+  "fix": "interface",
+  "headline": "Whether the result of this race is still the screen being shown would be known to `src/modes/race.ts` and `src/shell.ts`",
+  "last_seen": "2026-12-22T17:15:40Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Give the decision one owner. Reorganise modules around what each one knows, not around the order things happen in.",
+  "rule": "aposd/design-information-hiding",
+  "seen_in_change": null,
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 5",
+  "status": "resolved",
+  "symbols": [
+    "docs/design/shell.md::src/modes/race.ts",
+    "docs/design/shell.md::src/shell.ts"
+  ],
+  "symptom": "change-amplification",
+  "tier": "document",
+  "title": "Design: decision with several owners",
+  "what": "whether the result of this race is still the screen being shown",
+  "where": [
+    [
+      "docs/design/shell.md",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "The next thing added after a race, the second most frequent reason to change, needs the same screen check, redraw and clean-up, so it lands in `race.ts` and `shell.ts` and not in one file as line 219 promises."
+}

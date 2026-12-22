@@ -1,0 +1,51 @@
+{
+  "action": {
+    "assignee": "design",
+    "done_when": "`tsubo.py check` no longer raises finding 6b34dc80e9d8 and the test command is green",
+    "instruction": "Sketch a second, materially different interface and record why the chosen one is better for callers. This concerns Stage (docs/design/shell.md:1). The stage has grown from two calls to five, one taking a function that reads keys and may start a run in the middle of a frame (lines 258-275), and only this form is shown. Designs A and B share the stage, so comparing them does not compare it. The chosen form asks the shell for three calls in the right combination for one new run (`play`, `fromNow`, `holdJump`, line 272), and `fromNow` hands out the leftover time that line 132 says is hidden.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "design",
+    "trigger": "blocks-this-change"
+  },
+  "caller_after": "stage.start(run, label);  // for example, beside restart(run), resume() and backdrop()",
+  "caller_before": "stage.fromNow(); stage.play(run, label); stage.holdJump();",
+  "carried": 0,
+  "due": false,
+  "evidence": "The stage has grown from two calls to five, one taking a function that reads keys and may start a run in the middle of a frame (lines 258-275), and only this form is shown. Designs A and B share the stage, so comparing them does not compare it. The chosen form asks the shell for three calls in the right combination for one new run (`play`, `fromNow`, `holdJump`, line 272), and `fromNow` hands out the leftover time that line 132 says is hidden.",
+  "facts": {},
+  "fingerprint": "6b34dc80e9d8",
+  "first_seen": "2026-12-22T17:21:54Z",
+  "fix": "interface",
+  "headline": "Only one design was considered for `Stage`",
+  "last_seen": "2026-12-22T17:21:54Z",
+  "level": "code",
+  "pack": "aposd",
+  "public": true,
+  "remedy": "Sketch a second, materially different interface and record why the chosen one is better for callers.",
+  "rule": "aposd/design-twice",
+  "seen_in_change": null,
+  "severity": "blocking",
+  "source": "A Philosophy of Software Design (1st ed.), ch. 11",
+  "status": "open",
+  "symbols": [
+    "docs/design/shell.md::Stage"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "document",
+  "title": "Design it twice",
+  "what": "the calls between the shell and the stage",
+  "where": [
+    [
+      "docs/design/shell.md",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "The shell, and every later mode with an effect of its own (line 199), must repeat the right combination; a forgotten call shows only as a jump spent by itself or a run that starts part of a tick late."
+}
