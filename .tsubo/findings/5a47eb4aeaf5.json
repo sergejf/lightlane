@@ -11,11 +11,14 @@
     ],
     "note": "",
     "role": "plan",
-    "trigger": "backlog"
+    "trigger": "done"
   },
   "caller_after": "",
   "caller_before": "",
   "carried": 0,
+  "closed": "2026-12-22T17:41:30Z",
+  "closed_why": "src/modes/match.ts now owns totals, rounds and the rival's level: resetting, adding a round, the winner, the record, the label and both screens use them there, and the shell sees none of them.",
+  "commit": null,
   "due": false,
   "evidence": "The match state (totals, rounds, matchLevel) is reset in act.newMatch when round 0 starts, accumulated in trackEnded when a round ends, turned into a winner and saved in act.matchOver, and worked out again in viewFor and hudLabel: split by when things happen, all sharing the raw arrays inside startApp.",
   "facts": {},
@@ -32,7 +35,7 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "advisory",
   "source": "A Philosophy of Software Design (1st ed.), §5.3",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/shell.ts::startApp.dispatch",
     "src/shell.ts::startApp.trackEnded",

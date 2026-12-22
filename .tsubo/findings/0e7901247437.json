@@ -1,0 +1,53 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 0e7901247437 and the test command is green",
+    "instruction": "Extract the cohesive parts into well-named functions that can each be understood alone. This concerns createMatch.view (src/modes/match.ts:86). view holds two unrelated screens in one function. The match result depends on the winner, whether there is a next rival and whether total time decided; the round result depends on who took the round, whether either ball did not finish and whether a round is left.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "backlog"
+  },
+  "caller_after": "view: s => (s.screen === 'matchResult' ? resultView() : roundView(s))",
+  "caller_before": "view(s) // if (s.screen === 'matchResult') { ... } ...",
+  "carried": 0,
+  "due": false,
+  "evidence": "view holds two unrelated screens in one function. The match result depends on the winner, whether there is a next rival and whether total time decided; the round result depends on who took the round, whether either ball did not finish and whether a round is left.",
+  "facts": {
+    "complexity": 16
+  },
+  "fingerprint": "0e7901247437",
+  "first_seen": "2026-12-22T17:41:30Z",
+  "fix": "local",
+  "headline": "`createMatch.view` has more paths through it than fit in your head",
+  "last_seen": "2026-12-22T17:44:10Z",
+  "level": "code",
+  "pack": "ctfiyh",
+  "public": false,
+  "remedy": "Extract the cohesive parts into well-named functions that can each be understood alone.",
+  "rule": "ctfiyh/cyclomatic-complexity",
+  "seen_in_change": "cb2d9aa30dbd33435f6d0b6467c32e9a1e41220a",
+  "severity": "advisory",
+  "source": "Code That Fits in Your Head, §7.1.2",
+  "status": "open",
+  "symbols": [
+    "src/modes/match.ts::createMatch.view"
+  ],
+  "symptom": "cognitive-load",
+  "tier": "fact",
+  "title": "Cyclomatic complexity above seven",
+  "what": "the match view",
+  "where": [
+    [
+      "src/modes/match.ts",
+      86,
+      117
+    ]
+  ],
+  "who_pays": "Whoever changes the round result has to check first that the match result's w, next and again play no part in it, and the other way round."
+}

@@ -1,50 +1,403 @@
-# Tsubo: 1 problem to fix before this goes on, 1 smaller note
+# Tsubo: 6 problems to fix before this goes on, 18 smaller notes
 
 **Verdict: revise** (this change needs more work before it goes on).
 **Your part:** nothing. Every open item has an owner.
-Reviewed 1 file in design mode.
-Still open from earlier runs, not checked again in this one: 10 architecture concerns, 182 smaller notes, listed further down.
+Reviewed 9 files in build mode. Tests: green.
+Still open from earlier runs, not checked again in this one: 1 blocking problem, 10 architecture concerns, 153 smaller notes, listed further down.
+
+## Possible bugs
+
+Noticed while reading for design. tsubo does not look for bugs, so there may be others. They do not affect the verdict.
+
+- [`src/modes/race.ts:114`](../src/modes/race.ts#L114): A track that finishes loading while another race is being played replaces the race in hand, although the game does not start it. When the player finishes, their result is neither shown nor posted. Clicking Back while a race loads and then starting it again is enough. It was so before this change. (Seen when run.)
+- [`src/modes/race.ts:94`](../src/modes/race.ts#L94): If the player races again before the server has answered for the last run, that answer counts for the new attempt: its banner appears during the new run, and its rank can appear under the new result. It was so before, and a test pins it. (Seen when run.)
+- [`src/modes/race.ts:162`](../src/modes/race.ts#L162): After 'Copy challenge' and 'Race again', the next result still counts as copied, so the focus is on 'Back to the tracks' until the server answers, and Enter leaves the track. It was so before, and a test pins it. (Seen when run.)
 
 ## What happens next
 
 | Problem | Who | When |
 |---|---|---|
-| 1. Only one design was considered for `Stage` | design agent | Blocks this change |
-| 2. `ModePlay` would let callers use it wrongly | design agent | Next change to `docs/design/shell.md` |
+| 1. Done differently from the rest of the repo: two ways to work a menu with the gamepad, in `startApp.PAD_KEYS` and `startApp.frame` | build agent | Blocks this change |
+| 2. A quick reading is not enough to understand `AppState.picks`, `AppState.track` and `startApp.trackAt` | build agent | Blocks this change |
+| 3. `startApp.finishRace`, `startApp.prepareRace` and `startApp.replace` does something a reader cannot see | build agent | Blocks this change |
+| 4. Every caller has to deal with the list of views draw asks for to use `Renderer.draw`, `View` and `startApp.frame` | build agent | Blocks this change |
+| 5. Every caller has to deal with the saved field reached to use `Save.reached`, `TRACK_COUNT` and `startApp.beginArcade` | build agent | Blocks this change |
+| 6. The name does not say what it stands for: `Run.level`, `plainRun` and `raceRun` | build agent | Blocks this change |
+| 7. Several places each have to know a match is three rounds, and nothing says so: `createMatchScreen`, `startApp.hudLabel`, `startApp.viewFor` and `transition` | plan agent | Backlog |
+| 8. Several places each have to know where the match result screen leads, and nothing says so: `startApp.viewFor` and `transition` | plan agent | Backlog |
+| 9. Several places each have to know which tune a tune number means, and nothing says so: `D`, `TUNE_NAMES`, `createAudio.preview`, `startApp.TUNE_LEVEL` and 1 more | plan agent | Backlog |
+| 10. Several places each have to know the address of a challenge link, and nothing says so: `createMineScreen.copy`, `parseParams` and `startApp.copyChallenge` | plan agent | Backlog |
+| 11. Several places each have to know how many rivals and tracks there are, and nothing says so: `DEFAULTS`, `LEVELS`, `RIVALS`, `TRACK_COUNT` and 2 more | plan agent | Backlog |
+| 12. Several places each have to know the server's rules for makers, written again on the page, and nothing says so: `LIMITS`, `RULES`, `createMineScreen.render`, `createMineScreen.renderPanel` and 5 more | plan agent | Backlog |
+| 13. Several places each have to know what a race report may contain, and nothing says so: `LIMITS.reportFalls`, `startApp.finishRace`, `startApp.frame` and `statsRoutes` | plan agent | Backlog |
+| 14. Several places each have to know When a track has been tested enough to publish, and nothing says so: `createMineScreen.renderPanel`, `mineOf`, `mineRoutes` and `startApp.finishRace` | plan agent | Backlog |
+| 15. Several places each have to know how many jumps a ball can hold and a checkpoint gives, and nothing says so: `createHud`, `jumpWarning`, `startApp` and `stepGame` | plan agent | Backlog |
+| 16. Several places each have to know how long the celebration banner stays, and nothing says so: `celebrate` and `startApp.finishRace` | plan agent | Backlog |
+| 17. Several places each have to know how many jumps a player gets at a checkpoint, and nothing says so: `jumpWarning`, `startApp.frame` and `stepGame` | plan agent | Backlog |
+| 18. Several places each have to know the order of the buttons on the title and pause screens, and nothing says so: `startApp.settings`, `startApp.showCredits` and `startApp.viewFor` | plan agent | Backlog |
+| 19. `startApp.dispatch`, `startApp.finishRace` and `startApp.shareable` was extended by bolting on, not by redesign | plan agent | Backlog |
+| 20. `startApp` juggles more things at once than a reader can track | build agent | Backlog |
+| 21. `createMatch.view` has more paths through it than fit in your head | build agent | Backlog |
+| 22. `startApp` does not fit on one screen | build agent | Backlog |
+| 23. A comment on `Race.rows` says what a name or a type could say | build agent | Backlog |
+| 24. Easy to call wrongly without noticing: `holdKey`, `settleKey`, `startApp` and `storeKey` | plan agent | Backlog |
 
 ## What was found
 
-### 1. Only one design was considered for `Stage` (blocks this change)
+### 1. Done differently from the rest of the repo: two ways to work a menu with the gamepad, in `startApp.PAD_KEYS` and `startApp.frame` (blocks this change)
 
-`Stage` in `docs/design/shell.md`
+`startApp.PAD_KEYS` and `startApp.frame` in `src/shell.ts`
 
-The stage has grown from two calls to five, one taking a function that reads keys and may start a run in the middle of a frame (lines 258-275), and only this form is shown. Designs A and B share the stage, so comparing them does not compare it. The chosen form asks the shell for three calls in the right combination for one new run (`play`, `fromNow`, `holdJump`, line 272), and `fromNow` hands out the leftover time that line 132 says is hidden.
+For the pages, look (it was part of frame) translates gamepad buttons to keys with the PAD_KEYS table and passes them to key(code). For the title, pause and result menus it asks for Pad12 to Pad15 and Pad0 again by hand and calls screens.move and screens.press. The two already differ: B goes back on a page and does nothing in a menu.
 
-**What it costs:** The shell, and every later mode with an effect of its own (line 199), must repeat the right combination; a forgotten call shows only as a jump spent by itself or a run that starts part of a tick late.
+**What it costs:** Whoever adds or remaps a gamepad button for the menus must change PAD_KEYS and the separate block in frame, or it works on some screens only.
 
-**For callers:** `stage.fromNow(); stage.play(run, label); stage.holdJump();` becomes `stage.start(run, label);  // for example, beside restart(run), resume() and backdrop()`
+**For callers:** `if (input.pressed('Pad0')) screens.press();` becomes `for (const [pad, ...codes] of PAD_KEYS) if (input.pressed(pad)) codes.forEach(c => shown.key(c));`
 
-**Suggested fix:** Sketch a second, materially different interface and record why the chosen one is better for callers.
+**Suggested fix:** Follow the existing convention.
 
-<sub>aposd/design-twice · A Philosophy of Software Design (1st ed.), ch. 11</sub>
+_Left open in an earlier change and now due, because this code is being changed again._
 
-### 2. `ModePlay` would let callers use it wrongly (note)
+<sub>aposd/inconsistency · A Philosophy of Software Design (1st ed.), ch. 17</sub>
 
-`ModePlay` in `docs/design/shell.md`
+### 2. A quick reading is not enough to understand `AppState.picks`, `AppState.track` and `startApp.trackAt` (blocks this change)
 
-Line 231 now states the two conditions, but the interface still permits breaking them: `newRun(s)` must return a run although a race has none until the start call from `prepare` was used, and a match keeps the old rounds and rival unless `newMatch` came first. `view(s)` still accepts every screen, with a comment that it is called only on the mode's own. The document says why the wrong order should not occur today, not why the calls cannot rule it out; a match could, for example, reset itself when `newRun` sees round 0.
+`AppState.picks`, `AppState.track` and `startApp.trackAt` in `src/app.ts`, `src/shell.ts`
 
-**What it costs:** Whoever adds a mode or changes the shell's flow has to find the order by reading all three modes; a missed 'new match' silently carries rounds and totals into the next match.
+AppState.track is documented as `index of the track being played (tutorial and match)`, but in a match it can also be 10000 plus the server id of a player's track, and so can the entries of picks. The offset is `ONLINE` in ui/matchScreen.ts, and src/modes/match.ts tells the two apart in three ways: `p < ONLINE`, `i < tracks.length` and whether fetched holds the number.
 
-**For callers:** `match.newMatch(); stage.play(modes[state.mode].newRun(state));` becomes `stage.play(modes[state.mode].newRun(state));  // match resets itself on round 0; race gets its loaded track with the start`
+**What it costs:** Whoever uses state.track or game.trackIndex as an index, as `difficultyNow(game)` does, gets a wrong answer for a player's track unless they know to check `fetched` first, as `frame` does by hand when it picks the tune.
 
-**Suggested fix:** Change the interface so the invalid use cannot be expressed: required constructor arguments, distinct types, one call instead of a sequence.
+**For callers:** `const t = tracks[i] ?? fetched.get(i)!.track` becomes `type Pick = { builtin: number } | { online: number }; const t = trackOf(pick)`
 
-<sub>ctfiyh/design-poka-yoke · Code That Fits in Your Head, §8.1.1 and §8.1.2</sub>
+**Suggested fix:** Make it obvious: a named type, an explicit call, a rename.
+
+_Left open in an earlier change and now due, because this code is being changed again._
+
+<sub>aposd/nonobvious-code · A Philosophy of Software Design (1st ed.), §18.2</sub>
+
+### 3. `startApp.finishRace`, `startApp.prepareRace` and `startApp.replace` does something a reader cannot see (blocks this change)
+
+`startApp.finishRace`, `startApp.prepareRace` and `startApp.replace` in `src/shell.ts`
+
+Code branches on error message text defined in online/api.ts: `(e as Error).message !== 'down'` in replace in shell.ts and `e.message === 'bad'` in refusedLine in src/modes/race.ts, where prepare also turns a parse failure into `throw new Error('down')` so callers treat it as a network failure.
+
+**What it costs:** A rename of a failure code in api.ts silently changes shell behaviour (a refused key replacement stops releasing the held key) with no compiler error, and a reader of shell.ts cannot tell which strings exist.
+
+**For callers:** `if ((e as Error).message !== 'down') holdKey(storage(), null);` becomes `if (!(e instanceof ApiError && e.code === 'down')) holdKey(storage(), null);`
+
+**Suggested fix:** Make it obvious: a named type, an explicit call, a rename.
+
+_Left open in an earlier change and now due, because this code is being changed again._
+
+<sub>aposd/nonobvious-code · A Philosophy of Software Design (1st ed.), §18.2</sub>
+
+### 4. Every caller has to deal with the list of views draw asks for to use `Renderer.draw`, `View` and `startApp.frame` (blocks this change)
+
+`Renderer.draw`, `View` and `startApp.frame` in `src/render/renderer.ts`, `src/shell.ts`
+
+draw requires a list of Views, each with a ball and a rectangle on the canvas. Its only caller, frame in src/stage.ts, always passes one view of ball 0 over the whole canvas. A comment in renderer.ts calls it 'split screen ready', and no split screen exists.
+
+**What it costs:** Whoever reads the call in frame has to look up View to see that it means nothing special, and whoever changes scenePass.render must keep viewports and scissors working for a case nobody can start.
+
+**For callers:** `renderer.draw(game, alpha, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }], run.ghost)` becomes `renderer.draw(game, alpha, run.ghost)`
+
+**Suggested fix:** Give it a sensible default or work it out, so that the common call does not mention it.
+
+_Left open in an earlier change and now due, because this code is being changed again._
+
+<sub>aposd/overexposure · A Philosophy of Software Design (1st ed.), §5.7</sub>
+
+### 5. Every caller has to deal with the saved field reached to use `Save.reached`, `TRACK_COUNT` and `startApp.beginArcade` (blocks this change)
+
+`Save.reached`, `TRACK_COUNT` and `startApp.beginArcade` in `src/save.ts`, `src/shell.ts`
+
+Save.reached is loaded, checked against TRACK_COUNT and raised by reach in src/modes/tutorial.ts, but no screen and no rule ever reads it. TRACK_COUNT and isTrack exist only for this field.
+
+**What it costs:** Whoever changes the number of tutorial tracks or adds a saved field has to keep reached, isTrack and TRACK_COUNT right for a value that changes nothing for the player.
+
+**For callers:** `begin(plain(next)); save.reached = Math.max(save.reached, next.trackIndex); persist();` becomes `begin(plain(next));`
+
+**Suggested fix:** Remove the options nobody sets.
+
+_Left open in an earlier change and now due, because this code is being changed again._
+
+<sub>aposd/overexposure · A Philosophy of Software Design (1st ed.), §5.7</sub>
+
+### 6. The name does not say what it stands for: `Run.level`, `plainRun` and `raceRun` (blocks this change)
+
+`Run.level`, `plainRun` and `raceRun` in `src/run.ts`
+
+Run.level, and the level that plainRun and raceRun take, is a difficulty from 0 to 1 that picks the music, as its comment has to say. Elsewhere a level is a rival's strength from 1 to 5: in newRun of src/modes/match.ts, `level` is the rival and the second argument of plainRun is the other kind. audio.frame calls the same number difficulty.
+
+**What it costs:** A reader of newRun in shell.ts meets LEVELS[matchLevel - 1] and TUNE_LEVEL side by side and must open run.ts to learn that the level given to plainRun has nothing to do with the rival.
+
+**For callers:** `audio.frame(game, T, run.level)` becomes `audio.frame(game, T, run.difficulty)`
+
+**Suggested fix:** Rename it to say what it is, precisely enough to form a picture.
+
+_Left open in an earlier change and now due, because this code is being changed again._
+
+<sub>aposd/vague-name · A Philosophy of Software Design (1st ed.), §14.3</sub>
+
+<details><summary>18 smaller notes</summary>
+
+### 7. Several places each have to know a match is three rounds, and nothing says so: `createMatchScreen`, `startApp.hudLabel`, `startApp.viewFor` and `transition` (note)
+
+`createMatchScreen`, `startApp.hudLabel`, `startApp.viewFor` and `transition` in `src/app.ts`, `src/shell.ts`, `src/ui/matchScreen.ts`
+
+That a match has three rounds is written as bare numbers in `transition` (`a.tracks.length !== 3`, `s.round < 2`), in src/modes/match.ts (`of 3` in the label and the round result, `s.round < 2` for the button), in shell.ts (`[0, 1, 2]` for ?mode=match) and in matchScreen.ts (`picks.length < 3` in several places, `Round 1 of 3`).
+
+**What it costs:** Whoever makes a match best of five has to find about a dozen 3s and 2s in three files; `transition` would refuse five picks silently, and the button would still say `See the result` after round three.
+
+**For callers:** `if (a.type !== 'picks' || a.tracks.length !== 3) return s;` becomes `if (a.type !== 'picks' || a.tracks.length !== ROUNDS) return s; // ROUNDS exported by app.ts`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 8. Several places each have to know where the match result screen leads, and nothing says so: `startApp.viewFor` and `transition` (note)
+
+`startApp.viewFor` and `transition` in `src/app.ts`, `src/shell.ts`
+
+runHome owns the way back from the pause menu and from a race result, and homeLabel in src/ui/menus.ts words it. The match result still goes around both: transition returns initialApp() for its 'continue', and view in src/modes/match.ts writes the label 'Back to the title' by hand.
+
+**What it costs:** Whoever sends the match result back to the match set-up changes transition and must also find the label in viewFor, or the button promises the title and goes elsewhere.
+
+**For callers:** `{ ...go, label: 'Back to the title' }` becomes `{ ...go, label: homeLabel() }`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 9. Several places each have to know which tune a tune number means, and nothing says so: `D`, `TUNE_NAMES`, `createAudio.preview`, `startApp.TUNE_LEVEL` and 1 more (note)
+
+`D`, `TUNE_NAMES`, `createAudio.preview`, `startApp.TUNE_LEVEL` and 1 more in `src/audio/audio.ts`, `src/audio/tunes.ts`, `src/shell.ts`, `src/tracks/judge.ts`, `src/ui/addTrack.ts`
+
+A track stores its tune as 0, 1 or 2. `preview` turns that into a tune with its own list `[EASY, MEDIUM, HARD]`, while TUNE_LEVEL, now in src/run.ts and used by modes/match.ts and modes/race.ts, turns the number into a made-up difficulty (0.17, 0.5, 0.83), passed on as Run.level, so that `tuneFor` and `bandOf` turn it back into a tune. addTrack.ts holds the same order again as a list of names. TUNE_LEVEL is also a copy of D in tracks/judge.ts, the same three numbers for the middle of each band.
+
+**What it costs:** Whoever adds a fourth tune for makers to choose cannot do it through `frame` at all, because a difficulty has only three bands, and whoever reorders the tunes or moves a band limit has to keep preview, shell and the name list matching by hand, or a maker hears one tune and gets another.
+
+**For callers:** `audio.frame(game, T, TUNE_LEVEL[race?.load.tune ?? 0])` becomes `audio.frame(game, T, tune) // TUNES in tunes.ts is indexed by the tune number; the tutorial passes tuneFor(difficulty)`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 10. Several places each have to know the address of a challenge link, and nothing says so: `createMineScreen.copy`, `parseParams` and `startApp.copyChallenge` (note)
+
+`createMineScreen.copy`, `parseParams` and `startApp.copyChallenge` in `src/params.ts`, `src/shell.ts`, `src/ui/mineScreen.ts`
+
+mineScreen.copy and copyChallenge, now in src/modes/race.ts, each build the link as origin, path, `?t=` and `&by=`, and params.ts::parseParams reads `t` and `by` back. No function owns the form of the link; both writers also repeat the clipboard call with its fallback.
+
+**What it costs:** Whoever changes what a challenge link carries must edit both writers and the reader, and links made on the one that was missed stop working as challenges.
+
+**For callers:** ``${location.origin}${location.pathname}?t=${t.id}&by=${data!.player}`` becomes `challengeUrl(location, t.id, data!.player)`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 11. Several places each have to know how many rivals and tracks there are, and nothing says so: `DEFAULTS`, `LEVELS`, `RIVALS`, `TRACK_COUNT` and 2 more (note)
+
+`DEFAULTS`, `LEVELS`, `RIVALS`, `TRACK_COUNT` and 2 more in `src/rivals.ts`, `src/save.ts`, `src/sim/driver.ts`, `src/ui/matchScreen.ts`
+
+save.ts writes down for itself that there are five rivals (five pairs in DEFAULTS.vs, `<= 5`, `r.vs.length === 5`) and twelve tracks (`TRACK_COUNT = 12`), while the lists are RIVALS in rivals.ts, LEVELS in sim/driver.ts and TRACKS in tracks/index.ts. The match screen has the five once more, in `(n + 4) % 5 + 1`. Nothing links them.
+
+**What it costs:** Whoever adds a sixth rival to RIVALS and LEVELS gets a build that compiles, but the match screen never offers the new rival, `save.vs[matchLevel - 1][w]++` in shell.ts throws at the end of a match reached through the `Next rival` button, and raising the 5 in `loadSave` without a conversion throws away every stored record.
+
+**For callers:** `r.vs.length === 5 && ...` becomes `DEFAULTS.vs = RIVALS.map(() => [0, 0]); loadSave keeps the stored pairs and fills in the missing ones`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 12. Several places each have to know the server's rules for makers, written again on the page, and nothing says so: `LIMITS`, `RULES`, `createMineScreen.render`, `createMineScreen.renderPanel` and 5 more (note)
+
+`LIMITS`, `RULES`, `createMineScreen.render`, `createMineScreen.renderPanel` and 5 more in `src/server/limits.ts`, `src/server/mine.ts`, `src/shell.ts`, `src/ui/mineScreen.ts`
+
+mineScreen.ts repeats the 25 players, 10 votes and 3.5 stars of server/mine.ts::EARN, and the 20 private places, the 100 best and the 6 months of LIMITS. Only the number of public places comes from the server.
+
+**What it costs:** Whoever changes privateTracks, keepMonths or EARN on the server ships a page that still promises the old numbers: makers read 'of 20' on a shelf that holds 10, or see three ticked goals and get no extra place.
+
+**For callers:** `h('span', '', `PRIVATE · ${priv.length} of 20`)` becomes `h('span', '', `PRIVATE · ${priv.length} of ${data.rules.privatePlaces}`)`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 13. Several places each have to know what a race report may contain, and nothing says so: `LIMITS.reportFalls`, `startApp.finishRace`, `startApp.frame` and `statsRoutes` (note)
+
+`LIMITS.reportFalls`, `startApp.finishRace`, `startApp.frame` and `statsRoutes` in `src/server/limits.ts`, `src/server/stats.ts`, `src/shell.ts`
+
+raceRun in src/run.ts stops collecting falls at its own MOST_FALLS = 40 and clamps each fall to 0..the track's rows, and ended in src/modes/race.ts clamps the rows the same way. These are the server's conditions for a report (`reportFalls: 40` in limits.ts, `rowIn` in stats.ts). The comment on MOST_FALLS mentions the server, but the number is still a copy and nothing in limits.ts or stats.ts points back.
+
+**What it costs:** Whoever lowers `reportFalls` on the server makes every race with more falls than that be refused as 'bad', and because `api.report` ignores failures those races just disappear from the makers' statistics.
+
+**For callers:** `if (race.falls.length < 40 && ...) race.falls.push(Math.max(0, Math.min(race.rows, ...)))` becomes `if (race.falls.length < REPORT_FALLS && ...) ... // one constant, imported by the client and by limits.ts`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 14. Several places each have to know When a track has been tested enough to publish, and nothing says so: `createMineScreen.renderPanel`, `mineOf`, `mineRoutes` and `startApp.finishRace` (note)
+
+`createMineScreen.renderPanel`, `mineOf`, `mineRoutes` and `startApp.finishRace` in `src/server/mine.ts`, `src/shell.ts`, `src/ui/mineScreen.ts`
+
+The rule 'a quarter of the rows, or all of them if the test drivers were overruled' is worked out in mineOf (canPublish), in the publish route's SQL (tested and finished) and in the band route's SQL, and once more on the page in online/format.ts::testLine, which ended in src/modes/race.ts calls. The page's copy has both halves of the rule and renderPanel uses the server's canPublish, but the quarter is still repeated in the words of mineScreen.ts and addTrack.ts.
+
+**What it costs:** Whoever changes the share to drive must edit five expressions in two languages and three files; one missed gives the maker a PUBLISH button that the server refuses, or the reverse.
+
+**For callers:** `test_rows * 4 >= t.rows  /  r.rows * 4 >= t.rows  /  Math.ceil(t.rows / 4)` becomes `the server sends rowsToPublish with the track; the routes and the page compare with that`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 15. Several places each have to know how many jumps a ball can hold and a checkpoint gives, and nothing says so: `createHud`, `jumpWarning`, `startApp` and `stepGame` (note)
+
+`createHud`, `jumpWarning`, `startApp` and `stepGame` in `src/shell.ts`, `src/sim/game.ts`, `src/ui/hud.ts`
+
+sim/game.ts::stepGame gives 2 jumps at a checkpoint and holds at most 9, as bare numbers. hud.ts::jumpWarning says '2 more at the next checkpoint', createHud draws 9 pips, and the hint in src/stage.ts::play says '+2 jumps'.
+
+**What it costs:** Whoever changes the jumps in the simulation must find the two sentences and the row of pips, or the screen promises jumps the game does not give.
+
+**For callers:** ``No jumps left: 2 more at the next checkpoint`` becomes ``No jumps left: ${CHECKPOINT_JUMPS} more at the next checkpoint``
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 16. Several places each have to know how long the celebration banner stays, and nothing says so: `celebrate` and `startApp.finishRace` (note)
+
+`celebrate` and `startApp.finishRace` in `src/shell.ts`, `src/ui/celebrate.ts`
+
+celebrated in src/modes/race.ts waits a bare 2400 ms, in two places, before it asks for a name or a vote, after the banner has 'had its moment'. How long the banner stays is decided inside celebrate: 4200, 3000 or 2000 ms by kind. The two already disagree: the name box opens over a top 10 banner that still has 600 ms to go.
+
+**What it costs:** Whoever makes a banner stay longer in celebrate must also find the two 2400s in finishRace, or the name box and the vote box open on top of it.
+
+**For callers:** `celebrate(ui, kind, reducedNow()); ... setTimeout(ask, 2400)` becomes `celebrate(ui, kind, reducedNow()).then(ask)`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 17. Several places each have to know how many jumps a player gets at a checkpoint, and nothing says so: `jumpWarning`, `startApp.frame` and `stepGame` (note)
+
+`jumpWarning`, `startApp.frame` and `stepGame` in `src/shell.ts`, `src/sim/game.ts`, `src/ui/hud.ts`
+
+stepGame adds 2 jumps at a checkpoint as a bare number. hud.ts repeats it in words: jumpWarning promises '2 more at the next checkpoint', and play in src/stage.ts writes '+2 jumps' in the checkpoint hint.
+
+**What it costs:** Whoever gives three jumps at a checkpoint changes stepGame and gets a HUD and a hint that still promise 2, and hud.test.ts, which pins the old sentence, stays green.
+
+**For callers:** `Array.from({ length: 9 }, ...)` becomes `Array.from({ length: MOST_JUMPS }, ...)  // exported by src/sim`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 18. Several places each have to know the order of the buttons on the title and pause screens, and nothing says so: `startApp.settings`, `startApp.showCredits` and `startApp.viewFor` (note)
+
+`startApp.settings`, `startApp.showCredits` and `startApp.viewFor` in `src/shell.ts`
+
+Which button gets the focus is a position in the list that title() builds, now in src/ui/menus.ts. showCredits writes the position of Credits as a bare 8, and settings is told by hand how many buttons come before it: settings(4) on the title, settings(1) in the pause menu.
+
+**What it costs:** Whoever adds a button to the title screen, or a chip to settings, must also correct the 8 and the 4, or pressing a setting or closing the credits puts the focus on another button.
+
+**For callers:** `screens.show({ ...view, focus: 8 })` becomes `screens.show({ ...view, focus: 'Credits' })`
+
+**Suggested fix:** Give the decision one owner, whose interface does not mention it, used by all of them.
+
+<sub>aposd/back-door-leakage · A Philosophy of Software Design (1st ed.), §5.2</sub>
+
+### 19. `startApp.dispatch`, `startApp.finishRace` and `startApp.shareable` was extended by bolting on, not by redesign (note)
+
+`startApp.dispatch`, `startApp.finishRace` and `startApp.shareable` in `src/shell.ts`
+
+Racing a private test track is still handled by separate `r.load.private` checks, now all in src/modes/race.ts: a special branch and early return in the submit callback of ended, a guard in tell, a flag in the race_end event, a condition in shareable, and one in publicTrack. The shell no longer has one.
+
+**What it costs:** Each new race feature must remember to ask whether it applies to private tests, and the race-result flow can no longer be described without 'except on a private track' at several points.
+
+**Suggested fix:** Refactor first, so the design is what it would have been with this feature known from the start, then add the feature.
+
+<sub>aposd/tactical-patch · A Philosophy of Software Design (1st ed.), ch. 3 and §16.1</sub>
+
+### 20. `startApp` juggles more things at once than a reader can track (note)
+
+`startApp` in `src/shell.ts`
+
+startApp holds 34 parameters and locals, down from 58. Only state and key still change, but all 34 share one scope for the life of the page. random, key and whoIs serve only the player's key; menus, tracksScreen and mineScreen are built before state, stage, cheer and race, which they reach through closures.
+
+**What it costs:** Whoever adds a page or a part has to know which of the names declared further down may already be used while startApp is still running, and which only later from a callback.
+
+**Suggested fix:** Extract a stretch that uses its own few variables.
+
+<sub>ctfiyh/count-the-variables · Code That Fits in Your Head, §7.2.1 and §7.2.7</sub>
+
+### 21. `createMatch.view` has more paths through it than fit in your head (note)
+
+`createMatch.view` in `src/modes/match.ts`
+
+view holds two unrelated screens in one function. The match result depends on the winner, whether there is a next rival and whether total time decided; the round result depends on who took the round, whether either ball did not finish and whether a round is left.
+
+**What it costs:** Whoever changes the round result has to check first that the match result's w, next and again play no part in it, and the other way round.
+
+**For callers:** `view(s) // if (s.screen === 'matchResult') { ... } ...` becomes `view: s => (s.screen === 'matchResult' ? resultView() : roundView(s))`
+
+**Suggested fix:** Extract the cohesive parts into well-named functions that can each be understood alone.
+
+<sub>ctfiyh/cyclomatic-complexity · Code That Fits in Your Head, §7.1.2</sub>
+
+### 22. `startApp` does not fit on one screen (note)
+
+`startApp` in `src/shell.ts`
+
+startApp is 187 lines, down from 505. Beside wiring the parts together it still holds the replacement of the player's key, the three pages, dispatch, the keys outside a run with the gamepad table, and the address switches.
+
+**What it costs:** Whoever changes one of these, for example how a key is replaced or what a gamepad button does, scrolls through the others to find it and to see what it shares with them.
+
+**Suggested fix:** Extract the parts that have a clear description of their own.
+
+<sub>ctfiyh/eighty-twenty-four · Code That Fits in Your Head, §7.1.3</sub>
+
+### 23. A comment on `Race.rows` says what a name or a type could say (note)
+
+`Race.rows` in `src/shell.ts`
+
+The Race field, now in src/modes/race.ts, is declared `rows: number; // rows = the track's length`, and code then compares it with result rows reached, as in `r.best.rows >= r.rows`, where the same word means two different things.
+
+**What it costs:** Readers of finishRace, copyChallenge and brag must keep checking which 'rows' is the track length and which is the distance reached, which makes a wrong comparison easy to write.
+
+**For callers:** `r.best.rows >= r.rows` becomes `r.best.rows >= r.length`
+
+**Suggested fix:** Express it in the type or the name, then remove the comment.
+
+<sub>ctfiyh/hierarchy-of-communication · Code That Fits in Your Head, §8.1.4 and §8.1.7</sub>
+
+### 24. Easy to call wrongly without noticing: `holdKey`, `settleKey`, `startApp` and `storeKey` (note)
+
+`holdKey`, `settleKey`, `startApp` and `storeKey` in `src/online/identity.ts`, `src/shell.ts`
+
+Replacing a key takes holdKey(next), the server call, holdKey(null) if the server said no but not if it was unreachable, storeKey, and holdKey(null) only if that worked. identity.ts offers the steps and owns the recovery (settleKey), but the order lives in the replace callback inside startApp, where no test reaches it.
+
+**What it costs:** Whoever edits that callback, or adds a second place that replaces a key, can drop or reorder a step and still have it run; the player then loses the only copy of the key the server knows, and their tracks with it.
+
+**For callers:** `holdKey(s, next); await api.replaceKey(next); storeKey(s, next); holdKey(s, null)` becomes `await replaceKey(storage(), next, api.replaceKey)`
+
+**Suggested fix:** Change the interface so that the wrong call cannot be written: named or required arguments, distinct types, one call instead of a sequence.
+
+<sub>ctfiyh/poka-yoke · Code That Fits in Your Head, §8.1.1 and §8.1.2</sub>
+
+</details>
 
 ## Still open elsewhere
 
 Left open by earlier runs and not checked again in this one. They do not affect the verdict above.
+
+### `docs/design/shell.md`
+
+- **Blocking:** Only one design was considered for `Stage`. Sketch a second, materially different interface and record why the chosen one is better for callers. ([details](findings/6b34dc80e9d8.json), last checked 2026-12-22)
+- `ModePlay` would let callers use it wrongly. Change the interface so the invalid use cannot be expressed: required constructor arguments, distinct types, one call instead of a sequence. ([details](findings/97bed153d807.json), last checked 2026-12-22)
 
 ### The architecture as a whole
 
@@ -58,37 +411,6 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 - Several parts each have to know how a track gets its clock and checkpoints: `src/server`, `src/tracks/endurance.ts`, `src/tracks/judge.ts` and `src/tracks/proof.ts`. Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. ([details](findings/fb21c957ca2f.json), last checked 2026-12-22)
 - Several parts each have to know which results and votes count: `src/server/mine.ts`, `src/server/stats.ts`, `src/server/tracks.ts` and `src/server/votes.ts`. Give the decision one owner. Divide modules by what each one knows, not by the order in which things happen. ([details](findings/6e6c815f7b8b.json), last checked 2026-12-22)
 - Which phases mean that a run is still going is worked out separately in many modules. Let the module that owns the decision answer the question its users are really asking, such as is_open(order) instead of comparing states, and use that everywhere. ([details](findings/d38fe769fd31.json), last checked 2026-12-22)
-
-### `src/app.ts`
-
-- Several places each have to know a match is three rounds, and nothing says so: `createMatchScreen`, `startApp.hudLabel`, `startApp.viewFor` and `transition`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/d7f4bc1d6f85.json), last checked 2026-12-22)
-- A quick reading is not enough to understand `AppState.picks`, `AppState.track` and `startApp.trackAt`. Make it obvious: a named type, an explicit call, a rename. ([details](findings/31e262909f72.json), last checked 2026-12-22)
-- A comment on `AppState.mode` says what a name or a type could say. Express it in the type or the name, then remove the comment. ([details](findings/dd85dbfe1341.json), last checked 2026-12-22)
-
-### `src/shell.ts`
-
-- Several places each have to know where the match result screen leads, and nothing says so: `startApp.viewFor` and `transition`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/07c8d930dd72.json), last checked 2026-12-22)
-- Several places each have to know what a race report may contain, and nothing says so: `LIMITS.reportFalls`, `startApp.finishRace`, `startApp.frame` and `statsRoutes`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/5673d68a2882.json), last checked 2026-12-22)
-- Several places each have to know how long the celebration banner stays, and nothing says so: `celebrate` and `startApp.finishRace`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/695e587ad5c9.json), last checked 2026-12-22)
-- Several places each have to know the order of the buttons on the title and pause screens, and nothing says so: `startApp.settings`, `startApp.showCredits` and `startApp.viewFor`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/07b3a64adb70.json), last checked 2026-12-22)
-- Done differently from the rest of the repo: two ways to work a menu with the gamepad, in `startApp.PAD_KEYS` and `startApp.frame`. Follow the existing convention. ([details](findings/12f99d0bae34.json), last checked 2026-12-22)
-- `startApp.finishRace`, `startApp.prepareRace` and `startApp.replace` does something a reader cannot see. Make it obvious: a named type, an explicit call, a rename. ([details](findings/6ef2d5e21910.json), last checked 2026-12-22)
-- `startApp.shareable` does something a reader cannot see. Make it obvious: a named type, an explicit call, a rename. ([details](findings/51554f20606f.json), last checked 2026-12-22)
-- `startApp.dispatch`, `startApp.finishRace` and `startApp.shareable` was extended by bolting on, not by redesign. Refactor first, so the design is what it would have been with this feature known from the start, then add the feature. ([details](findings/1bdcd419f232.json), last checked 2026-12-21)
-- `startApp.dispatch`, `startApp.trackEnded` and `startApp.viewFor` are split by order of execution, not by what each one knows. Reorganise around knowledge: one module owns each decision and offers every operation that depends on it. ([details](findings/5a47eb4aeaf5.json), last checked 2026-12-22)
-- `startApp` juggles more things at once than a reader can track. Group values that belong together into one named type. ([details](findings/9edfed514925.json), last checked 2026-12-22)
-- `startApp.frame` has more paths through it than fit in your head. Extract the cohesive parts into well-named functions that can each be understood alone. ([details](findings/afbd6f834f80.json), last checked 2026-12-22)
-- `startApp.viewFor` has more paths through it than fit in your head. Extract the cohesive parts into well-named functions that can each be understood alone. ([details](findings/7fe6a8c5c9b3.json), last checked 2026-12-22)
-- `startApp` does not fit on one screen. Extract the parts that have a clear description of their own. ([details](findings/d06171a86045.json), last checked 2026-12-22)
-- `startApp.finishRace` does not fit on one screen. Extract the parts that have a clear description of their own. ([details](findings/be083d05c547.json), last checked 2026-12-22)
-- `startApp.frame` does not fit on one screen. Extract the parts that have a clear description of their own. ([details](findings/c009fc18aa3c.json), last checked 2026-12-22)
-- A comment on `Race.rows` says what a name or a type could say. Express it in the type or the name, then remove the comment. ([details](findings/11ed52a5757c.json), last checked 2026-12-22)
-- `startApp.finishRace`, `startApp.hudLabel` and `startApp.viewFor` makes decisions in a place that is hard to test. Move the decision into a function that takes values and returns what to show or do, and leave only the drawing or sending behind. ([details](findings/8c2237b9aab3.json), last checked 2026-12-22)
-
-### `src/audio/audio.ts`
-
-- Several places each have to know which tune a tune number means, and nothing says so: `D`, `TUNE_NAMES`, `createAudio.preview`, `startApp.TUNE_LEVEL` and 1 more. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/4d9306cab9e5.json), last checked 2026-12-22)
-- `createAudio` does not say what it promises. Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. ([details](findings/4f66e48883d9.json), last checked 2026-12-22)
 
 ### `src/ui/addTrack.ts`
 
@@ -155,8 +477,6 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 ### `src/ui/mineScreen.ts`
 
 - Several places each have to know how far a test must get before a track can be published, and nothing says so: `createMineScreen.renderPanel`, `mineOf`, `mineRoutes` and `testLine`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/ee23fccdcb08.json), last checked 2026-12-22)
-- Several places each have to know the address of a challenge link, and nothing says so: `createMineScreen.copy`, `parseParams` and `startApp.copyChallenge`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/05074297b02c.json), last checked 2026-12-22)
-- Several places each have to know the server's rules for makers, written again on the page, and nothing says so: `LIMITS`, `RULES`, `createMineScreen.render`, `createMineScreen.renderPanel` and 5 more. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/bbcd7e3e1e2e.json), last checked 2026-12-22)
 - Several places each have to know the server's limits on a maker's tracks, and nothing says so: `LIMITS`, `RULES`, `createMineScreen.render`, `createMineScreen.warning` and 2 more. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/1b4431d81130.json), last checked 2026-12-22)
 - Done differently from the rest of the repo: how a request under way is told from one that failed, in `createMineScreen.loadBoard`, `createMineScreen.loadStats` and `createTracksScreen.loadBoard`. Follow the existing convention. ([details](findings/c9520da9e187.json), last checked 2026-12-22)
 - `createMineScreen` juggles more things at once than a reader can track. Group values that belong together into one named type. ([details](findings/d091336805b3.json), last checked 2026-12-22)
@@ -167,7 +487,6 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 ### `src/online/identity.ts`
 
 - Several places each have to know what a player's key looks like, and nothing says so: `src/online/identity.ts::KEY`, `src/online/keyText.ts::KEY` and `src/server/players.ts::KEY`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/9c2df95f9215.json), last checked 2026-12-22)
-- Easy to call wrongly without noticing: `holdKey`, `settleKey`, `startApp` and `storeKey`. Change the interface so that the wrong call cannot be written: named or required arguments, distinct types, one call instead of a sequence. ([details](findings/84c850eeee64.json), last checked 2026-12-22)
 
 ### `src/online/names.ts`
 
@@ -194,11 +513,6 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 - `drive` cannot be explained both simply and completely. Split it into things that can each be described in a sentence. ([details](findings/15e83a2497ce.json), last checked 2026-12-22)
 - Every caller has to deal with made-up arguments for uploadDef to use `uploadDef`. Move the rare capability behind a separate, optional path. ([details](findings/6d9a3d95484d.json), last checked 2026-12-22)
 - How a long track gets its checkpoints and their time is written out in more than one place. Extract it once, provided the extracted piece has a simple signature. ([details](findings/a7211dbdba96.json), last checked 2026-12-22)
-
-### `src/save.ts`
-
-- Several places each have to know how many rivals and tracks there are, and nothing says so: `DEFAULTS`, `LEVELS`, `RIVALS`, `TRACK_COUNT` and 2 more. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/1a355f483182.json), last checked 2026-12-22)
-- Every caller has to deal with the saved field reached to use `Save.reached`, `TRACK_COUNT` and `startApp.beginArcade`. Remove the options nobody sets. ([details](findings/eda7acca1e83.json), last checked 2026-12-22)
 
 ### `src/sim/game.ts`
 
@@ -250,7 +564,6 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 ### `src/server/mine.ts`
 
 - Several places each have to know expert_ticks = 0 as the mark of an overruled track, and nothing says so: `judgeTrack`, `mineOf`, `mineRoutes`, `resultRoutes` and 1 more. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/95f314741863.json), last checked 2026-12-22)
-- Several places each have to know When a track has been tested enough to publish, and nothing says so: `createMineScreen.renderPanel`, `mineOf`, `mineRoutes` and `startApp.finishRace`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/9313d49f0a3e.json), last checked 2026-12-22)
 - The capped counter per day is written out in more than one place. Extract it once, provided the extracted piece has a simple signature. ([details](findings/43806f86ae11.json), last checked 2026-12-22)
 - The name does not say what it stands for: `PLACES`, `placesOf` and `placesOfTracks`. Rename it to say what it is, precisely enough to form a picture. ([details](findings/831ae8e4a541.json), last checked 2026-12-22)
 - `mineRoutes` does not fit on one screen. Extract the parts that have a clear description of their own. ([details](findings/0b51f65ac7b0.json), last checked 2026-12-22)
@@ -270,12 +583,6 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 ### `src/ui/trackLists.ts`
 
 - Several places each have to know how long a track counts as new, and nothing says so: `NEW` and `listButtons`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/99d390d83a0e.json), last checked 2026-12-22)
-
-### `src/ui/hud.ts`
-
-- Several places each have to know how many jumps a ball can hold and a checkpoint gives, and nothing says so: `createHud`, `jumpWarning`, `startApp` and `stepGame`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/fbbe3dcc1508.json), last checked 2026-12-22)
-- Several places each have to know how many jumps a player gets at a checkpoint, and nothing says so: `jumpWarning`, `startApp.frame` and `stepGame`. Give the decision one owner, whose interface does not mention it, used by all of them. ([details](findings/df733b404008.json), last checked 2026-12-22)
-- `createHud.update` makes decisions in a place that is hard to test. Move the decision into a function that takes values and returns what to show or do, and leave only the drawing or sending behind. ([details](findings/aed198b31a1a.json), last checked 2026-12-22)
 
 ### `src/tracks/builtin.ts`
 
@@ -316,6 +623,10 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 - Turning a recorded span back into an input is written out in more than one place. Extract it once, provided the extracted piece has a simple signature. ([details](findings/5297dd3e072e.json), last checked 2026-12-22)
 - `decodeReplay` juggles more things at once than a reader can track. Extract a stretch that uses its own few variables. ([details](findings/dcb21a9d86b0.json), last checked 2026-12-22)
 
+### `src/audio/audio.ts`
+
+- `createAudio` does not say what it promises. Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. ([details](findings/4f66e48883d9.json), last checked 2026-12-22)
+
 ### `src/audio/music.ts`
 
 - `createMusic` does not say what it promises. Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. ([details](findings/544d61a391b5.json), last checked 2026-12-22)
@@ -329,7 +640,6 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 ### `src/render/renderer.ts`
 
 - `createRenderer` does not say what it promises. Write the interface comment a caller needs: what it does, what each argument and result means, side effects and errors. ([details](findings/2cd4a9220bc7.json), last checked 2026-12-22)
-- Every caller has to deal with the list of views draw asks for to use `Renderer.draw`, `View` and `startApp.frame`. Give it a sensible default or work it out, so that the common call does not mention it. ([details](findings/e2cec596b556.json), last checked 2026-12-22)
 - The conversion from track to scene coordinates is written out in more than one place. Extract it once, provided the extracted piece has a simple signature. ([details](findings/73f58dbca692.json), last checked 2026-12-22)
 - The test for being late for a gate is written out in more than one place. Extract it once, provided the extracted piece has a simple signature. ([details](findings/147e7df78897.json), last checked 2026-12-22)
 - `createRenderer` juggles more things at once than a reader can track. Group values that belong together into one named type. ([details](findings/7d1d80a58479.json), last checked 2026-12-22)
@@ -399,10 +709,6 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 
 - The name does not say what it stands for: `Params.t`. Rename it to say what it is, precisely enough to form a picture. ([details](findings/eb7039d3825c.json), last checked 2026-12-22)
 
-### `src/run.ts`
-
-- The name does not say what it stands for: `Run.level`, `plainRun` and `raceRun`. Rename it to say what it is, precisely enough to form a picture. ([details](findings/e9e84a38cd12.json), last checked 2026-12-22)
-
 ### `src/sim/testkit.ts`
 
 - The name does not say what it stands for: `has`. Rename it to say what it is, precisely enough to form a picture. ([details](findings/688836c172a4.json), last checked 2026-12-22)
@@ -431,9 +737,17 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 
 - `createWorld` does not fit on one screen. Extract the parts that have a clear description of their own. ([details](findings/1d6eb3b12e65.json), last checked 2026-12-22)
 
+### `src/app.ts`
+
+- A comment on `AppState.mode` says what a name or a type could say. Express it in the type or the name, then remove the comment. ([details](findings/dd85dbfe1341.json), last checked 2026-12-22)
+
 ### `src/server/players.ts`
 
 - `keyOf`, `mineRoutes`, `needPlayer` and `playerRoutes` checks its input but keeps passing the unchecked form on. Parse once at the boundary into a type that can only hold valid values, and pass that on. ([details](findings/6a395f44a064.json), last checked 2026-12-22)
+
+### `src/ui/hud.ts`
+
+- `createHud.update` makes decisions in a place that is hard to test. Move the decision into a function that takes values and returns what to show or do, and leave only the drawing or sending behind. ([details](findings/aed198b31a1a.json), last checked 2026-12-22)
 
 ### `src/tracks/endurance.ts`
 
@@ -441,9 +755,6 @@ Left open by earlier runs and not checked again in this one. They do not affect 
 
 ## No longer a problem
 
-- Whether the result of this race is still the screen being shown would be known to `src/modes/race.ts` and `src/shell.ts` (`src/modes/race.ts` and `src/shell.ts`): The race is now given `onResult`, `redraw` and `dispatch` (line 248), offers `closeVote` for when the result is left (line 239), and line 254 keeps late answers inside it. The shell alone decides which screen is on.
-- When the run on screen moves, waits or gives way to the backdrop would be known to `src/shell.ts` and `src/stage.ts` (`src/shell.ts` and `src/stage.ts`): The shell now tells the stage through `look` whether it is playing, behind a menu or covered, and the stage has `backdrop` and `holdJump` (lines 258-275). The shell alone knows the flow and the stage only time.
-- How a sound setting is changed, kept and applied would be known to `src/shell.ts` and `src/ui/menus.ts` (`src/shell.ts` and `src/ui/menus.ts`): `menus.ts` now offers `toggle('muted' | 'music')`, and lines 71 and 277 say the shell only reads the key while the menus change the setting, store it and apply it.
-- The product's own rules would depend on technical details in `src/modes/race.ts` (`src/modes/race.ts`): Line 281 now writes what a server answer means (which line, which banner) as plain functions without side effects, apart from the calls. Whether to post rests on `better` and `postable`, which already are plain functions in other files.
+- `createRace.prepare` now treats when the missing-ghost hint is shown differently, and nobody said so (`createRace.prepare`): The call that prepare gives now asks ghostShown(), which src/stage.ts answers from the run on screen in any mode, the same condition as before the split. A test in src/shellRace.test.ts covers a late answer beside a ghost and during the tutorial.
 
-<sub>tsubo 3.1.1 · rule packs: aposd 1.4.1+afc83b75, cleanarch 1.0.0+fd6a2a7d, ctfiyh 1.2.1+303d5e51, slips 0.1.1+84fa46af · model: claude-opus-5-6 · 2026-12-22T17:21:54Z</sub>
+<sub>tsubo 3.1.1 · rule packs: aposd 1.4.1+afc83b75, cleanarch 1.0.0+fd6a2a7d, ctfiyh 1.2.1+303d5e51, slips 0.1.1+84fa46af · model: claude-opus-5-6 · 2026-12-22T17:44:10Z</sub>

@@ -2,7 +2,7 @@
   "action": {
     "assignee": "build",
     "done_when": "`tsubo.py check` no longer raises finding 9edfed514925 and the test command is green",
-    "instruction": "Group values that belong together into one named type. This concerns startApp (src/shell.ts:40). startApp holds 58 parameters, locals and closure variables. The mutable ones (state, run, game, race, dare, copiedFor, voting, totals, rounds, matchLevel, newRecord, hintsShown, acc, last, lastContact, jumpLocked, credits, key, ...) can be read and written by every inner function for as long as the page lives.",
+    "instruction": "Extract a stretch that uses its own few variables. This concerns startApp (src/shell.ts:34). startApp holds 34 parameters and locals, down from 58. Only state and key still change, but all 34 share one scope for the life of the page. random, key and whoIs serve only the player's key; menus, tracksScreen and mineScreen are built before state, stage, cheer and race, which they reach through closures.",
     "must_not": [
       "change what existing tests assert",
       "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
@@ -11,27 +11,27 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "next-change-to-file"
+    "trigger": "backlog"
   },
   "caller_after": "",
   "caller_before": "",
   "carried": 0,
   "due": false,
-  "evidence": "startApp holds 58 parameters, locals and closure variables. The mutable ones (state, run, game, race, dare, copiedFor, voting, totals, rounds, matchLevel, newRecord, hintsShown, acc, last, lastContact, jumpLocked, credits, key, ...) can be read and written by every inner function for as long as the page lives.",
+  "evidence": "startApp holds 34 parameters and locals, down from 58. Only state and key still change, but all 34 share one scope for the life of the page. random, key and whoIs serve only the player's key; menus, tracksScreen and mineScreen are built before state, stage, cheer and race, which they reach through closures.",
   "facts": {
-    "variables": 58
+    "variables": 34
   },
   "fingerprint": "9edfed514925",
   "first_seen": "2026-12-21T16:02:41Z",
   "fix": "local",
   "headline": "`startApp` juggles more things at once than a reader can track",
-  "last_seen": "2026-12-22T10:16:13Z",
+  "last_seen": "2026-12-22T17:44:10Z",
   "level": "code",
   "pack": "ctfiyh",
   "public": true,
-  "remedy": "Group values that belong together into one named type.",
+  "remedy": "Extract a stretch that uses its own few variables.",
   "rule": "ctfiyh/count-the-variables",
-  "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
+  "seen_in_change": "cb2d9aa30dbd33435f6d0b6467c32e9a1e41220a",
   "severity": "advisory",
   "source": "Code That Fits in Your Head, §7.2.1 and §7.2.7",
   "status": "open",
@@ -41,13 +41,13 @@
   "symptom": "cognitive-load",
   "tier": "fact",
   "title": "Count the variables",
-  "what": "the shared state of startApp",
+  "what": "startApp's shared variables",
   "where": [
     [
       "src/shell.ts",
-      40,
-      544
+      34,
+      220
     ]
   ],
-  "who_pays": "Whoever changes how a match or a race goes must search all of startApp to see which of act, trackEnded, finishRace, viewFor and frame reads or writes each of these variables."
+  "who_pays": "Whoever adds a page or a part has to know which of the names declared further down may already be used while startApp is still running, and which only later from a callback."
 }

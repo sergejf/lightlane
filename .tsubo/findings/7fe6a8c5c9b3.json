@@ -11,11 +11,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "next-change-to-file"
+    "trigger": "done"
   },
   "caller_after": "",
   "caller_before": "",
   "carried": 0,
+  "closed": "2026-12-22T17:41:30Z",
+  "closed_why": "",
+  "commit": null,
   "due": false,
   "evidence": "viewFor's top level is a flat screen switch, but its raceDone, trackDone and matchResult cases each juggle several independent conditions (race, game.stranded, race.mine, race.status, dare, shareable(race) and copiedFor; took and finish times under 99; w, wins and the next rival).",
   "facts": {
@@ -34,7 +37,7 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "advisory",
   "source": "Code That Fits in Your Head, §7.1.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/shell.ts::startApp.viewFor"
   ],

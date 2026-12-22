@@ -11,11 +11,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "next-change-to-file"
+    "trigger": "done"
   },
   "caller_after": "screens.show(matchResultView({ rounds, totals, rival, record }, actions)) // a plain function with a unit test",
   "caller_before": "screens.show(viewFor()) // reads startApp's variables",
   "carried": 0,
+  "closed": "2026-12-22T17:41:30Z",
+  "closed_why": "The decisions left startApp: the match and tutorial screens and labels are in src/modes/match.ts and tutorial.ts, which take plain values and calls and need no browser to run; how posting went is worded by postedLine, refusedLine and brag, plain functions in race.ts. src/shell*.test.ts now also check the screens' words in npm test.",
+  "commit": null,
   "due": false,
   "evidence": "viewFor decides the titles, lines and buttons of every result screen (who won, `decided on total time`, who was faster and by how much, which rival is next), finishRace words how posting went, and hudLabel the match score. All of it depends on plain values, but it sits inside startApp, which needs a canvas, WebGL, audio, storage and a server, and there is no test for shell.ts.",
   "facts": {},
@@ -32,7 +35,7 @@
   "seen_in_change": null,
   "severity": "advisory",
   "source": "Clean Architecture, ch. 23",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/shell.ts::startApp.finishRace",
     "src/shell.ts::startApp.hudLabel",

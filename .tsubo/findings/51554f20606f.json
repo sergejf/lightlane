@@ -11,11 +11,14 @@
     ],
     "note": "",
     "role": "build",
-    "trigger": "next-change-to-file"
+    "trigger": "done"
   },
   "caller_after": "",
   "caller_before": "",
   "carried": 0,
+  "closed": "2026-12-22T17:41:30Z",
+  "closed_why": "The comment now sits on prepare in the RaceMode interface of src/modes/race.ts, the function it describes, and shareable has its own.",
+  "commit": null,
   "due": false,
   "evidence": "The JSDoc `/** Loads an online track and resolves to the call that starts racing it. ... */` (line 222) sits directly above the comment and code of `const shareable = ...`, while `prepareRace`, which it describes, starts at line 236 with no comment.",
   "facts": {},
@@ -32,7 +35,7 @@
   "seen_in_change": "4d97443cf83a286189622ff272935f3a827c6816",
   "severity": "advisory",
   "source": "A Philosophy of Software Design (1st ed.), §18.2",
-  "status": "open",
+  "status": "resolved",
   "symbols": [
     "src/shell.ts::startApp.shareable"
   ],

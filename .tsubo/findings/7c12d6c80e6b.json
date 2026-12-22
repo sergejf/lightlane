@@ -1,0 +1,54 @@
+{
+  "action": {
+    "assignee": "build",
+    "done_when": "`tsubo.py check` no longer raises finding 7c12d6c80e6b and the test command is green",
+    "instruction": "Put the old behaviour back. This concerns createRace.prepare (src/modes/race.ts:1). The call that prepare gives decides on the hint 'No ghost for this track yet' by another condition. Before, prepareRace asked `ghost && !run.ghost`, where run was the run on screen. Now it asks `ghost && !next.run?.ghost`, where next is the race just loaded. If the flow refuses the start because another race is already being played, next.run is still null, so the hint always appears. A player who asks for a ghost race, clicks Back while it loads, starts the ghost race again and drives when the first answer arrives now reads 'No ghost for this track yet' while the ghost rolls beside them. The old code said nothing. Seen in a test run against both versions; no test, commit message or design text mentions it.",
+    "must_not": [
+      "change what existing tests assert",
+      "remove validation at a trust boundary, data-loss protection, security checks or accessibility behaviour",
+      "change a public contract (anything consumed outside this repo, a CLI, an HTTP or RPC API, a schema, a file format)",
+      "add or upgrade dependencies"
+    ],
+    "note": "",
+    "role": "build",
+    "trigger": "done"
+  },
+  "caller_after": "if (ghost && !(the run last handed out)?.ghost) hint(...)",
+  "caller_before": "if (ghost && !next.run?.ghost) hint(...)",
+  "carried": 0,
+  "closed": "2026-12-22T17:44:10Z",
+  "closed_why": "The call that prepare gives now asks ghostShown(), which src/stage.ts answers from the run on screen in any mode, the same condition as before the split. A test in src/shellRace.test.ts covers a late answer beside a ghost and during the tutorial.",
+  "commit": null,
+  "due": false,
+  "evidence": "The call that prepare gives decides on the hint 'No ghost for this track yet' by another condition. Before, prepareRace asked `ghost && !run.ghost`, where run was the run on screen. Now it asks `ghost && !next.run?.ghost`, where next is the race just loaded. If the flow refuses the start because another race is already being played, next.run is still null, so the hint always appears. A player who asks for a ghost race, clicks Back while it loads, starts the ghost race again and drives when the first answer arrives now reads 'No ghost for this track yet' while the ghost rolls beside them. The old code said nothing. Seen in a test run against both versions; no test, commit message or design text mentions it.",
+  "facts": {},
+  "fingerprint": "7c12d6c80e6b",
+  "first_seen": "2026-12-22T17:41:30Z",
+  "fix": "local",
+  "headline": "`createRace.prepare` now treats when the missing-ghost hint is shown differently, and nobody said so",
+  "last_seen": "2026-12-22T17:41:30Z",
+  "level": "code",
+  "pack": "slips",
+  "public": true,
+  "remedy": "Put the old behaviour back.",
+  "rule": "slips/quiet-change",
+  "seen_in_change": "cb2d9aa30dbd33435f6d0b6467c32e9a1e41220a",
+  "severity": "blocking",
+  "source": "Patel et al. 2026, Is Agent Code Less Maintainable Than Human Code?, arXiv 2606.21804",
+  "status": "resolved",
+  "symbols": [
+    "src/modes/race.ts::createRace.prepare"
+  ],
+  "symptom": "unknown-unknowns",
+  "tier": "judgment",
+  "title": "Quiet change to checks, defaults or error handling",
+  "what": "when the missing-ghost hint is shown",
+  "where": [
+    [
+      "src/modes/race.ts",
+      1,
+      1
+    ]
+  ],
+  "who_pays": "Players on a slow connection get a false message in the middle of a race, and whoever trusts that this refactor changed nothing will look for the cause elsewhere."
+}
