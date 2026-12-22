@@ -165,3 +165,19 @@ test('the answer to a posted run says who the player is and how many have raced 
   expect(res).toMatchObject({ finished: true, players: 2, finishers: 1 });
   expect(res.player).toBe((await t.db.query<{ id: number }>('select id from player order by id desc limit 1'))[0].id);
 });
+test('a run of the old file is not saved when its maker put a new file in place while it was being checked', async () => {
+  const { FLAT, seedKey, seedTrack } = await import('./testkit');
+  const { trackFileOf } = await import('../online/trackFile');
+  let id = 0;
+  const t: TestApp = await testApp({ jobs: {
+    run: async () => { // the new file arrives while the old one's run is in the queue; the drivers could not finish it, so only its maker's finish may prove it
+      expect((await t.call('PUT', `/api/mine/${id}`, { key: KEY_A, json: { name: 'Swap', tune: 0, file: trackFileOf([...FLAT, '..R..']), force: true } })).body).toMatchObject({ ok: true, track: { unproven: true } });
+      return { rows: 50, ticks: 900, finished: true };
+    },
+    check: async () => ({ ok: true, band: 2, expertTicks: 0, predicted: 0, seconds: 17, checkpoints: 0 }),
+  } });
+  id = await seedTrack(t.db, await seedKey(t.db, KEY_A), 'Swap', { private: true });
+  expect(await post(t, id, drive(0, 600))).toMatchObject({ status: 400, body: { error: 'bad' } });
+  expect([await stored(t), await t.db.query('select 1 from ghost')]).toEqual([[], []]);
+  expect((await t.call('GET', '/api/mine', { key: KEY_A })).body.tracks[0]).toMatchObject({ rows: 51, test: null, unproven: true, canPublish: false });
+});
