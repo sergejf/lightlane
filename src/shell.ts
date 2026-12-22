@@ -1,7 +1,6 @@
 import { effects, initialApp, transition, type Action, type AppState, type Effect, type Screen } from './app';
 import { createAudio } from './audio/audio';
 import { createInput } from './input/input';
-import { advance } from './loop';
 import { createRenderer } from './render/renderer';
 import { postable, type Params } from './params';
 import { track } from './online/analytics';
@@ -11,15 +10,13 @@ import { createMatch } from './modes/match';
 import type { ModePlay } from './modes/mode';
 import { createRace } from './modes/race';
 import { createTutorial } from './modes/tutorial';
-import { plainRun, type Run } from './run';
 import { loadSave, storeSave } from './save';
-import { driverInput } from './sim/driver';
-import { createGame, ended } from './sim/game';
 import { parseTrack } from './sim/track';
 import { playsSmall } from './smallScreen';
 import { TUNING } from './sim/tuning';
-import { DT, type Game, type SimEvent } from './sim/types';
-import { difficultyNow, TRACKS } from './tracks/index';
+import type { Game } from './sim/types';
+import { createStage } from './stage';
+import { TRACKS } from './tracks/index';
 import { celebrate } from './ui/celebrate';
 import { createHud } from './ui/hud';
 import { createScreens, type ScreenView } from './ui/screens';
@@ -89,27 +86,15 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   });
 
   let state: AppState = initialApp();
-  let run: Run = attract(), game = run.game; // what is on screen: the run in progress, or the backdrop behind a menu. Only begin() changes them
-  let shownTrack = game.track;
-  let hintsShown = 0;
-  let acc = 0, last = performance.now(), lastContact = 0;
-  let jumpLocked = false; // the press that closed a menu (pad A) must not also spend a jump
+  const readout = params.fps ? document.createElement('div') : null; // frame times
+  const stage = createStage({ renderer, hud, audio, input, T, backdropTrack: tracks[0], autopilot: params.autopilot, readout, ended: trackEnded });
 
-  renderer.setTrack(game.track);
   window.addEventListener('resize', () => renderer.resize());
   window.addEventListener('keydown', () => audio.start(), { once: true });
   window.addEventListener('pointerdown', () => audio.start(), { once: true });
   // a hidden or unfocused game must not keep running
   window.addEventListener('blur', () => dispatch({ type: 'pause' }));
   document.addEventListener('visibilitychange', () => { if (document.hidden) dispatch({ type: 'pause' }); });
-
-  /** Behind the menus: the first track, driven by the computer. */
-  function attract(): Run {
-    return plain(createGame('practice', tracks[0], 0, 1));
-  }
-  function plain(g: Game, rival?: typeof driverInput): Run {
-    return plainRun(g, difficultyNow(g), T, rival);
-  }
 
   const cheer = (kind: 'best' | 'top10' | 'record', text?: string) => { celebrate(ui, kind, menus.reduced(), text); audio.blip(kind); };
   const tutorial = createTutorial({ tracks, T, save, persist, dispatch, recordSound: () => audio.blip('record') });
@@ -142,14 +127,15 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   } satisfies Partial<Record<Screen, Page>>;
   const isPage = (s: Screen): s is keyof typeof pages => s in pages;
 
-  function begin(next: Run) { run = next; game = run.game; hintsShown = 0; }
+  const mode = () => modes[state.mode];
+  const label = () => mode().label(state);
   const act: Record<Effect, () => void> = {
     screenView: () => track('screen', { screen: state.screen, mode: state.mode }),
     newMatch() {}, // the match sees it by itself, from the round
-    newRun() { acc = 0; begin(modes[state.mode].newRun(state)); },
-    nextTrack() { acc = 0; begin(tutorial.next()); },
+    newRun: () => stage.start(mode().newRun(state), label),
+    nextTrack: () => stage.start(tutorial.next(), label),
     matchOver: match.over,
-    menuBackdrop: () => begin(attract()),
+    menuBackdrop: stage.backdrop,
   };
 
   function dispatch(a: Action) {
@@ -159,7 +145,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     if (a.type !== 'pause' && a.type !== 'phase') audio.blip('confirm');
     for (const e of effects(prev, state)) act[e]();
     const playing = state.screen === 'playing';
-    if (playing) jumpLocked = true;
+    if (playing && prev.screen === 'paused') stage.resume();
     audio.setMenu(!playing && state.screen !== 'paused');
     hud.show(playing || state.screen === 'paused');
     screens.show(viewFor());
@@ -168,8 +154,8 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
   }
 
   /** The track just ended: remember what there is to remember, then let the flow move on. */
-  function trackEnded() {
-    modes[state.mode].ended();
+  function trackEnded(game: Game) {
+    mode().ended();
     persist();
     dispatch({ type: 'phase', phase: game.phase, last: game.trackIndex === tracks.length - 1 });
   }
@@ -181,95 +167,37 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     const { screen } = state;
     if (screen === 'playing' || isPage(screen)) return null;
     if (screen === 'title') return menus.title();
-    return screen === 'paused' ? menus.paused(state) : modes[state.mode].view(state);
-  }
-
-  /** Two balls pressed together report contact every tick: let one through at a time. */
-  function calm(events: SimEvent[]): SimEvent[] {
-    return events.filter(e => {
-      if (e.type !== 'contact') return true;
-      const now = performance.now();
-      if (now - lastContact < 150) return false;
-      lastContact = now;
-      return true;
-    });
+    return screen === 'paused' ? menus.paused(state) : mode().view(state);
   }
 
   const PAD_KEYS = [['Pad12', 'ArrowUp'], ['Pad13', 'ArrowDown'], ['Pad14', 'ArrowLeft'], ['Pad15', 'ArrowRight'], ['Pad0', 'Enter'], ['Pad2', 'KeyG', 'Space'], ['Pad3', 'Tab'], ['Pad4', 'Backspace'], ['Pad1', 'Escape'], ['Pad9', 'Escape']]; // each screen takes the keys it knows
-  function frame(now: number) {
-    const r = advance(acc, (now - last) / 1000);
-    acc = r.acc; last = now;
-    let stepped = false; // a scene that is not being stepped is drawn at its last tick, or it jitters
-    const menu = Object.values(pages).find(p => p.screen.isOpen)?.screen;
-    if (menu) { // it covers the game and has its own backdrop: nothing to step or draw, only the gamepad to pass on
-      for (const [pad, ...codes] of PAD_KEYS) if (input.pressed(pad)) codes.forEach(code => menu.key(code));
-      requestAnimationFrame(frame);
-      return;
+  /** The keys that work outside a run, and what is on after them. */
+  function look() {
+    const page = Object.values(pages).find(p => p.screen.isOpen)?.screen;
+    if (page) { // only the gamepad to pass on
+      for (const [pad, ...codes] of PAD_KEYS) if (input.pressed(pad)) codes.forEach(code => page.key(code));
+      return 'covered';
     }
-
-    // keys that work outside the sim
     if (input.pressed('Escape') || input.pressed('Pad9')) dispatch({ type: state.screen === 'paused' ? 'resume' : 'pause' });
     if (input.pressed('KeyM')) menus.toggle('muted');
     if (input.pressed('KeyN')) menus.toggle('music');
-    const restart = input.pressed('KeyR');
+    const restart = input.pressed('KeyR'); // asked every time: a press in a menu must not wait for the next race
     if (screens.open) { // gamepad in menus
       if (input.pressed('Pad12') || input.pressed('Pad14')) screens.move(-1);
       if (input.pressed('Pad13') || input.pressed('Pad15')) screens.move(1);
       if (input.pressed('Pad0')) screens.press();
     }
-
-    if (state.screen === 'playing') {
-      if (restart && modes[state.mode].canRestart) { begin(modes[state.mode].newRun(state)); audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
-      const controls = params.autopilot ? driverInput(game, 0, T) : input.read();
-      if (!controls.jump) jumpLocked = false;
-      if (jumpLocked) controls.jump = false;
-      stepped = true;
-      for (let n = 0; n < r.steps && state.screen === 'playing'; n++) {
-        run.step(controls);
-        const events = calm(game.events);
-        renderer.handle(events);
-        audio.handle(events, game);
-        if (events.some(e => e.type === 'nojump' && e.ball === 0)) hud.noJump();
-        if (events.some(e => e.type === 'checkpoint')) hud.hint(`Checkpoint  +${game.track.checkpoints[game.nextCheck - 1].seconds} s  +2 jumps`);
-        const hints = game.track.hints;
-        while (hintsShown < hints.length && game.balls[0].z >= hints[hintsShown].row) hud.hint(hints[hintsShown++].text);
-        if (ended(game.phase)) trackEnded();
-      }
-      audio.frame(game, T, run.level);
-    } else if (state.screen !== 'paused' && game.mode === 'practice' && state.screen !== 'trackDone') {
-      // backdrop: the computer drives the first track round and round
-      stepped = true;
-      for (let n = 0; n < r.steps; n++) {
-        run.step(driverInput(game, 0, T));
-        renderer.handle(game.events.filter(e => e.type === 'land'));
-        if (ended(game.phase)) begin(attract());
-      }
-    }
-
-    if (game.track !== shownTrack) { shownTrack = game.track; renderer.setTrack(shownTrack); }
-    renderer.draw(game, stepped ? acc / DT : 1, [{ ball: 0, x: 0, y: 0, w: 1, h: 1 }], run.ghost);
-    hud.update(game, T, game.mode === 'practice' ? '' : modes[state.mode].label(state), run.ghost?.z);
-    if (fps) {
-      times.push(now - lastFrame);
-      if (times.length > 600) times.shift();
-      if (times.length % 30 === 0) {
-        const sorted = [...times].sort((a, b) => a - b);
-        fps.textContent = `frame ms: median ${sorted[sorted.length >> 1].toFixed(1)}  worst ${sorted[sorted.length - 1].toFixed(1)}  (last ${times.length})`;
-      }
-    }
-    lastFrame = now;
+    if (state.screen !== 'playing') return 'menu';
+    if (restart && mode().canRestart) { stage.restart(mode().newRun(state)); audio.setMenu(false); } // setMenu also lifts the muffling a fall left on the music
+    return 'playing';
+  }
+  function frame(now: number) {
+    stage.frame(now, look);
     requestAnimationFrame(frame);
   }
 
   // review and tuning switches (see README)
-  const times: number[] = [];
-  let lastFrame = performance.now();
-  let fps: HTMLElement | null = null;
-  if (params.fps) {
-    fps = document.createElement('div');
-    fps.className = 'readout';
-    ui.append(fps);
-  }
+  if (readout) { readout.className = 'readout'; ui.append(readout); } // after the pages, or they would cover it
   if (params.tune) mountTuningPanel(ui, T);
 
   menus.apply();
@@ -282,7 +210,7 @@ export function startApp(canvas: HTMLCanvasElement, ui: HTMLElement, params: Par
     dispatch({ type: 'arcade' });
     if (params.track > 0) { // jump straight to a later track with a fresh clock
       state = { ...state, track: params.track };
-      begin(tutorial.startAt(params.track));
+      stage.start(tutorial.startAt(params.track), label);
     }
   } else if (params.mode === 'match') {
     dispatch({ type: 'match' });
